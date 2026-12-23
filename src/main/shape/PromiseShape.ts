@@ -1,4 +1,3 @@
-import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_PROMISE, MESSAGE_TYPE_PROMISE } from '../constants.js';
 import { isArray } from '../internal/lang.js';
 import { applyShape, Promisify, toDeepPartialShape } from '../internal/shapes.js';
@@ -89,12 +88,10 @@ export class PromiseShape<ValueShape extends AnyShape | null>
     options: ParseOptions,
     _nonce: number
   ): Result<InferPromise<ValueShape, '$inferOutput'>> {
-    let output = input;
-
-    if (!(input instanceof Promise) && (!this.isCoercing || (output = coerceToPromise(input)) === NEVER)) {
+    if (!(input instanceof Promise) && !this.isCoercing) {
       return [createIssue(CODE_TYPE_PROMISE, input, MESSAGE_TYPE_PROMISE, undefined, options, this._options)];
     }
-    return this._applyOperations(input, output, options, null) as Result;
+    return this._applyOperations(input, toPromise(input), options, null) as Result;
   }
 
   protected _applyAsync(
@@ -102,27 +99,25 @@ export class PromiseShape<ValueShape extends AnyShape | null>
     options: ParseOptions,
     nonce: number
   ): Promise<Result<InferPromise<ValueShape, '$inferOutput'>>> {
-    let output = input;
+    const { valueShape } = this;
 
-    if (!(input instanceof Promise) && (!this.isCoercing || (output = coerceToPromise(input)) === NEVER)) {
-      return Promise.resolve([
-        createIssue(CODE_TYPE_PROMISE, input, MESSAGE_TYPE_PROMISE, undefined, options, this._options),
-      ]);
+    if (valueShape === null || (!(input instanceof Promise) && !this.isCoercing)) {
+      return super._applyAsync(input, options, nonce);
     }
 
-    return output.then((value: unknown) =>
-      applyShape(this.valueShape!, value, options, nonce, result => {
+    let output = toPromise(input);
+
+    return output.then(value =>
+      applyShape(valueShape, value, options, nonce, result => {
         let issues = null;
 
-        if (result !== null) {
-          if (isArray(result)) {
-            if (options.isEarlyReturn || this.operations.length === 0) {
-              return result;
-            }
-            issues = result;
-          } else {
-            output = Promise.resolve(result.value);
+        if (isArray(result)) {
+          if (options.isEarlyReturn || this.operations.length === 0) {
+            return result;
           }
+          issues = result;
+        } else if (result !== null) {
+          output = Promise.resolve(result.value);
         }
         return this._applyOperations(input, output, options, issues);
       })
@@ -130,6 +125,6 @@ export class PromiseShape<ValueShape extends AnyShape | null>
   }
 }
 
-function coerceToPromise(input: unknown): Promise<unknown> {
-  return Promise.resolve(input);
+function toPromise(input: unknown): Promise<unknown> {
+  return input instanceof Promise ? input : Promise.resolve(input);
 }

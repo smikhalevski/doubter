@@ -1,6 +1,7 @@
 import { coerceToConst, getConstCoercibleInputs } from '../coerce/const.js';
 import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_CONST, MESSAGE_TYPE_CONST } from '../constants.js';
+import { isEqual } from '../internal/lang.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { Shape } from './Shape.js';
@@ -19,11 +20,6 @@ export class ConstShape<Value> extends Shape<Value> {
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
    */
   isCoercing = false;
-
-  /**
-   * Returns `true` if an input is equal to the const value, or `false` otherwise.
-   */
-  protected _predicate: (input: unknown) => boolean;
 
   /**
    * The type issue options or the type issue message.
@@ -47,7 +43,6 @@ export class ConstShape<Value> extends Shape<Value> {
     super();
 
     this._options = options;
-    this._predicate = value !== value ? Number.isNaN : input => value === input;
   }
 
   /**
@@ -79,7 +74,7 @@ export class ConstShape<Value> extends Shape<Value> {
   protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<Value> {
     let output = input;
 
-    if (!this._predicate(input) && (!this.isCoercing || (output = coerceToConst(this.value, input)) === NEVER)) {
+    if (!isEqual(input, this.value) && (!this.isCoercing || (output = coerceToConst(this.value, input)) === NEVER)) {
       return [createIssue(CODE_TYPE_CONST, input, MESSAGE_TYPE_CONST, this.value, options, this._options)];
     }
     return this._applyOperations(input, output, options, null) as Result;

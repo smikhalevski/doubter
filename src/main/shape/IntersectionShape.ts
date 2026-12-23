@@ -1,11 +1,11 @@
 import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_INTERSECTION, MESSAGE_TYPE_INTERSECTION } from '../constants.js';
 import { isArray, isEqual } from '../internal/lang.js';
-import { setProperty } from '../internal/objects.js';
-import { applyShape, areAsyncShapes, concatIssues, toDeepPartialShape } from '../internal/shapes.js';
+import { hasOwn, setProperty } from '../internal/objects.js';
+import { areAsyncShapes, concatIssues, toDeepPartialShape } from '../internal/shapes.js';
 import { distributeTypes } from '../internal/types.js';
 import { Type } from '../Type.js';
-import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
+import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput, Shape } from './Shape.js';
 
@@ -57,8 +57,8 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
   at(key: unknown): AnyShape | null {
     const shapes = [];
 
-    for (const shape of this.shapes) {
-      const valueShape = shape.at(key);
+    for (let i = 0; i < this.shapes.length; ++i) {
+      const valueShape = this.shapes[i].at(key);
 
       if (valueShape !== null) {
         shapes.push(valueShape);
@@ -82,130 +82,79 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
   }
 
   protected _getInputs(): readonly unknown[] {
-    const inputs = [];
-
-    for (const shape of this.shapes) {
-      inputs.push(shape.inputs);
-    }
-    return distributeTypes(inputs);
+    return distributeTypes(this.shapes.map(shape => shape.inputs));
   }
 
   protected _apply(input: any, options: ParseOptions, nonce: number): Result<InferOutput<Intersect<Shapes[number]>>> {
     const { shapes } = this;
-    const shapesLength = shapes.length;
 
-    let outputs = null;
+    let output = input;
     let issues = null;
 
-    for (let i = 0; i < shapesLength; ++i) {
+    for (let i = 0; i < shapes.length; ++i) {
       const result = shapes[i]['_apply'](input, options, nonce);
 
-      if (result === null) {
-        continue;
-      }
       if (isArray(result)) {
         if (options.isEarlyReturn) {
           return result;
         }
         issues = concatIssues(issues, result);
-        continue;
-      }
+      } else if (issues === null) {
+        const shapeOutput = result === null ? input : result.value;
 
-      const output = result.value;
-
-      if (outputs === null) {
-        outputs = [output];
-        continue;
-      }
-      if (!outputs.includes(output)) {
-        outputs.push(output);
+        if (output !== shapeOutput) {
+          output = i === 0 ? shapeOutput : mergeValues(output, shapeOutput);
+        }
       }
     }
-
-    if (issues === null) {
-      return this._applyIntersection(input, outputs, options);
-    }
-    return issues;
+    return issues === null ? (this._applyMergedOutput(input, output, options) as Result) : issues;
   }
 
-  protected _applyAsync(
+  protected async _applyAsync(
     input: any,
     options: ParseOptions,
     nonce: number
   ): Promise<Result<InferOutput<Intersect<Shapes[number]>>>> {
-    return new Promise(resolve => {
-      const { shapes } = this;
-      const shapesLength = shapes.length;
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
+    }
 
-      let outputs: unknown[] | null = null;
-      let issues: Issue[] | null = null;
-      let index = -1;
+    const { shapes } = this;
 
-      const handleResult = (result: Result) => {
-        if (result !== null) {
-          if (isArray(result)) {
-            if (options.isEarlyReturn) {
-              return result;
-            }
-            issues = concatIssues(issues, result);
-          } else {
-            const output = result.value;
+    let output = input;
+    let issues = null;
 
-            if (outputs === null) {
-              outputs = [output];
-            } else if (!outputs.includes(output)) {
-              outputs.push(output);
-            }
-          }
+    for (let i = 0; i < shapes.length; ++i) {
+      const shape = shapes[i];
+      const result: Result = shape.isAsync
+        ? await shape['_applyAsync'](input, options, nonce)
+        : shape['_apply'](input, options, nonce);
+
+      if (isArray(result)) {
+        if (options.isEarlyReturn) {
+          return result;
         }
-        return next();
-      };
+        issues = concatIssues(issues, result);
+      } else if (issues === null) {
+        const shapeOutput = result === null ? input : result.value;
 
-      const next = (): Result | Promise<Result> => {
-        index++;
-
-        if (index !== shapesLength) {
-          return applyShape(shapes[index], input, options, nonce, handleResult);
+        if (output !== shapeOutput) {
+          output = i === 0 ? shapeOutput : mergeValues(output, shapeOutput);
         }
-        if (issues === null) {
-          return this._applyIntersection(input, outputs, options);
-        }
-        return issues;
-      };
-
-      resolve(next());
-    });
+      }
+    }
+    return issues === null ? this._applyMergedOutput(input, output, options) : issues;
   }
 
   /**
-   * Merge values and apply checks.
+   * Checks that outputs of shapes were merged and applies operations.
    */
-  private _applyIntersection(
-    input: any,
-    outputs: any[] | null,
-    options: ParseOptions
-  ): Result<InferOutput<Intersect<Shapes[number]>>> {
-    let output = input;
-
-    if (outputs !== null) {
-      let outputsLength = outputs.length;
-
-      if (outputsLength !== this.shapes.length) {
-        outputsLength = outputs.push(input);
-      }
-
-      output = outputs[0];
-
-      for (let i = 1; i < outputsLength && output !== NEVER; ++i) {
-        output = mergeValues(output, outputs[i]);
-      }
-      if (output === NEVER) {
-        return [
-          createIssue(CODE_TYPE_INTERSECTION, input, MESSAGE_TYPE_INTERSECTION, undefined, options, this._options),
-        ];
-      }
+  private _applyMergedOutput(input: any, output: unknown, options: ParseOptions): Result | Promise<Result> {
+    if (output === NEVER) {
+      return [createIssue(CODE_TYPE_INTERSECTION, input, MESSAGE_TYPE_INTERSECTION, undefined, options, this._options)];
     }
-    return this._applyOperations(input, output, options, null) as Result;
+    return this._applyOperations(input, output, options, null);
   }
 }
 
@@ -217,36 +166,34 @@ export function mergeValues(a: any, b: any): any {
     return a;
   }
 
-  const aType = Type.of(a);
-  const bType = Type.of(b);
+  const type = Type.of(a);
 
-  let output: any;
-
-  if (aType !== bType) {
+  if (a === NEVER || b === NEVER || type !== Type.of(b)) {
     return NEVER;
   }
 
-  if (aType === Type.OBJECT) {
-    output = Object.assign({}, a);
+  if (type === Type.OBJECT) {
+    const output = { ...a };
 
     for (const key in b) {
-      if (key in output && setProperty(output, key, mergeValues(output[key], b[key])) === NEVER) {
+      const value = hasOwn(output, key) ? mergeValues(output[key], b[key]) : b[key];
+
+      if (value === NEVER) {
         return NEVER;
-      } else {
-        setProperty(output, key, b[key]);
       }
+      setProperty(output, key, value);
     }
     return output;
   }
 
-  if (aType === Type.ARRAY) {
+  if (type === Type.ARRAY) {
     if (a.length !== b.length) {
       return NEVER;
     }
 
-    output = a.slice(0);
+    const output = a.slice(0);
 
-    for (let i = 0; i < a.length; ++i) {
+    for (let i = 0; i < output.length; ++i) {
       if ((output[i] = mergeValues(a[i], b[i])) === NEVER) {
         return NEVER;
       }
@@ -254,9 +201,8 @@ export function mergeValues(a: any, b: any): any {
     return output;
   }
 
-  if (aType === Type.DATE) {
-    return a.getTime() === b.getTime() ? a : NEVER;
+  if (type === Type.DATE && a.getTime() === b.getTime()) {
+    return a;
   }
-
   return NEVER;
 }

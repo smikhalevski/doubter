@@ -10,6 +10,7 @@ import {
   ValidationError,
 } from '../../main/index.js';
 import {
+  CODE_TYPE_FUNCTION,
   CODE_TYPE_NUMBER,
   CODE_TYPE_STRING,
   CODE_TYPE_TUPLE,
@@ -59,6 +60,13 @@ describe('FunctionShape', () => {
       expect(shape2).not.toBe(shape1);
       expect(shape2.returnShape).toBe(returnShape);
     });
+
+    test('preserves options and strictness', () => {
+      const shape = new FunctionShape(emptyArgsShape, null, null, 'aaa').strict().return(new Shape());
+
+      expect(shape.isStrict).toBe(true);
+      expect(shape.try(111)).toEqual({ ok: false, issues: [{ code: CODE_TYPE_FUNCTION, input: 111, message: 'aaa' }] });
+    });
   });
 
   describe('this', () => {
@@ -70,6 +78,13 @@ describe('FunctionShape', () => {
 
       expect(shape2).not.toBe(shape1);
       expect(shape2.thisShape).toBe(thisShape);
+    });
+
+    test('preserves options and strictness', () => {
+      const shape = new FunctionShape(emptyArgsShape, null, null, 'aaa').strict().this(new Shape());
+
+      expect(shape.isStrict).toBe(true);
+      expect(shape.try(111)).toEqual({ ok: false, issues: [{ code: CODE_TYPE_FUNCTION, input: 111, message: 'aaa' }] });
     });
   });
 
@@ -223,7 +238,7 @@ describe('FunctionShape', () => {
     });
 
     test('raises an issue if a return value is invalid', () => {
-      const shape = new FunctionShape(new ArrayShape([], null), new StringShape(), null);
+      const shape = new FunctionShape(emptyArgsShape, new StringShape(), null);
 
       expect(() => shape.ensure(() => 111 as any)()).toThrow(
         new ValidationError([
@@ -330,7 +345,7 @@ describe('FunctionShape', () => {
     });
 
     test('raises an issue if a return value is invalid', async () => {
-      const shape = new FunctionShape(new ArrayShape([], null), new StringShape(), null);
+      const shape = new FunctionShape(emptyArgsShape, new StringShape(), null);
 
       await expect(shape.ensureAsync(() => 111 as any)()).rejects.toEqual(
         new ValidationError([
@@ -345,13 +360,28 @@ describe('FunctionShape', () => {
         ])
       );
     });
+
+    test('applies the return shape to the value with which the returned promise is fulfilled', async () => {
+      const shape = new FunctionShape(emptyArgsShape, new StringShape(), null);
+
+      await expect(shape.ensureAsync(() => Promise.resolve('aaa'))()).resolves.toBe('aaa');
+      await expect(shape.ensureAsync((): any => Promise.resolve(111))()).rejects.toMatchObject({
+        issues: [{ code: CODE_TYPE_STRING, path: ['return'], input: 111, message: MESSAGE_TYPE_STRING }],
+      });
+    });
+
+    test('applies the return shape if arguments are async', async () => {
+      const shape = new FunctionShape(new ArrayShape([new AsyncMockShape()], null), new StringShape(), null);
+
+      await expect(shape.ensureAsync(arg => arg)('aaa')).resolves.toBe('aaa');
+    });
   });
 
   describe('async', () => {
     test('invokes async check', async () => {
       const checkMock = vi.fn(() => Promise.resolve([{ code: 'xxx' }]));
 
-      const shape = new FunctionShape(new ArrayShape([], null), new StringShape(), null).checkAsync(checkMock);
+      const shape = new FunctionShape(emptyArgsShape, new StringShape(), null).checkAsync(checkMock);
 
       expect(shape.isAsync).toBe(true);
 

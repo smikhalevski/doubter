@@ -1,20 +1,28 @@
 import { ERROR_SYNC_UNSUPPORTED } from '../constants.js';
 import type { AnyShape, DeepPartialProtocol, DeepPartialShape, Shape } from '../shape/Shape.js';
-import { CheckResult, Issue, Ok, Operation, OperationCallback, ParseOptions, Result } from '../types.js';
+import { CheckResult, Issue, Ok, Operation, ParseOptions, Result } from '../types.js';
 import { ValidationError } from '../ValidationError.js';
 import { isArray, isEqual, isObjectLike } from './lang.js';
-
-// Copied to support TS prior to v4.5
-// prettier-ignore
-type Awaited<T> =
-  T extends null | undefined ? T :
-  T extends object & { then(fn: infer F, ...args: any): any } ?
-  F extends (value: infer V, ...args: any) => any ? Awaited<V> : never :
-  T;
 
 export type Promisify<T> = Promise<Awaited<T>>;
 
 export type Awaitable<T> = Awaited<T> extends T ? Promise<T> | T : T;
+
+/**
+ * Applies operations to the output of a shape.
+ *
+ * @param input The shape input.
+ * @param output The shape output.
+ * @param options Parsing options.
+ * @param issues The array of issues raised so far, or `null` if there are no issues.
+ * @returns The result, or a promise if an async operation was applied.
+ */
+type ApplyOperations = (
+  input: unknown,
+  output: unknown,
+  options: ParseOptions,
+  issues: Issue[] | null
+) => Result | Promise<Result>;
 
 /**
  * Nonce is required to distinguish parallel invocations of async parsing.
@@ -32,16 +40,19 @@ export function resetNonce(): void {
   nonce = -1;
 }
 
+/**
+ * Default parsing options, shared between parse calls to avoid excessive allocations.
+ */
+export const defaultParseOptions: ParseOptions = Object.freeze({ isEarlyReturn: false });
+
 export function ok<T>(value: T): Ok<T> {
   return { ok: true, value };
 }
 
-export function areAsyncShapes(shapes: readonly AnyShape[] | null | undefined): boolean {
-  if (shapes !== null && shapes !== undefined) {
-    for (const shape of shapes) {
-      if (shape.isAsync) {
-        return true;
-      }
+export function areAsyncShapes(shapes: readonly AnyShape[]): boolean {
+  for (let i = 0; i < shapes.length; ++i) {
+    if (shapes[i].isAsync) {
+      return true;
     }
   }
   return false;
@@ -79,7 +90,9 @@ export function applyShape<T>(
  * Prepends a key to a path of each issue.
  */
 export function unshiftIssuesPath(issues: Issue[], key: unknown): void {
-  for (const issue of issues) {
+  for (let i = 0; i < issues.length; ++i) {
+    const issue = issues[i];
+
     if (isArray(issue.path)) {
       issue.path.unshift(key);
     } else {
@@ -92,13 +105,27 @@ export function concatIssues(issues: Issue[] | null, otherIssues: Issue[]): Issu
   if (issues === null) {
     return otherIssues;
   }
-  issues.push(...otherIssues);
+  // Read the length once, since both arguments may be the same array
+  const { length } = otherIssues;
+
+  // Avoid issues.push(...otherIssues) since it exceeds the call stack size if there are too many issues
+  for (let i = 0; i < length; ++i) {
+    issues.push(otherIssues[i]);
+  }
   return issues;
+}
+
+/**
+ * Clones an issue that was created by the userland code. Issue paths are updated during parsing, so an issue that is
+ * reused by the userland code must stay intact.
+ */
+function cloneIssue(issue: Issue): Issue {
+  return isArray(issue.path) ? { ...issue, path: issue.path.slice(0) } : { ...issue };
 }
 
 export function captureIssues(error: unknown): Issue[] {
   if (error instanceof ValidationError) {
-    return error.issues;
+    return error.issues.map(cloneIssue);
   }
   throw error;
 }
@@ -111,72 +138,34 @@ export function copyOperations<S extends Shape>(baseShape: Shape, shape: S): S {
   return shape;
 }
 
-type ApplyOperationsCallback = (
-  input: unknown,
-  output: unknown,
-  options: ParseOptions,
-  issues: Issue[] | null
-) => Result | Promise<Result>;
+/**
+ * Composes operations into a callback that applies them sequentially.
+ */
+export function composeOperations(operations: readonly Operation[]): ApplyOperations {
+  return operations.reduceRight<ApplyOperations>(
+    (next, operation) =>
+      operation.isAsync ? composeAsyncOperation(operation, next) : composeOperation(operation, next),
+    completeOperations
+  );
+}
 
 /**
- * The callback that converts output and issues to a {@link Result}.
+ * Called after all operations were applied.
  */
-export const applyOperations: ApplyOperationsCallback = (input, output, _options, issues) => {
+function completeOperations(
+  input: unknown,
+  output: unknown,
+  _options: ParseOptions,
+  issues: Issue[] | null
+): Result | Promise<Result> {
   if (issues !== null) {
     return issues;
   }
-  if (isEqual(input, output)) {
-    return null;
-  }
-  return ok(output);
-};
+  return isEqual(input, output) ? null : ok(output);
+}
 
-/**
- * Creates the callback that applies the operation and passes control to the next operation.
- *
- * @param operation The operation to apply.
- * @param next The callback that applies the next operation.
- * @param isAsync If `true` then both operation and next operation are called asynchronously.
- * @returns The callback that applies the operation.
- */
-export function composeApplyOperations(
-  operation: Operation,
-  next: ApplyOperationsCallback,
-  isAsync: boolean
-): ApplyOperationsCallback {
-  const { param, callback, tolerance } = operation;
-
-  if (isAsync) {
-    return (input, output, options, issues) => {
-      if (issues !== null) {
-        if (tolerance === 'abort') {
-          return issues;
-        }
-        if (tolerance === 'skip') {
-          return next(input, output, options, issues);
-        }
-      }
-
-      return new Promise<Result>(resolve => {
-        resolve(callback(output, param, options));
-      })
-        .catch(captureIssues)
-        .then(result => {
-          if (result !== null) {
-            if (isArray(result)) {
-              issues = concatIssues(issues, result);
-
-              if (tolerance === 'abort' || options.isEarlyReturn) {
-                return issues;
-              }
-            } else {
-              output = result.value;
-            }
-          }
-          return next(input, output, options, issues);
-        });
-    };
-  }
+function composeOperation(operation: Operation, next: ApplyOperations): ApplyOperations {
+  const { callback, param, tolerance } = operation;
 
   return (input, output, options, issues) => {
     if (issues !== null) {
@@ -191,10 +180,11 @@ export function composeApplyOperations(
     let result;
 
     try {
-      result = (callback as OperationCallback<Result>)(output, param, options);
+      result = callback(output, param, options) as Result;
     } catch (error) {
       result = captureIssues(error);
     }
+
     if (result !== null) {
       if (isArray(result)) {
         issues = concatIssues(issues, result);
@@ -206,19 +196,57 @@ export function composeApplyOperations(
         output = result.value;
       }
     }
-
     return next(input, output, options, issues);
   };
 }
 
+function composeAsyncOperation(operation: Operation, next: ApplyOperations): ApplyOperations {
+  const { callback, param, tolerance } = operation;
+
+  return async (input, output, options, issues) => {
+    if (issues !== null) {
+      if (tolerance === 'abort') {
+        return issues;
+      }
+      if (tolerance === 'skip') {
+        return next(input, output, options, issues);
+      }
+    }
+
+    let result;
+
+    try {
+      result = await callback(output, param, options);
+    } catch (error) {
+      result = captureIssues(error);
+    }
+
+    if (result !== null) {
+      if (isArray(result)) {
+        issues = concatIssues(issues, result);
+
+        if (tolerance === 'abort' || options.isEarlyReturn) {
+          return issues;
+        }
+      } else {
+        output = result.value;
+      }
+    }
+    return next(input, output, options, issues);
+  };
+}
+
+/**
+ * Converts the value returned from a check callback to a result of an operation.
+ */
 export function adaptCheckResult(result: CheckResult): Result {
   if (!isObjectLike(result)) {
     return null;
   }
   if (isArray(result)) {
-    return result.length === 0 ? null : result;
+    return result.length === 0 ? null : result.map(cloneIssue);
   }
-  return [result];
+  return [cloneIssue(result)];
 }
 
 export function throwSyncUnsupported(): never {

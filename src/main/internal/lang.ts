@@ -24,7 +24,23 @@ export function isPlainObject(value: unknown): value is object {
 }
 
 export function isIterableObject(value: any): value is Iterable<any> {
-  return isObjectLike(value) && ((typeof Symbol !== 'undefined' && Symbol.iterator in value) || !isNaN(value.length));
+  return isObjectLike(value) && (Symbol.iterator in value || isArrayLike(value));
+}
+
+/**
+ * Returns `true` if an object has an element at each index up to its `length`.
+ *
+ * Elements are required, because an array created from an untrusted `{ length: 1e9 }` would exhaust the memory.
+ */
+function isArrayLike(value: any): boolean {
+  const { length } = value;
+
+  for (let i = 0; i < length; ++i) {
+    if (!(i in value)) {
+      return false;
+    }
+  }
+  return length >= 0;
 }
 
 export function isEqualOrSubclass(ctor: Function, superCtor: Function): boolean {
@@ -49,10 +65,10 @@ export function isMapEntry(value: unknown): value is [unknown, unknown] {
 export function getCanonicalValue(value: unknown): unknown {
   if (
     isObjectLike(value) &&
-    ((typeof BigInt !== 'undefined' && value instanceof BigInt) ||
-      value instanceof String ||
+    (value instanceof String ||
       value instanceof Number ||
       value instanceof Boolean ||
+      value instanceof BigInt ||
       value instanceof Symbol)
   ) {
     return value.valueOf();

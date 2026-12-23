@@ -117,6 +117,17 @@ describe('Shape', () => {
       expect(cb2).toHaveBeenCalledTimes(1);
     });
 
+    test('several operations can return the same array of issues', () => {
+      const issues = [{ code: 'xxx' }];
+
+      const shape = new Shape().addOperation(() => issues).addOperation(() => issues);
+
+      expect(shape.try('aaa')).toEqual({
+        issues: [{ code: 'xxx' }, { code: 'xxx' }],
+        ok: false,
+      });
+    });
+
     test('if a non-tolerant operation fails then consequent operations are skipped', () => {
       const cb1 = vi.fn().mockReturnValue([{ code: 'xxx' }]);
       const cb2 = vi.fn().mockReturnValue(null);
@@ -436,6 +447,49 @@ describe('Shape', () => {
         ok: false,
         issues: [{ code: 'xxx' }],
       });
+    });
+
+    test('issues returned from the callback are not mutated', () => {
+      const issue = Object.freeze({ code: 'xxx' });
+      const issues = [issue];
+
+      const shape = new ObjectShape(
+        {
+          key1: new Shape().check(() => issue),
+          key2: new Shape().check(() => issues).check(() => issue),
+        },
+        null
+      );
+
+      shape.try({});
+
+      expect(shape.try({})).toEqual({
+        ok: false,
+        issues: [
+          { code: 'xxx', path: ['key1'] },
+          { code: 'xxx', path: ['key2'] },
+          { code: 'xxx', path: ['key2'] },
+        ],
+      });
+      expect(issues).toEqual([{ code: 'xxx' }]);
+    });
+
+    test('issues of a thrown ValidationError are not mutated', () => {
+      const error = new ValidationError([{ code: 'xxx' }]);
+
+      const shape = new ObjectShape(
+        {
+          key1: new Shape().check(() => {
+            throw error;
+          }),
+        },
+        null
+      );
+
+      shape.try({});
+
+      expect(shape.try({})).toEqual({ ok: false, issues: [{ code: 'xxx', path: ['key1'] }] });
+      expect(error.issues).toEqual([{ code: 'xxx' }]);
     });
   });
 
@@ -1192,6 +1246,16 @@ describe('Shape', () => {
         await expect(shape.parseOrDefaultAsync(111, 222)).resolves.toBe(222);
       });
     });
+
+    test('returns a rejected promise if a sync operation throws', async () => {
+      const shape = new Shape().optional().alter(() => {
+        throw new Error('expected');
+      });
+
+      const promise = shape.parseAsync(undefined);
+
+      await expect(promise).rejects.toEqual(new Error('expected'));
+    });
   });
 });
 
@@ -1260,6 +1324,13 @@ describe('ConvertShape', () => {
       const shape = new ConvertShape(() => Promise.reject('expected'), true);
 
       await expect(shape.tryAsync('aaa')).rejects.toBe('expected');
+    });
+
+    test('returns the promise if a sync callback has returned it', async () => {
+      const promise = Promise.resolve(111);
+      const shape = new ConvertShape(() => promise);
+
+      await expect(shape.tryAsync('aaa')).resolves.toEqual({ ok: true, value: promise });
     });
   });
 });
@@ -1426,6 +1497,12 @@ describe('ReplaceShape', () => {
 
     test('erases never', () => {
       expect(new ReplaceShape(new NeverShape(), 'aaa', 111).inputs).toEqual(['aaa']);
+    });
+
+    test('an array is a single input', () => {
+      const value: unknown[] = [];
+
+      expect(new ReplaceShape(new StringShape(), value, 111).inputs).toEqual([Type.STRING, value]);
     });
   });
 
@@ -1653,6 +1730,16 @@ describe('CatchShape', () => {
 
     test('returns the result of a fallback callback if parsing fails', async () => {
       await expect(new CatchShape(new StringShape(), () => 'aaa').parseAsync(111)).resolves.toBe('aaa');
+    });
+
+    test('returns a fallback value if an async shape raises issues', async () => {
+      const shape = new CatchShape(
+        new AsyncMockShape().check(value => (value === 111 ? [{ code: 'xxx' }] : null)),
+        'aaa'
+      );
+
+      await expect(shape.parseAsync('bbb')).resolves.toBe('bbb');
+      await expect(shape.parseAsync(111)).resolves.toBe('aaa');
     });
   });
 });

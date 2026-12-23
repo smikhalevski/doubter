@@ -16,32 +16,14 @@ export function isAssignable(a: unknown, b: unknown): boolean {
  * Returns an array of unique types and literals that comprise a union.
  */
 export function unionTypes(types: readonly unknown[]): readonly unknown[] {
-  let t = types as unknown[];
+  const uniqueTypes = new Set(types);
 
-  next: for (let i = 0; i < t.length; ++i) {
-    const ti = t[i];
+  // Types absorb their literals, and an unknown type absorbs everything
+  const unionTypes = Array.from(uniqueTypes).filter(type =>
+    uniqueTypes.has(Type.UNKNOWN) ? type === Type.UNKNOWN : isType(type) || !uniqueTypes.has(Type.of(type))
+  );
 
-    for (let j = i + 1; j < t.length; ++j) {
-      const tj = t[j];
-
-      if (isAssignable(ti, tj)) {
-        if (t === types) {
-          t = types.slice(0);
-        }
-        t.splice(i--, 1);
-        continue next;
-      }
-
-      if (isAssignable(tj, ti)) {
-        if (t === types) {
-          t = types.slice(0);
-        }
-        t.splice(j--, 1);
-      }
-    }
-  }
-
-  return t;
+  return unionTypes.length === types.length ? types : unionTypes;
 }
 
 /**
@@ -52,31 +34,21 @@ export function unionTypes(types: readonly unknown[]): readonly unknown[] {
  * (a | b) & (a | b | c) → a | b
  * ```
  */
-export function distributeTypes(types: ReadonlyArray<ReadonlyArray<unknown>>): unknown[] {
-  if (types.length === 0) {
-    return [];
-  }
+export function distributeTypes(types: ReadonlyArray<ReadonlyArray<unknown>>): readonly unknown[] {
+  return types.length === 0 ? [] : types.reduce(intersectTypes);
+}
 
-  const t = [];
-  const t0 = types[0];
+function intersectTypes(a: readonly unknown[], b: readonly unknown[]): unknown[] {
+  const types = [];
 
-  for (let i = 0; i < t0.length; ++i) {
-    const t0i = t0[i];
-
-    for (let k = 1; k < types.length; ++k) {
-      const tk = types[k];
-
-      for (let j = 0; j < tk.length; ++j) {
-        const tkj = tk[j];
-
-        if (isAssignable(tkj, t0i)) {
-          t.push(tkj);
-        } else if (isAssignable(t0i, tkj)) {
-          t.push(t0i);
-        }
+  for (let i = 0; i < a.length; ++i) {
+    for (let j = 0; j < b.length; ++j) {
+      if (isAssignable(b[j], a[i])) {
+        types.push(b[j]);
+      } else if (isAssignable(a[i], b[j])) {
+        types.push(a[i]);
       }
     }
   }
-
-  return t;
+  return types;
 }

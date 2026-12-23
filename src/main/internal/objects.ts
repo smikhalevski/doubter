@@ -16,10 +16,22 @@ export function setProperty<T>(obj: any, key: PropertyKey, value: T): T {
 }
 
 /**
+ * Returns `true` if an object has an own property, even if `hasOwnProperty` method is overridden or absent.
+ */
+export const hasOwn =
+  Object.hasOwn || ((obj: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(obj, key));
+
+/**
  * Shallow-clones a dictionary-like object.
  */
 export function cloneObject(dict: Record<string, any>): Record<string, any> {
-  const obj = Object.create(Object.getPrototypeOf(dict));
+  const prototype = Object.getPrototypeOf(dict);
+
+  if (prototype === Object.prototype) {
+    return { ...dict };
+  }
+
+  const obj = Object.create(prototype);
 
   for (const key in dict) {
     setProperty(obj, key, dict[key]);
@@ -33,7 +45,9 @@ export function cloneObject(dict: Record<string, any>): Record<string, any> {
 export function pickKeys(dict: Record<string, any>, keys: readonly string[]): Record<string, any> {
   const obj = Object.create(Object.getPrototypeOf(dict));
 
-  for (const key of keys) {
+  for (let i = 0; i < keys.length; ++i) {
+    const key = keys[i];
+
     if (key in dict) {
       setProperty(obj, key, dict[key]);
     }

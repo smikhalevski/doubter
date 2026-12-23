@@ -1,5 +1,5 @@
 import { AnyShape, Shape } from '../shape/Shape.js';
-import { Message, ParseOptions, RefineOptions } from '../types.js';
+import { Message, OperationCallback, RefineOptions, RefinePredicate } from '../types.js';
 
 const defaultShape = new Shape();
 
@@ -25,14 +25,7 @@ export function any<Value = any>(): Shape<Value>;
  * @template Value The input and the output value.
  * @group DSL
  */
-export function any<Value>(
-  /**
-   * @param value The input value.
-   * @param options Parsing options.
-   */
-  cb: (value: any, options: ParseOptions) => value is Value,
-  options?: RefineOptions | Message
-): Shape<Value>;
+export function any<Value>(cb: RefinePredicate<any, Value>, options?: RefineOptions | Message): Shape<Value>;
 
 /**
  * Creates the shape that is constrained with a predicate.
@@ -42,15 +35,8 @@ export function any<Value>(
  * @template Value The input and the output value.
  * @group DSL
  */
-export function any<Value = any>(
-  /**
-   * @param value The input value.
-   * @param options Parsing options.
-   */
-  cb: (value: any, options: ParseOptions) => boolean,
-  options?: RefineOptions | Message
-): Shape<Value>;
+export function any<Value = any>(cb: OperationCallback<unknown>, options?: RefineOptions | Message): Shape<Value>;
 
-export function any(cb?: (value: any, options: ParseOptions) => boolean, options?: RefineOptions | Message): AnyShape {
+export function any(cb?: OperationCallback<unknown> | null, options?: RefineOptions | Message): AnyShape {
   return cb === null || cb === undefined ? defaultShape : defaultShape.refine(cb, options);
 }

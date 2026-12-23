@@ -28,13 +28,24 @@ describe('isIterableObject', () => {
     expect(isIterableObject({ [Symbol.iterator]: 111 })).toBe(true);
     expect(isIterableObject({ [Symbol.iterator]: () => null })).toBe(true);
     expect(isIterableObject({ length: null })).toBe(true);
-    expect(isIterableObject({ length: 111 })).toBe(true);
-    expect(isIterableObject({ length: '111' })).toBe(true);
-    expect(isIterableObject({ length: { valueOf: () => 111 } })).toBe(true);
+    expect(isIterableObject({ length: 0 })).toBe(true);
+    expect(isIterableObject({ length: 1, 0: undefined })).toBe(true);
+    expect(isIterableObject({ length: '1', 0: 'aaa' })).toBe(true);
+    expect(isIterableObject({ length: { valueOf: () => 1 }, 0: 'aaa' })).toBe(true);
 
     expect(isIterableObject({ length: undefined })).toBe(false);
     expect(isIterableObject({ length: 'aaa' })).toBe(false);
     expect(isIterableObject('')).toBe(false);
+  });
+
+  test('returns false if an object does not have an element at each index', () => {
+    expect(isIterableObject({ length: 111 })).toBe(false);
+    expect(isIterableObject({ length: 2, 0: 'aaa' })).toBe(false);
+    expect(isIterableObject({ length: 2, 1: 'aaa' })).toBe(false);
+    expect(isIterableObject({ length: 0.5 })).toBe(false);
+    expect(isIterableObject({ length: -1 })).toBe(false);
+    expect(isIterableObject({ length: 10n })).toBe(false);
+    expect(isIterableObject({ length: Infinity })).toBe(false);
   });
 });
 

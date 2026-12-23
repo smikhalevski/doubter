@@ -10,5 +10,5 @@ const defaultShape = new NumberShape();
  * @group DSL
  */
 export function number(options?: IssueOptions | Message): NumberShape {
-  return options == undefined ? defaultShape : new NumberShape(options);
+  return options === undefined ? defaultShape : new NumberShape(options);
 }

@@ -1,16 +1,16 @@
-import { coerceToUniqueArray } from '../coerce/array.js';
-import { NEVER } from '../coerce/never.js';
+import { coerceToSet } from '../coerce/array.js';
 import { CODE_TYPE_SET, MESSAGE_TYPE_SET } from '../constants.js';
 import { toArrayIndex } from '../internal/arrays.js';
 import { isArray } from '../internal/lang.js';
 import { concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
 import { Type } from '../Type.js';
-import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
+import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { AnyShape, DeepPartialProtocol, InferInput, InferOutput, OptionalDeepPartialShape, Shape } from './Shape.js';
 import { ReadonlyShape } from './ReadonlyShape.js';
 
 const setInputs: readonly unknown[] = Object.freeze([Type.SET]);
+const setCoercibleInputs: readonly unknown[] = Object.freeze([Type.SET, Type.OBJECT, Type.ARRAY, Type.MAP]);
 
 /**
  * The shape of a {@link Set} instance.
@@ -84,29 +84,77 @@ export class SetShape<ValueShape extends AnyShape>
   }
 
   protected _getInputs(): readonly unknown[] {
-    return this.isCoercing ? this.valueShape.inputs.concat(Type.SET, Type.OBJECT, Type.ARRAY) : setInputs;
+    return this.isCoercing ? this.valueShape.inputs.concat(setCoercibleInputs) : setInputs;
   }
 
   protected _apply(input: any, options: ParseOptions, nonce: number): Result<Set<InferOutput<ValueShape>>> {
-    let isChanged = false;
-    let values;
-    let issues = null;
+    const { valueShape, operations } = this;
 
-    if (
-      // Not a Set
-      !(input instanceof Set && (values = Array.from(input))) &&
-      // No coercion or not coercible
-      (!this.isCoercing || !(isChanged = (values = coerceToUniqueArray(input)) !== NEVER))
-    ) {
+    const values = input instanceof Set ? input : this.isCoercing ? coerceToSet(input) : null;
+
+    if (values === null) {
       return [createIssue(CODE_TYPE_SET, input, MESSAGE_TYPE_SET, undefined, options, this._options)];
     }
 
-    const { valueShape } = this;
-    const valuesLength = values.length;
+    // Allocated only if some values were changed
+    let outputValues: unknown[] | null = null;
+    let issues = null;
+    let index = -1;
 
-    for (let i = 0; i < valuesLength; ++i) {
-      const value = values[i];
+    for (const value of values) {
       const result = valueShape['_apply'](value, options, nonce);
+
+      index++;
+
+      if (result === null) {
+        continue;
+      }
+      if (isArray(result)) {
+        unshiftIssuesPath(result, index);
+
+        if (options.isEarlyReturn) {
+          return result;
+        }
+        issues = concatIssues(issues, result);
+        continue;
+      }
+      if (issues === null || operations.length !== 0) {
+        outputValues ||= Array.from(values);
+        outputValues[index] = result.value;
+      }
+    }
+
+    const output = outputValues === null ? values : new Set(outputValues);
+
+    return this._applyOperations(input, output, options, issues) as Result;
+  }
+
+  protected async _applyAsync(
+    input: any,
+    options: ParseOptions,
+    nonce: number
+  ): Promise<Result<Set<InferOutput<ValueShape>>>> {
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
+    }
+
+    const { valueShape, operations } = this;
+
+    const values = input instanceof Set ? input : this.isCoercing ? coerceToSet(input) : null;
+
+    if (values === null) {
+      return [createIssue(CODE_TYPE_SET, input, MESSAGE_TYPE_SET, undefined, options, this._options)];
+    }
+
+    const outputValues = Array.from(values);
+
+    let isChanged = false;
+    let issues = null;
+
+    for (let i = 0; i < outputValues.length; ++i) {
+      const value = outputValues[i];
+      const result: Result = await valueShape['_applyAsync'](value, options, nonce);
 
       if (result === null) {
         continue;
@@ -120,65 +168,11 @@ export class SetShape<ValueShape extends AnyShape>
         issues = concatIssues(issues, result);
         continue;
       }
-      isChanged = true;
-      values[i] = result.value;
-    }
-
-    return this._applyOperations(input, isChanged ? new Set(values) : input, options, issues) as Result;
-  }
-
-  protected _applyAsync(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Promise<Result<Set<InferOutput<ValueShape>>>> {
-    return new Promise(resolve => {
-      let isChanged = false;
-      let values;
-
-      if (
-        // Not a Set
-        !(input instanceof Set && (values = Array.from(input))) &&
-        // No coercion or not coercible
-        (!this.isCoercing || !(isChanged = (values = coerceToUniqueArray(input)) !== NEVER))
-      ) {
-        resolve([createIssue(CODE_TYPE_SET, input, MESSAGE_TYPE_SET, undefined, options, this._options)]);
-        return;
+      if (issues === null || operations.length !== 0) {
+        isChanged = true;
+        outputValues[i] = result.value;
       }
-
-      const { valueShape } = this;
-      const valuesLength = values.length;
-
-      let issues: Issue[] | null = null;
-      let index = -1;
-
-      const handleResult = (result: Result) => {
-        if (result !== null) {
-          if (isArray(result)) {
-            unshiftIssuesPath(result, index);
-
-            if (options.isEarlyReturn) {
-              return result;
-            }
-            issues = concatIssues(issues, result);
-          } else {
-            isChanged = true;
-            values[index] = result.value;
-          }
-        }
-        return next();
-      };
-
-      const next = (): Result | Promise<Result> => {
-        index++;
-
-        if (index !== valuesLength) {
-          return valueShape['_applyAsync'](values[index], options, nonce).then(handleResult);
-        }
-        return this._applyOperations(input, isChanged ? new Set(values) : input, options, issues);
-      };
-
-      resolve(next());
-    });
+    }
+    return this._applyOperations(input, isChanged ? new Set(outputValues) : values, options, issues);
   }
 }

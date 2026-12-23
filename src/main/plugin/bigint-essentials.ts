@@ -70,7 +70,7 @@ declare module '../core.js' {
     min(value: bigint | number | string, options?: IssueOptions | Message): this;
 
     /**
-     * Constrains the number to be less than or equal to the value.
+     * Constrains the bigint to be less than or equal to the value.
      *
      * @param value The inclusive maximum value.
      * @param options The issue options or the issue message.

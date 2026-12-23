@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DateShape } from '../../main/index.js';
+import { BooleanShape, DateShape, UnionShape, ValidationError } from '../../main/index.js';
 import { dateCoercibleInputs } from '../../main/coerce/date.js';
 import { CODE_TYPE_DATE, MESSAGE_TYPE_DATE } from '../../main/constants.js';
 import { Type } from '../../main/Type.js';
@@ -50,5 +50,15 @@ describe('DateShape', () => {
         issues: [{ code: CODE_TYPE_DATE, input: 'aaa', message: MESSAGE_TYPE_DATE }],
       });
     });
+
+    test('coerces a wrapper object inside a union', () => {
+      const shape = new UnionShape([new DateShape().coerce(), new BooleanShape()]);
+
+      expect(shape.parse(new Number(111))).toEqual(new Date(111));
+    });
+  });
+
+  test('raises an issue for an invalid date', () => {
+    expect(() => new DateShape().parse(new Date(NaN))).toThrow(ValidationError);
   });
 });

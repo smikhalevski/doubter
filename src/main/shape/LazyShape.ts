@@ -1,5 +1,5 @@
 import { ERROR_SHAPE_EXPECTED } from '../constants.js';
-import { identity, isArray } from '../internal/lang.js';
+import { identity, isArray, isEqual } from '../internal/lang.js';
 import { defineReadonlyProperty } from '../internal/objects.js';
 import { captureIssues, copyOperations, ok, toDeepPartialShape } from '../internal/shapes.js';
 import { Any, ParseOptions, Result } from '../types.js';
@@ -22,9 +22,14 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
   private _cachingShapeProvider;
 
   /**
-   * The map from nonce to an array of inputs seen during parsing.
+   * The map from nonce to a stack of inputs that are being parsed.
    */
   private _seenInputsMap = new Map<number, unknown[]>();
+
+  /**
+   * The deep partial alternative of this shape, or `null` if it wasn't requested yet.
+   */
+  private _deepPartialShape: LazyShape<any, any> | null = null;
 
   /**
    * Creates a new {@link LazyShape} instance.
@@ -48,16 +53,30 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
   ) {
     super();
 
-    // 0 = unavailable
-    // 1 = recursive resolution
-    let shape: 0 | 1 | ProvidedShape = 0;
+    let providedShape: ProvidedShape | null = null;
+    let isResolving = false;
 
-    this._cachingShapeProvider = () => {
-      if (shape !== 1 && (shape !== 0 || ((shape = 1), (shape = shapeProvider())) instanceof Shape)) {
-        return shape;
+    this._cachingShapeProvider = (): ProvidedShape => {
+      if (providedShape !== null) {
+        return providedShape;
       }
-      shape = 0;
-      throw new Error(ERROR_SHAPE_EXPECTED);
+      if (isResolving) {
+        // The provider has tried to access the shape that it must provide
+        throw new Error(ERROR_SHAPE_EXPECTED);
+      }
+
+      isResolving = true;
+
+      let shape;
+      try {
+        shape = shapeProvider();
+      } finally {
+        isResolving = false;
+      }
+      if (!(shape instanceof Shape)) {
+        throw new Error(ERROR_SHAPE_EXPECTED);
+      }
+      return (providedShape = shape);
     };
   }
 
@@ -75,7 +94,8 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
   deepPartial(): LazyShape<DeepPartialShape<ProvidedShape>, InferInput<DeepPartialShape<ProvidedShape>>> {
     const { _cachingShapeProvider } = this;
 
-    return new LazyShape(() => toDeepPartialShape(_cachingShapeProvider()), identity);
+    // The same shape must be returned every time, otherwise circular references cannot be detected
+    return (this._deepPartialShape ||= new LazyShape(() => toDeepPartialShape(_cachingShapeProvider()), identity));
   }
 
   /**
@@ -100,7 +120,7 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
   }
 
   protected _getInputs(): readonly unknown[] {
-    return this.providedShape.inputs.slice(0);
+    return this.providedShape.inputs;
   }
 
   protected _clone(): this {
@@ -110,84 +130,84 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
   }
 
   protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<ProvidedShape> | Pointer> {
-    const { _seenInputsMap } = this;
+    const seenInputs = this._getSeenInputs(nonce);
 
-    let output = input;
-    let result;
-    let seenInputs = _seenInputsMap.get(nonce);
-
-    if (seenInputs === undefined) {
-      seenInputs = [input];
-      _seenInputsMap.set(nonce, seenInputs);
-    } else if (seenInputs.includes(input)) {
-      try {
-        output = this.pointerProvider(input, options);
-      } catch (error) {
-        return captureIssues(error);
-      }
-      return input === output ? null : ok(output);
-    } else {
-      seenInputs.push(input);
+    if (seenInputs.includes(input)) {
+      return this._applyPointer(input, options);
     }
 
+    let result;
     try {
+      seenInputs.push(input);
       result = this.providedShape['_apply'](input, options, nonce);
     } finally {
-      _seenInputsMap.delete(nonce);
+      this._popSeenInput(seenInputs, nonce);
     }
 
-    if (result !== null) {
-      if (isArray(result)) {
-        return result;
-      }
-      output = result.value;
+    if (result !== null && isArray(result)) {
+      return result;
     }
-    return this._applyOperations(input, output, options, null) as Result;
+    return this._applyOperations(input, result === null ? input : result.value, options, null) as Result;
   }
 
-  protected _applyAsync(
+  protected async _applyAsync(
     input: unknown,
     options: ParseOptions,
     nonce: number
   ): Promise<Result<InferOutput<ProvidedShape> | Pointer>> {
-    const { _seenInputsMap } = this;
-
-    let output = input;
-    let seenInputs = _seenInputsMap.get(nonce);
-
-    if (seenInputs === undefined) {
-      seenInputs = [input];
-      _seenInputsMap.set(nonce, seenInputs);
-    } else if (seenInputs.includes(input)) {
-      return new Promise(resolve => {
-        try {
-          output = this.pointerProvider(input, options);
-        } catch (error) {
-          resolve(captureIssues(error));
-          return;
-        }
-        resolve(input === output ? null : ok(output));
-      });
-    } else {
-      seenInputs.push(input);
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
     }
 
-    return this.providedShape['_applyAsync'](input, options, nonce).then(
-      result => {
-        _seenInputsMap.delete(nonce);
+    const seenInputs = this._getSeenInputs(nonce);
 
-        if (result !== null) {
-          if (isArray(result)) {
-            return result;
-          }
-          output = result.value;
-        }
-        return this._applyOperations(input, output, options, null);
-      },
-      error => {
-        _seenInputsMap.delete(nonce);
-        throw error;
-      }
-    );
+    if (seenInputs.includes(input)) {
+      return this._applyPointer(input, options);
+    }
+
+    let result;
+    try {
+      seenInputs.push(input);
+      result = await this.providedShape['_applyAsync'](input, options, nonce);
+    } finally {
+      this._popSeenInput(seenInputs, nonce);
+    }
+
+    if (isArray(result)) {
+      return result;
+    }
+    return this._applyOperations(input, result === null ? input : result.value, options, null);
+  }
+
+  private _getSeenInputs(nonce: number): unknown[] {
+    let seenInputs = this._seenInputsMap.get(nonce);
+
+    if (seenInputs === undefined) {
+      seenInputs = [];
+      this._seenInputsMap.set(nonce, seenInputs);
+    }
+    return seenInputs;
+  }
+
+  private _popSeenInput(seenInputs: unknown[], nonce: number): void {
+    seenInputs.pop();
+
+    if (seenInputs.length === 0) {
+      this._seenInputsMap.delete(nonce);
+    }
+  }
+
+  /**
+   * Replaces the circular reference with the pointer.
+   */
+  private _applyPointer(input: any, options: ParseOptions): Result<Pointer> {
+    let output;
+    try {
+      output = this.pointerProvider(input, options);
+    } catch (error) {
+      return captureIssues(error);
+    }
+    return isEqual(input, output) ? null : ok(output);
   }
 }

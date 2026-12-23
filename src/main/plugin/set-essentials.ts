@@ -21,7 +21,7 @@ declare module '../core.js' {
     /**
      * Constrains the set size.
      *
-     * @param size The minimum set size.
+     * @param size The exact set size.
      * @param options The issue options or the issue message.
      * @returns The clone of the shape.
      * @group Plugin Methods

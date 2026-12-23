@@ -71,7 +71,7 @@ declare module '../core.js' {
     /**
      * Constrains the string to match a regexp.
      *
-     * @param re The regular expression that the sting must conform.
+     * @param re The regular expression that the string must conform.
      * @param options The issue options or the issue message.
      * @returns The clone of the shape.
      * @group Plugin Methods
@@ -199,6 +199,9 @@ StringShape.prototype.max = function (length, issueOptions) {
 StringShape.prototype.regex = function (re, issueOptions) {
   return this.addOperation(
     (value, param, options) => {
+      // Global and sticky regular expressions are stateful
+      param.lastIndex = 0;
+
       if (param.test(value)) {
         return null;
       }
@@ -273,28 +276,13 @@ StringShape.prototype.url = function (issueOptions) {
 };
 
 StringShape.prototype.trim = function () {
-  return this.addOperation(
-    (value, _param, _options) => {
-      return { ok: true, value: value.trim() };
-    },
-    { type: 'string.trim' }
-  );
+  return this.alter(value => value.trim(), { type: 'string.trim' });
 };
 
 StringShape.prototype.toLowerCase = function () {
-  return this.addOperation(
-    (value, _param, _options) => {
-      return { ok: true, value: value.toLowerCase() };
-    },
-    { type: 'string.toLowerCase' }
-  );
+  return this.alter(value => value.toLowerCase(), { type: 'string.toLowerCase' });
 };
 
 StringShape.prototype.toUpperCase = function () {
-  return this.addOperation(
-    (value, _param, _options) => {
-      return { ok: true, value: value.toUpperCase() };
-    },
-    { type: 'string.toUpperCase' }
-  );
+  return this.alter(value => value.toUpperCase(), { type: 'string.toUpperCase' });
 };

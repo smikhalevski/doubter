@@ -1,4 +1,4 @@
-import { isArray } from './internal/lang.js';
+import { isArray, isValidDate } from './internal/lang.js';
 
 /**
  * Returns human-readable stringified value representation.
@@ -8,12 +8,12 @@ import { isArray } from './internal/lang.js';
  * @param wrapAt The number of characters in a single line after which a code is wrapped.
  */
 export function inspect(value: any, indent = 2, wrapAt = 80): string {
-  return inspectValue(value, new Map(), '#', '', 0, indent, indent === 2 ? '  ' : ' '.repeat(indent), wrapAt);
+  return inspectValue(value, null, '#', '', 0, indent, indent === 2 ? '  ' : ' '.repeat(indent), wrapAt);
 }
 
 function inspectValue(
   value: any,
-  objectPaths: Map<object, string>,
+  objectPaths: Map<object, string> | null,
   parentPath: string,
   key: string | number,
   depth: number,
@@ -40,20 +40,23 @@ function inspectValue(
   }
 
   if (value instanceof Date) {
-    return value.toISOString();
+    return isValidDate(value) ? value.toISOString() : String(value);
   }
 
   if (type === 'symbol' || value instanceof Symbol) {
     return value.toString();
   }
 
-  if (type === 'bigint' || (typeof BigInt !== 'undefined' && value instanceof BigInt)) {
+  if (type === 'bigint' || value instanceof BigInt) {
     return value + 'n';
   }
 
   if (type === 'function') {
     return 'ƒ ' + value.name + '()';
   }
+
+  // Primitives don't need the map, so it is allocated only for objects
+  objectPaths ||= new Map();
 
   const path = objectPaths.get(value);
 
@@ -144,7 +147,7 @@ export function isUnquotedKey(key: string): boolean {
     charCode === 36 /*$*/ ||
     charCode === 95 /*_*/ ||
     (charCode >= 65 /*A*/ && charCode <= 90) /*Z*/ ||
-    (charCode >= 96 /*a*/ && charCode <= 122) /*z*/
+    (charCode >= 97 /*a*/ && charCode <= 122) /*z*/
   ) {
     // Identifier
     i = 1;
@@ -154,7 +157,7 @@ export function isUnquotedKey(key: string): boolean {
         charCode === 95 /*_*/ ||
         (charCode >= 48 /*0*/ && charCode <= 57) /*9*/ ||
         (charCode >= 65 /*A*/ && charCode <= 90) /*Z*/ ||
-        (charCode >= 96 /*a*/ && charCode <= 122)) /*z*/
+        (charCode >= 97 /*a*/ && charCode <= 122)) /*z*/
     ) {
       ++i;
     }

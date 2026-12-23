@@ -21,7 +21,7 @@ import {
 } from '../constants.js';
 import { ArrayShape } from '../shape/ArrayShape.js';
 import { AnyShape, Shape } from '../shape/Shape.js';
-import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
+import { IssueOptions, Message } from '../types.js';
 import { createIssue } from '../utils.js';
 
 declare module '../core.js' {
@@ -29,7 +29,7 @@ declare module '../core.js' {
     /**
      * Constrains the array length.
      *
-     * @param length The minimum array length.
+     * @param length The exact array length.
      * @param options The issue options or the issue message.
      * @returns The clone of the shape.
      * @group Plugin Methods
@@ -128,31 +128,23 @@ ArrayShape.prototype.includes = function (value, issueOptions) {
   }
 
   if (value.isAsync) {
-    const next = (value: unknown[], shape: Shape, options: ParseOptions, index: number): Promise<Result> => {
-      if (index === value.length) {
-        return Promise.resolve([
-          createIssue(CODE_ARRAY_INCLUDES, value, MESSAGE_ARRAY_INCLUDES, shape, options, issueOptions),
-        ]);
-      }
-
-      return shape.tryAsync(value[index]).then(result => {
-        if (result.ok) {
-          return null;
+    return this.addAsyncOperation(
+      async (value, param, options) => {
+        for (let i = 0; i < value.length; ++i) {
+          if ((await param.tryAsync(value[i], options)).ok) {
+            return null;
+          }
         }
-        return next(value, shape, options, index + 1);
-      });
-    };
-
-    return this.addAsyncOperation((value, param, options) => next(value, param, options, 0), {
-      type: CODE_ARRAY_INCLUDES,
-      param: value,
-    });
+        return [createIssue(CODE_ARRAY_INCLUDES, value, MESSAGE_ARRAY_INCLUDES, param, options, issueOptions)];
+      },
+      { type: CODE_ARRAY_INCLUDES, param: value }
+    );
   }
 
   return this.addOperation(
     (value, param, options) => {
-      for (const item of value) {
-        if (param.try(item, options).ok) {
+      for (let i = 0; i < value.length; ++i) {
+        if (param.try(value[i], options).ok) {
           return null;
         }
       }

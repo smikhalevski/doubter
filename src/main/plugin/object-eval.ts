@@ -32,32 +32,49 @@ try {
 }
 
 function compileApplyRestUnchecked(shape: ObjectShape<any, any>) {
-  let source = 'return function(input, options, nonce) { var issues = null, output = input, result;';
+  const { keys, valueShapes, operations } = shape;
 
-  for (const key in shape.propShapes) {
-    const keyStr = JSON.stringify(key);
+  let shapesSource = '';
+  let source = '';
+
+  for (let i = 0; i < keys.length; ++i) {
+    const keySource = JSON.stringify(keys[i]);
+
+    // Shapes are constants, so an engine can inline their methods
+    shapesSource += 'const shape' + i + ' = valueShapes[' + i + '];';
 
     source +=
-      'if ((result = this.propShapes[' +
-      keyStr +
-      ']._apply(input[' +
-      keyStr +
+      'if ((result = shape' +
+      i +
+      '._apply(input[' +
+      keySource +
       '], options, nonce)) !== null)' +
       'if (Array.isArray(result)) {' +
       'unshiftIssuesPath(result, ' +
-      keyStr +
+      keySource +
       ');' +
       'if (options.isEarlyReturn) return result;' +
       'issues = concatIssues(issues, result);' +
-      '} else if (issues === null || this.operations.length !== 0)' +
+      '} else ' +
+      (operations.length === 0 ? 'if (issues === null) ' : '') +
       'setProperty(input === output ? output = cloneObject(input) : output, ' +
-      keyStr +
+      keySource +
       ', result.value);';
   }
 
-  source += 'return this._applyOperations(input, output, options, issues)}';
+  const factory = new Function(
+    'valueShapes',
+    'unshiftIssuesPath',
+    'concatIssues',
+    'cloneObject',
+    'setProperty',
+    shapesSource +
+      'return function (input, options, nonce) {' +
+      'let issues = null, output = input, result;' +
+      source +
+      'return this._applyOperations(input, output, options, issues);' +
+      '}'
+  );
 
-  const factory = new Function('unshiftIssuesPath', 'concatIssues', 'cloneObject', 'setProperty', source);
-
-  return factory(unshiftIssuesPath, concatIssues, cloneObject, setProperty);
+  return factory(valueShapes, unshiftIssuesPath, concatIssues, cloneObject, setProperty);
 }

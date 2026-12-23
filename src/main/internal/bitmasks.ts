@@ -30,7 +30,8 @@ export function toggleBit(bitmask: Bitmask, position: number): Bitmask {
  */
 export function getBit(bitmask: Bitmask, position: number): number {
   if (typeof bitmask === 'number') {
-    return (bitmask >>> position) & 0b1;
+    // The shift operator uses only the lower 5 bits of the position
+    return position < 32 ? (bitmask >>> position) & 0b1 : 0;
   }
 
   const bucketIndex = position >>> 5;

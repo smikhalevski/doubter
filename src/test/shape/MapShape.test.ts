@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { MapShape, ObjectShape, Ok, Shape, StringShape } from '../../main/index.js';
+import { MapShape, ObjectShape, Ok, Shape, StringShape, UnionShape } from '../../main/index.js';
 import { CODE_TYPE_MAP, CODE_TYPE_STRING, MESSAGE_TYPE_MAP, MESSAGE_TYPE_STRING } from '../../main/constants.js';
 import { Type } from '../../main/Type.js';
 import { AsyncMockShape } from './mocks.js';
@@ -139,6 +139,18 @@ describe('MapShape', () => {
       );
     });
 
+    test('coerces an object that has a length but does not have elements', () => {
+      const shape = new MapShape(new Shape(), new Shape()).coerce();
+
+      expect(shape.parse({ length: 10, width: 5 })).toEqual(
+        new Map([
+          ['length', 10],
+          ['width', 5],
+        ])
+      );
+      expect(shape.parse({ length: 2 ** 32 })).toEqual(new Map([['length', 2 ** 32]]));
+    });
+
     test('coerces an array of entities', () => {
       const shape = new MapShape(new Shape(), new Shape()).coerce();
 
@@ -172,6 +184,23 @@ describe('MapShape', () => {
         ok: false,
         issues: [{ code: CODE_TYPE_MAP, input, message: MESSAGE_TYPE_MAP }],
       });
+    });
+
+    test('does not mutate input entries', () => {
+      const input = [['key1', 'aaa']];
+      const shape = new MapShape(
+        new Shape(),
+        new Shape().alter(value => value + 'bbb')
+      ).coerce();
+
+      expect(shape.parse(input)).toEqual(new Map([['key1', 'aaabbb']]));
+      expect(input).toEqual([['key1', 'aaa']]);
+    });
+
+    test('coerces a Set inside a union', () => {
+      const shape = new UnionShape([new MapShape(new StringShape(), new Shape()).coerce(), new StringShape()]);
+
+      expect(shape.parse(new Set([['key1', 'aaa']]))).toEqual(new Map([['key1', 'aaa']]));
     });
   });
 
@@ -469,6 +498,17 @@ describe('MapShape', () => {
           ],
         });
       });
+    });
+
+    test('does not mutate input entries during coercion', async () => {
+      const input = [['key1', 'aaa']];
+      const shape = new MapShape(
+        new Shape(),
+        new Shape().alterAsync(value => Promise.resolve(value + 'bbb'))
+      ).coerce();
+
+      await expect(shape.parseAsync(input)).resolves.toEqual(new Map([['key1', 'aaabbb']]));
+      expect(input).toEqual([['key1', 'aaa']]);
     });
   });
 });

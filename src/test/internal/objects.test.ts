@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest';
-import { cloneObject, cloneRecord, pickKeys, setProperty } from '../../main/internal/objects.js';
+import { describe, expect, test, vi } from 'vitest';
+import { cloneObject, cloneRecord, hasOwn, pickKeys, setProperty } from '../../main/internal/objects.js';
 
 describe('setProperty', () => {
   test('sets object value', () => {
@@ -18,6 +18,30 @@ describe('setProperty', () => {
 
     expect(obj.hasOwnProperty('__proto__')).toBe(true);
     expect(obj.__proto__).toBe(111);
+  });
+});
+
+describe('hasOwn', () => {
+  test('returns true for own properties only', () => {
+    expect(hasOwn({ aaa: 111 }, 'aaa')).toBe(true);
+    expect(hasOwn({ aaa: 111 }, 'toString')).toBe(false);
+    expect(hasOwn({ hasOwnProperty: 111 }, 'aaa')).toBe(false);
+  });
+
+  test('uses the fallback if Object.hasOwn is not supported', async () => {
+    const nativeHasOwn = Object.hasOwn;
+
+    vi.resetModules();
+    Object.hasOwn = undefined!;
+
+    const { hasOwn } = await import('../../main/internal/objects.js').finally(() => {
+      Object.hasOwn = nativeHasOwn;
+    });
+
+    expect(hasOwn).not.toBe(nativeHasOwn);
+    expect(hasOwn({ aaa: 111 }, 'aaa')).toBe(true);
+    expect(hasOwn({ aaa: 111 }, 'toString')).toBe(false);
+    expect(hasOwn({ hasOwnProperty: 111 }, 'aaa')).toBe(false);
   });
 });
 

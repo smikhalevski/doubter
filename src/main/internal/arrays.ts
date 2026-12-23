@@ -1,20 +1,14 @@
+/**
+ * Returns an array of unique values, or the same array if it has no duplicates.
+ */
 export function unique<T>(values: T[]): T[];
 
 export function unique<T>(values: readonly T[]): readonly T[];
 
-export function unique<T>(values: readonly T[]): T[] {
-  let arr = values as T[];
+export function unique<T>(values: readonly T[]): readonly T[] {
+  const uniqueValues = new Set(values);
 
-  for (let i = 0; i < values.length; ++i) {
-    if (arr !== values) {
-      if (!arr.includes(values[i])) {
-        arr.push(values[i]);
-      }
-    } else if (values.includes(values[i], i + 1)) {
-      arr = values.slice(0, i + 1);
-    }
-  }
-  return arr;
+  return uniqueValues.size === values.length ? values : Array.from(uniqueValues);
 }
 
 /**

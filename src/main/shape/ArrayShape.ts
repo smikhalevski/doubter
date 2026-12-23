@@ -1,9 +1,8 @@
 import { coerceToArray } from '../coerce/array.js';
-import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_ARRAY, CODE_TYPE_TUPLE, MESSAGE_TYPE_ARRAY, MESSAGE_TYPE_TUPLE } from '../constants.js';
 import { toArrayIndex } from '../internal/arrays.js';
 import { isArray } from '../internal/lang.js';
-import { applyShape, areAsyncShapes, concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
+import { areAsyncShapes, concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
 import { Type } from '../Type.js';
 import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
@@ -11,7 +10,7 @@ import { ReadonlyShape } from './ReadonlyShape.js';
 import { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape, Shape, unknownInputs } from './Shape.js';
 
 const arrayInputs: readonly unknown[] = Object.freeze([Type.ARRAY]);
-const arrayCoercibleInputs: readonly unknown[] = Object.freeze([Type.OBJECT, Type.ARRAY]);
+const arrayCoercibleInputs: readonly unknown[] = Object.freeze([Type.OBJECT, Type.ARRAY, Type.SET, Type.MAP]);
 
 type InferArray<
   HeadShapes extends readonly AnyShape[],
@@ -145,10 +144,10 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
       return arrayCoercibleInputs;
     }
     if (headShapes.length === 1) {
-      return headShapes[0].inputs.concat(Type.OBJECT, Type.ARRAY);
+      return headShapes[0].inputs.concat(arrayCoercibleInputs);
     }
     if (restShape !== null) {
-      return restShape.inputs.concat(Type.OBJECT, Type.ARRAY);
+      return restShape.inputs.concat(arrayCoercibleInputs);
     }
     return unknownInputs;
   }
@@ -160,120 +159,118 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
   ): Result<InferArray<HeadShapes, RestShape, '$inferOutput'>> {
     const { headShapes, restShape, operations } = this;
 
-    let output = input;
-    let outputLength;
-    let headShapesLength = headShapes.length;
+    let output = this._toArray(input);
     let issues = null;
 
-    if (
-      // Not an array or not coercible
-      (!isArray(output) && (!this.isCoercing || (output = coerceToArray(input)) === NEVER)) ||
-      // Invalid tuple length
-      (outputLength = output.length) < headShapesLength ||
-      (restShape === null && outputLength !== headShapesLength)
-    ) {
-      return [
-        headShapes.length !== 0 || restShape === null
-          ? createIssue(CODE_TYPE_TUPLE, input, MESSAGE_TYPE_TUPLE, headShapes.length, options, this._options)
-          : createIssue(CODE_TYPE_ARRAY, input, MESSAGE_TYPE_ARRAY, undefined, options, this._options),
-      ];
+    if (output === null) {
+      return [this._createTypeIssue(input, options)];
     }
 
-    if (headShapesLength !== 0 || restShape !== null) {
-      for (let i = 0; i < outputLength; ++i) {
-        const value = output[i];
-        const valueShape = i < headShapesLength ? headShapes[i] : restShape!;
-        const result = valueShape['_apply'](value, options, nonce);
+    const headShapesLength = headShapes.length;
+    const outputLength = output.length;
 
-        if (result === null) {
-          continue;
-        }
-        if (isArray(result)) {
-          unshiftIssuesPath(result, i);
+    for (let i = 0; i < outputLength; ++i) {
+      const value = output[i];
+      const valueShape = i < headShapesLength ? headShapes[i] : restShape!;
+      const result = valueShape['_apply'](value, options, nonce);
 
-          if (options.isEarlyReturn) {
-            return result;
-          }
-          issues = concatIssues(issues, result);
-          continue;
+      if (result === null) {
+        continue;
+      }
+      if (isArray(result)) {
+        unshiftIssuesPath(result, i);
+
+        if (options.isEarlyReturn) {
+          return result;
         }
-        if (issues === null || operations.length !== 0) {
-          if (input === output) {
-            output = input.slice(0);
-          }
-          output[i] = result.value;
+        issues = concatIssues(issues, result);
+        continue;
+      }
+      if (issues === null || operations.length !== 0) {
+        if (input === output) {
+          output = input.slice(0) as unknown[];
         }
+        output[i] = result.value;
       }
     }
     return this._applyOperations(input, output, options, issues) as Result;
   }
 
-  protected _applyAsync(
+  protected async _applyAsync(
     input: any,
     options: ParseOptions,
     nonce: number
   ): Promise<Result<InferArray<HeadShapes, RestShape, '$inferOutput'>>> {
-    return new Promise(resolve => {
-      const { headShapes, restShape, operations } = this;
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
+    }
 
-      let output = input;
-      let outputLength: number;
-      let headShapesLength = headShapes.length;
+    const { headShapes, restShape, operations } = this;
 
-      if (
-        // Not an array or not coercible
-        (!isArray(output) && (!this.isCoercing || (output = coerceToArray(input)) === NEVER)) ||
-        // Invalid tuple length
-        (outputLength = output.length) < headShapesLength ||
-        (restShape === null && outputLength !== headShapesLength)
-      ) {
-        resolve([
-          headShapes.length !== 0 || restShape === null
-            ? createIssue(CODE_TYPE_TUPLE, input, MESSAGE_TYPE_TUPLE, headShapes.length, options, this._options)
-            : createIssue(CODE_TYPE_ARRAY, input, MESSAGE_TYPE_ARRAY, undefined, options, this._options),
-        ]);
-        return;
+    let output = this._toArray(input);
+    let issues = null;
+
+    if (output === null) {
+      return [this._createTypeIssue(input, options)];
+    }
+
+    const headShapesLength = headShapes.length;
+    const outputLength = output.length;
+
+    for (let i = 0; i < outputLength; ++i) {
+      const value = output[i];
+      const valueShape = i < headShapesLength ? headShapes[i] : restShape!;
+      const result: Result = valueShape.isAsync
+        ? await valueShape['_applyAsync'](value, options, nonce)
+        : valueShape['_apply'](value, options, nonce);
+
+      if (result === null) {
+        continue;
       }
+      if (isArray(result)) {
+        unshiftIssuesPath(result, i);
 
-      let issues: Issue[] | null = null;
-      let index = -1;
-
-      const handleResult = (result: Result) => {
-        if (result !== null) {
-          if (isArray(result)) {
-            unshiftIssuesPath(result, index);
-
-            if (options.isEarlyReturn) {
-              return result;
-            }
-            issues = concatIssues(issues, result);
-          } else if (issues === null || operations.length !== 0) {
-            if (input === output) {
-              output = input.slice(0);
-            }
-            output[index] = result.value;
-          }
+        if (options.isEarlyReturn) {
+          return result;
         }
-        return next();
-      };
-
-      const next = (): Result | Promise<Result> => {
-        index++;
-
-        if (index !== outputLength && (headShapesLength !== 0 || restShape !== null)) {
-          return applyShape(
-            index < headShapesLength ? headShapes[index] : restShape!,
-            output[index],
-            options,
-            nonce,
-            handleResult
-          );
+        issues = concatIssues(issues, result);
+        continue;
+      }
+      if (issues === null || operations.length !== 0) {
+        if (input === output) {
+          output = input.slice(0) as unknown[];
         }
+        output[i] = result.value;
+      }
+    }
+    return this._applyOperations(input, output, options, issues);
+  }
 
-        return this._applyOperations(input, output, options, issues);
-      };
+  /**
+   * Returns the input array, the array to which the input was coerced, or `null` if the input isn't an array of
+   * the required length.
+   */
+  private _toArray(input: unknown): unknown[] | null {
+    const { headShapes, restShape } = this;
 
-      resolve(next());
-    });
+    const output = isArray(input) ? input : this.isCoercing ? coerceToArray(input) : null;
+
+    if (
+      output === null ||
+      output.length < headShapes.length ||
+      (restShape === null && output.length !== headShapes.length)
+    ) {
+      return null;
+    }
+    return output;
+  }
+
+  private _createTypeIssue(input: unknown, options: ParseOptions): Issue {
+    const { length } = this.headShapes;
+
+    return length !== 0 || this.restShape === null
+      ? createIssue(CODE_TYPE_TUPLE, input, MESSAGE_TYPE_TUPLE, length, options, this._options)
+      : createIssue(CODE_TYPE_ARRAY, input, MESSAGE_TYPE_ARRAY, undefined, options, this._options);
   }
 }

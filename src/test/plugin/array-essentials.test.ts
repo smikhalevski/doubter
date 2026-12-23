@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { ArrayShape, ConstShape, Shape } from '../../main/index.js';
 import { CODE_ARRAY_INCLUDES, CODE_ARRAY_MAX, CODE_ARRAY_MIN, MESSAGE_ARRAY_INCLUDES } from '../../main/constants.js';
 
@@ -96,5 +96,15 @@ describe('includes', () => {
         },
       ],
     });
+  });
+
+  test('passes options to the async shape', async () => {
+    const cbMock = vi.fn(() => Promise.resolve(true));
+    const options = { context: 111 };
+
+    await new ArrayShape([], new Shape()).includes(new Shape().refineAsync(cbMock)).parseAsync([222], options);
+
+    expect(cbMock).toHaveBeenCalledTimes(1);
+    expect(cbMock).toHaveBeenNthCalledWith(1, 222, undefined, options);
   });
 });

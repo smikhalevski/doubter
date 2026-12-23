@@ -41,4 +41,9 @@ describe('getBit', () => {
     expect(getBit([0], 2)).toBe(0);
     expect(getBit([0], 2 ** 31 - 1)).toBe(0);
   });
+
+  test('returns 0 for a position that is out of bounds of a number bitmask', () => {
+    expect(getBit(0b1, 32)).toBe(0);
+    expect(getBit(-1, 63)).toBe(0);
+  });
 });

@@ -9,10 +9,9 @@ import {
 import { isArray, isEqual } from '../internal/lang.js';
 import {
   adaptCheckResult,
-  applyOperations,
-  applyShape,
   captureIssues,
-  composeApplyOperations,
+  composeOperations,
+  defaultParseOptions,
   nextNonce,
   ok,
   Promisify,
@@ -44,6 +43,8 @@ import { ValidationError } from '../ValidationError.js';
 import { defineReadonlyProperty } from '../internal/objects.js';
 
 export const unknownInputs: readonly unknown[] = Object.freeze([Type.UNKNOWN]);
+
+const earlyReturnParseOptions: ParseOptions = Object.freeze({ isEarlyReturn: true });
 
 /**
  * Extracts the shape input type.
@@ -594,7 +595,14 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
   alter(cb: OperationCallback<OutputValue>, options: OperationOptions = {}): Shape {
     const { type = cb, param, tolerance } = options;
 
-    return this.addOperation((value, param, options) => ok(cb(value, param, options)), { type, param, tolerance });
+    return this.addOperation(
+      (value, param, options) => {
+        const output = cb(value, param, options);
+
+        return isEqual(value, output) ? null : ok(output);
+      },
+      { type, param, tolerance }
+    );
   }
 
   /**
@@ -646,7 +654,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
   /**
    * Synchronously converts the output value of the shape.
    *
-   * If you want to don't want to change the base type, consider using {@link Shape.alter}.
+   * If you don't want to change the base type, consider using {@link Shape.alter}.
    *
    * @param cb The callback that converts the input value. Throw a {@link ValidationError} to notify that the conversion
    * cannot be successfully completed.
@@ -668,7 +676,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
   /**
    * Asynchronously converts the output value of the shape.
    *
-   * If you want to don't want to change the base type, consider using {@link Shape.alterAsync}.
+   * If you don't want to change the base type, consider using {@link Shape.alterAsync}.
    *
    * @param cb The callback that converts the input value asynchronously. The returned promise can be rejected with a
    * {@link ValidationError} to notify that the conversion cannot be successfully completed.
@@ -899,23 +907,16 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
    * @returns `null` if input matches the output, {@link Ok} that wraps the output, or an array of captured issues.
    * @see [Advanced shapes](https://megastack.dev/doubter#advanced-shapes)
    */
-  protected _applyAsync(input: unknown, options: ParseOptions, nonce: number): Promise<Result<OutputValue>> {
-    return new Promise(resolve => {
-      resolve(this._apply(input, options, nonce));
-    });
+  protected async _applyAsync(input: unknown, options: ParseOptions, nonce: number): Promise<Result<OutputValue>> {
+    return this._apply(input, options, nonce);
   }
 
   /**
-   * The callback that applies {@link Shape.operations} to the shape output value.
+   * Applies {@link Shape.operations} to the shape output value.
    *
-   * This method returns a promise if there are async {@link Shape.operations}.
-   *
-   * If the shape overrides only {@link Shape._apply} and doesn't override {@link Shape._applyAsync} then it's only safe
-   * to call this method _as the last statement_ in {@link Shape._apply}. Otherwise, it may return an unexpected
-   * promise.
-   *
-   * If the shape overrides both {@link Shape._apply} and {@link Shape._applyAsync} then this method would always
-   * synchronously return a {@link Result} inside {@link Shape._apply}.
+   * This method may return a promise if there are async {@link Shape.operations}. So it's only safe to call it _as the
+   * last statement_ in {@link Shape._apply}, unless the shape also overrides {@link Shape._applyAsync} and doesn't call
+   * {@link Shape._apply} from there.
    */
   protected _applyOperations(
     input: unknown,
@@ -923,18 +924,10 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
     options: ParseOptions,
     issues: Issue[] | null
   ): Result | Promise<Result> {
-    let cb = applyOperations;
+    // Operations are composed only once, during the first call
+    this._applyOperations = composeOperations(this.operations);
 
-    for (let i = this.operations.length - 1, isAsync = false; i >= 0; --i) {
-      const operation = this.operations[i];
-
-      isAsync ||= operation.isAsync;
-      cb = composeApplyOperations(operation, cb, isAsync);
-    }
-
-    this._applyOperations = cb;
-
-    return cb(input, output, options, issues);
+    return this._applyOperations(input, output, options, issues);
   }
 }
 
@@ -1039,33 +1032,57 @@ export interface Shape<InputValue, OutputValue> {
   ): Promisify<OutputValue | DefaultValue>;
 }
 
-// Define getters separately for cleaner generated docs and overloaded signatures
-Object.defineProperties(Shape.prototype, {
-  inputs: {
+/**
+ * Creates a descriptor of the shape property that is resolved on the first access.
+ *
+ * Shapes can be cyclic, so `initialValue` is used for shapes that are still being resolved. Values of nested shapes that
+ * depend on it may be incomplete, so only the value of the shape from which the resolution has started is cached.
+ *
+ * @param key The property key.
+ * @param initialValue The property value of a shape that is being resolved.
+ * @param resolver Returns the property value.
+ */
+function createCyclicProperty<T>(key: string, initialValue: T, resolver: (shape: Shape) => T): PropertyDescriptor {
+  const values = new Map<Shape, T>();
+
+  return {
     configurable: true,
 
-    get(this: Shape) {
-      defineReadonlyProperty(this, 'inputs', []);
-
-      return defineReadonlyProperty(this, 'inputs', Object.freeze(unionTypes(this._getInputs())));
-    },
-  },
-
-  isAsync: {
-    configurable: true,
-
-    get(this: Shape) {
-      defineReadonlyProperty(this, 'isAsync', false);
-
-      let isAsync = this._isAsync();
-
-      for (let i = 0; !isAsync && i < this.operations.length; ++i) {
-        isAsync ||= this.operations[i].isAsync;
+    get(this: Shape): T {
+      if (values.has(this)) {
+        return values.get(this)!;
       }
 
-      return defineReadonlyProperty(this, 'isAsync', isAsync);
+      const isOutermost = values.size === 0;
+
+      values.set(this, initialValue);
+
+      try {
+        const value = resolver(this);
+
+        values.set(this, value);
+
+        return isOutermost ? defineReadonlyProperty(this, key, value) : value;
+      } finally {
+        if (isOutermost) {
+          values.clear();
+        }
+      }
     },
-  },
+  };
+}
+
+// Define getters separately for cleaner generated docs and overloaded signatures
+Object.defineProperties(Shape.prototype, {
+  inputs: createCyclicProperty<readonly unknown[]>('inputs', [], shape =>
+    Object.freeze(unionTypes(shape['_getInputs']()))
+  ),
+
+  isAsync: createCyclicProperty<boolean>(
+    'isAsync',
+    false,
+    shape => shape['_isAsync']() || shape.operations.some(operation => operation.isAsync)
+  ),
 
   try: {
     configurable: true,
@@ -1077,7 +1094,7 @@ Object.defineProperties(Shape.prototype, {
         this.isAsync
           ? throwSyncUnsupported
           : (input, options) => {
-              const result = this._apply(input, options || { isEarlyReturn: false }, nextNonce());
+              const result = this._apply(input, options || defaultParseOptions, nextNonce());
 
               if (result === null) {
                 return ok(input);
@@ -1096,7 +1113,7 @@ Object.defineProperties(Shape.prototype, {
 
     get(this: Shape) {
       return defineReadonlyProperty<Shape['tryAsync']>(this, 'tryAsync', (input, options) => {
-        return this._applyAsync(input, options || { isEarlyReturn: false }, nextNonce()).then(result => {
+        return this._applyAsync(input, options || defaultParseOptions, nextNonce()).then(result => {
           if (result === null) {
             return ok(input);
           }
@@ -1119,7 +1136,7 @@ Object.defineProperties(Shape.prototype, {
         this.isAsync
           ? throwSyncUnsupported
           : (input, options) => {
-              const result = this._apply(input, options || { isEarlyReturn: false }, nextNonce());
+              const result = this._apply(input, options || defaultParseOptions, nextNonce());
 
               if (result === null) {
                 return input;
@@ -1138,7 +1155,7 @@ Object.defineProperties(Shape.prototype, {
 
     get(this: Shape) {
       return defineReadonlyProperty<Shape['parseAsync']>(this, 'parseAsync', (input, options) => {
-        return this._applyAsync(input, options || { isEarlyReturn: false }, nextNonce()).then(result => {
+        return this._applyAsync(input, options || defaultParseOptions, nextNonce()).then(result => {
           if (result === null) {
             return input;
           }
@@ -1161,7 +1178,7 @@ Object.defineProperties(Shape.prototype, {
         this.isAsync
           ? throwSyncUnsupported
           : (input: unknown, defaultValue?: unknown, options?: ParseOptions) => {
-              const result = this._apply(input, options || { isEarlyReturn: true }, nextNonce());
+              const result = this._apply(input, options || earlyReturnParseOptions, nextNonce());
 
               if (result === null) {
                 return input;
@@ -1183,7 +1200,7 @@ Object.defineProperties(Shape.prototype, {
         this,
         'parseOrDefaultAsync',
         (input: unknown, defaultValue?: unknown, options?: ParseOptions) => {
-          return this._applyAsync(input, options || { isEarlyReturn: true }, nextNonce()).then(result => {
+          return this._applyAsync(input, options || earlyReturnParseOptions, nextNonce()).then(result => {
             if (result === null) {
               return input;
             }
@@ -1241,10 +1258,19 @@ export class ConvertShape<ConvertedValue> extends Shape<any, ConvertedValue> {
     return this._applyOperations(input, output, options, null) as Result;
   }
 
-  protected _applyAsync(input: unknown, options: ParseOptions, _nonce: number): Promise<Result<ConvertedValue>> {
-    return new Promise(resolve => {
-      resolve(this.converter(input, options));
-    }).then(output => this._applyOperations(input, output, options, null), captureIssues);
+  protected async _applyAsync(input: unknown, options: ParseOptions, nonce: number): Promise<Result<ConvertedValue>> {
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
+    }
+
+    let output;
+    try {
+      output = await this.converter(input, options);
+    } catch (error) {
+      return captureIssues(error);
+    }
+    return this._applyOperations(input, output, options, null);
   }
 }
 
@@ -1289,59 +1315,66 @@ export class PipeShape<InputShape extends AnyShape, OutputShape extends AnyShape
   }
 
   protected _getInputs(): readonly unknown[] {
-    return this.inputShape.inputs.slice(0);
+    return this.inputShape.inputs;
   }
 
   protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<OutputShape>> {
-    const { inputShape, outputShape } = this;
-
     let output = input;
+    let result: Result = this.inputShape['_apply'](input, options, nonce);
 
-    const inputResult = inputShape['_apply'](input, options, nonce);
-
-    if (inputResult !== null) {
-      if (isArray(inputResult)) {
-        return inputResult;
+    if (result !== null) {
+      if (isArray(result)) {
+        return result;
       }
-      output = inputResult.value;
+      output = result.value;
     }
 
-    const outputResult = outputShape['_apply'](output, options, nonce);
+    result = this.outputShape['_apply'](output, options, nonce);
 
-    if (outputResult !== null) {
-      if (isArray(outputResult)) {
-        return outputResult;
+    if (result !== null) {
+      if (isArray(result)) {
+        return result;
       }
-      output = outputResult.value;
+      output = result.value;
     }
     return this._applyOperations(input, output, options, null) as Result;
   }
 
-  protected _applyAsync(
+  protected async _applyAsync(
     input: unknown,
     options: ParseOptions,
     nonce: number
   ): Promise<Result<InferOutput<OutputShape>>> {
-    return this.inputShape['_applyAsync'](input, options, nonce).then(inputResult => {
-      let output = input;
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
+    }
 
-      if (inputResult !== null) {
-        if (isArray(inputResult)) {
-          return inputResult;
-        }
-        output = inputResult.value;
+    const { inputShape, outputShape } = this;
+
+    let output = input;
+    let result: Result = inputShape.isAsync
+      ? await inputShape['_applyAsync'](input, options, nonce)
+      : inputShape['_apply'](input, options, nonce);
+
+    if (result !== null) {
+      if (isArray(result)) {
+        return result;
       }
+      output = result.value;
+    }
 
-      return applyShape(this.outputShape, output, options, nonce, outputResult => {
-        if (outputResult !== null) {
-          if (isArray(outputResult)) {
-            return outputResult;
-          }
-          output = outputResult.value;
-        }
-        return this._applyOperations(input, output, options, null);
-      });
-    });
+    result = outputShape.isAsync
+      ? await outputShape['_applyAsync'](output, options, nonce)
+      : outputShape['_apply'](output, options, nonce);
+
+    if (result !== null) {
+      if (isArray(result)) {
+        return result;
+      }
+      output = result.value;
+    }
+    return this._applyOperations(input, output, options, null);
   }
 }
 
@@ -1397,7 +1430,7 @@ export class ReplaceShape<BaseShape extends AnyShape, InputValue, OutputValue>
   }
 
   protected _getInputs(): readonly unknown[] {
-    return this.baseShape.inputs.concat(this.inputValue);
+    return [...this.baseShape.inputs, this.inputValue];
   }
 
   protected _apply(
@@ -1405,17 +1438,12 @@ export class ReplaceShape<BaseShape extends AnyShape, InputValue, OutputValue>
     options: ParseOptions,
     nonce: number
   ): Result<ExcludeLiteral<InferOutput<BaseShape>, InputValue> | OutputValue> {
-    let output = input;
-
     const result = isEqual(input, this.inputValue) ? this._result : this.baseShape['_apply'](input, options, nonce);
 
-    if (result !== null) {
-      if (isArray(result)) {
-        return result;
-      }
-      output = result.value;
+    if (result !== null && isArray(result)) {
+      return result;
     }
-    return this._applyOperations(input, output, options, null) as Result;
+    return this._applyOperations(input, result === null ? input : result.value, options, null) as Result;
   }
 
   protected _applyAsync(
@@ -1423,22 +1451,13 @@ export class ReplaceShape<BaseShape extends AnyShape, InputValue, OutputValue>
     options: ParseOptions,
     nonce: number
   ): Promise<Result<ExcludeLiteral<InferOutput<BaseShape>, InputValue> | OutputValue>> {
-    const handleResult = (result: Result) => {
-      let output = input;
-
-      if (result !== null) {
-        if (isArray(result)) {
-          return result;
-        }
-        output = result.value;
-      }
-      return this._applyOperations(input, output, options, null);
-    };
-
-    if (isEqual(input, this.inputValue)) {
-      return Promise.resolve(handleResult(this._result));
+    if (!this._isAsync() || isEqual(input, this.inputValue)) {
+      // Only operations are async, or the base shape isn't applied
+      return super._applyAsync(input, options, nonce);
     }
-    return this.baseShape['_applyAsync'](input, options, nonce).then(handleResult);
+    return this.baseShape['_applyAsync'](input, options, nonce).then(result =>
+      isArray(result) ? result : this._applyOperations(input, result === null ? input : result.value, options, null)
+    );
   }
 }
 
@@ -1462,7 +1481,7 @@ export class DenyShape<BaseShape extends AnyShape, DeniedValue>
    * Creates the new {@link DenyShape} instance.
    *
    * @param baseShape The shape that parses the input without the denied value.
-   * @param deniedValue The dined value.
+   * @param deniedValue The denied value.
    * @param options The issue options or the issue message.
    * @template BaseShape The shape that parses the input without the denied value.
    * @template DeniedValue The denied value.
@@ -1473,7 +1492,7 @@ export class DenyShape<BaseShape extends AnyShape, DeniedValue>
      */
     readonly baseShape: BaseShape,
     /**
-     * The dined value.
+     * The denied value.
      */
     readonly deniedValue: DeniedValue,
     options?: IssueOptions | Message
@@ -1500,57 +1519,41 @@ export class DenyShape<BaseShape extends AnyShape, DeniedValue>
     options: ParseOptions,
     nonce: number
   ): Result<ExcludeLiteral<InferOutput<BaseShape>, DeniedValue>> {
-    const { deniedValue } = this;
+    const result = isEqual(input, this.deniedValue) ? null : this.baseShape['_apply'](input, options, nonce);
 
-    if (isEqual(input, deniedValue)) {
-      return [createIssue(CODE_ANY_DENY, input, MESSAGE_ANY_DENY, deniedValue, options, this._options)];
-    }
-
-    let output = input;
-
-    const result = this.baseShape['_apply'](input, options, nonce);
-
-    if (result !== null) {
-      if (isArray(result)) {
-        return result;
-      }
-      output = result.value;
-
-      if (isEqual(output, deniedValue)) {
-        return [createIssue(CODE_ANY_DENY, input, MESSAGE_ANY_DENY, deniedValue, options, this._options)];
-      }
-    }
-    return this._applyOperations(input, output, options, null) as Result;
+    return this._applyDeny(input, result, options) as Result;
   }
 
-  protected _applyAsync(
+  protected async _applyAsync(
     input: unknown,
     options: ParseOptions,
     nonce: number
   ): Promise<Result<ExcludeLiteral<InferOutput<BaseShape>, DeniedValue>>> {
-    const { deniedValue } = this;
-
-    if (isEqual(input, deniedValue)) {
-      return Promise.resolve([
-        createIssue(CODE_ANY_DENY, input, MESSAGE_ANY_DENY, deniedValue, options, this._options),
-      ]);
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
     }
 
-    return this.baseShape['_applyAsync'](input, options, nonce).then(result => {
-      let output = input;
+    const result = isEqual(input, this.deniedValue) ? null : await this.baseShape['_applyAsync'](input, options, nonce);
 
-      if (result !== null) {
-        if (isArray(result)) {
-          return result;
-        }
-        output = result.value;
+    return this._applyDeny(input, result, options);
+  }
 
-        if (isEqual(output, deniedValue)) {
-          return [createIssue(CODE_ANY_DENY, input, MESSAGE_ANY_DENY, deniedValue, options, this._options)];
-        }
-      }
-      return this._applyOperations(input, output, options, null);
-    });
+  /**
+   * Checks that the output isn't denied and applies operations.
+   */
+  private _applyDeny(input: unknown, result: Result, options: ParseOptions): Result | Promise<Result> {
+    if (result !== null && isArray(result)) {
+      return result;
+    }
+
+    const { deniedValue } = this;
+    const output = result === null ? input : result.value;
+
+    if (isEqual(output, deniedValue)) {
+      return [createIssue(CODE_ANY_DENY, input, MESSAGE_ANY_DENY, deniedValue, options, this._options)];
+    }
+    return this._applyOperations(input, output, options, null);
   }
 }
 
@@ -1565,8 +1568,6 @@ export class CatchShape<BaseShape extends AnyShape, FallbackValue>
   extends Shape<InferInput<BaseShape>, InferOutput<BaseShape> | FallbackValue>
   implements DeepPartialProtocol<CatchShape<DeepPartialShape<BaseShape>, FallbackValue>>
 {
-  private _resultProvider: (input: unknown, issues: Issue[], options: ParseOptions) => Ok<FallbackValue>;
-
   /**
    * Creates the new {@link CatchShape} instance.
    *
@@ -1588,13 +1589,6 @@ export class CatchShape<BaseShape extends AnyShape, FallbackValue>
     readonly fallback: FallbackValue | ((input: any, issues: Issue[], options: ParseOptions) => FallbackValue)
   ) {
     super();
-
-    if (typeof fallback === 'function') {
-      this._resultProvider = (input, issues, options) => ok((fallback as Function)(input, issues, options));
-    } else {
-      const result = ok(fallback);
-      this._resultProvider = () => result;
-    }
   }
 
   deepPartial(): CatchShape<DeepPartialShape<BaseShape>, FallbackValue> {
@@ -1606,7 +1600,7 @@ export class CatchShape<BaseShape extends AnyShape, FallbackValue>
   }
 
   protected _getInputs(): readonly unknown[] {
-    return this.baseShape.inputs.slice(0);
+    return this.baseShape.inputs;
   }
 
   protected _apply(
@@ -1614,20 +1608,7 @@ export class CatchShape<BaseShape extends AnyShape, FallbackValue>
     options: ParseOptions,
     nonce: number
   ): Result<InferOutput<BaseShape> | FallbackValue> {
-    let output = input;
-    let result = this.baseShape['_apply'](input, options, nonce);
-
-    if (result !== null) {
-      if (isArray(result)) {
-        try {
-          result = this._resultProvider(input, result, options);
-        } catch (error) {
-          return captureIssues(error);
-        }
-      }
-      output = result.value;
-    }
-    return this._applyOperations(input, output, options, null) as Result;
+    return this._applyFallback(input, this.baseShape['_apply'](input, options, nonce), options) as Result;
   }
 
   protected _applyAsync(
@@ -1635,21 +1616,33 @@ export class CatchShape<BaseShape extends AnyShape, FallbackValue>
     options: ParseOptions,
     nonce: number
   ): Promise<Result<InferOutput<BaseShape> | FallbackValue>> {
-    return this.baseShape['_applyAsync'](input, options, nonce).then(result => {
-      let output = input;
+    if (!this._isAsync()) {
+      // Only operations are async
+      return super._applyAsync(input, options, nonce);
+    }
+    return this.baseShape['_applyAsync'](input, options, nonce).then(result =>
+      this._applyFallback(input, result, options)
+    );
+  }
 
-      if (result !== null) {
-        if (isArray(result)) {
-          try {
-            result = this._resultProvider(input, result, options);
-          } catch (error) {
-            return captureIssues(error);
-          }
-        }
-        output = result.value;
+  /**
+   * Replaces issues with the fallback value and applies operations.
+   */
+  private _applyFallback(input: unknown, result: Result, options: ParseOptions): Result | Promise<Result> {
+    const { fallback } = this;
+
+    let output = input;
+
+    if (isArray(result)) {
+      try {
+        output = typeof fallback === 'function' ? (fallback as Function)(input, result, options) : fallback;
+      } catch (error) {
+        return captureIssues(error);
       }
-      return this._applyOperations(input, output, options, null);
-    });
+    } else if (result !== null) {
+      output = result.value;
+    }
+    return this._applyOperations(input, output, options, null);
   }
 }
 
@@ -1713,15 +1706,13 @@ export class ExcludeShape<BaseShape extends AnyShape, ExcludedShape extends AnyS
   ): Result<Exclude<InferOutput<BaseShape>, InferInput<ExcludedShape>>> {
     const { baseShape, excludedShape } = this;
 
-    let output = input;
-    let result = baseShape['_apply'](input, options, nonce);
+    const result = baseShape['_apply'](input, options, nonce);
 
-    if (result !== null) {
-      if (isArray(result)) {
-        return result;
-      }
-      output = result.value;
+    if (result !== null && isArray(result)) {
+      return result;
     }
+
+    const output = result === null ? input : result.value;
 
     if (!isArray(excludedShape['_apply'](output, options, nonce))) {
       return [createIssue(CODE_ANY_EXCLUDE, input, MESSAGE_ANY_EXCLUDE, excludedShape, options, this._options)];
@@ -1729,29 +1720,35 @@ export class ExcludeShape<BaseShape extends AnyShape, ExcludedShape extends AnyS
     return this._applyOperations(input, output, options, null) as Result;
   }
 
-  protected _applyAsync(
+  protected async _applyAsync(
     input: unknown,
     options: ParseOptions,
     nonce: number
   ): Promise<Result<Exclude<InferOutput<BaseShape>, InferInput<ExcludedShape>>>> {
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
+    }
+
     const { baseShape, excludedShape } = this;
 
-    return baseShape['_applyAsync'](input, options, nonce).then(result => {
-      let output = input;
+    const result = baseShape.isAsync
+      ? await baseShape['_applyAsync'](input, options, nonce)
+      : baseShape['_apply'](input, options, nonce);
 
-      if (result !== null) {
-        if (isArray(result)) {
-          return result;
-        }
-        output = result.value;
-      }
+    if (isArray(result)) {
+      return result;
+    }
 
-      return applyShape(excludedShape, output, options, nonce, outputResult => {
-        if (!isArray(outputResult)) {
-          return [createIssue(CODE_ANY_EXCLUDE, input, MESSAGE_ANY_EXCLUDE, excludedShape, options, this._options)];
-        }
-        return this._applyOperations(input, output, options, null);
-      });
-    });
+    const output = result === null ? input : result.value;
+
+    const excludedResult = excludedShape.isAsync
+      ? await excludedShape['_applyAsync'](output, options, nonce)
+      : excludedShape['_apply'](output, options, nonce);
+
+    if (!isArray(excludedResult)) {
+      return [createIssue(CODE_ANY_EXCLUDE, input, MESSAGE_ANY_EXCLUDE, excludedShape, options, this._options)];
+    }
+    return this._applyOperations(input, output, options, null);
   }
 }

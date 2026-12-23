@@ -213,6 +213,10 @@ describe('IntersectionShape', () => {
       expect(new IntersectionShape([new StringShape(), new Shape()]).inputs).toEqual([Type.STRING]);
       expect(new IntersectionShape([new NeverShape(), new Shape()]).inputs).toEqual([]);
     });
+
+    test('returns inputs of a single shape', () => {
+      expect(new IntersectionShape([new StringShape()]).inputs).toEqual([Type.STRING]);
+    });
   });
 
   describe('async', () => {
@@ -249,6 +253,21 @@ describe('IntersectionShape', () => {
 
       await expect(shape.tryAsync([111, 111])).rejects.toEqual(new Error('expected'));
     });
+
+    test('merges equal converted outputs', async () => {
+      const shape = new IntersectionShape([
+        new NumberShape().coerce().refineAsync(() => Promise.resolve(true)),
+        new NumberShape().coerce(),
+      ]);
+
+      await expect(shape.parseAsync('111')).resolves.toBe(111);
+    });
+  });
+
+  test('merges equal converted outputs', () => {
+    const shape = new IntersectionShape([new NumberShape().coerce(), new NumberShape().coerce()]);
+
+    expect(shape.parse('111')).toBe(111);
   });
 });
 
@@ -284,6 +303,19 @@ describe('mergeValues', () => {
 
     test('returns NEVER if objects have different values for the same key', () => {
       expect(mergeValues({ aaa: 111 }, { aaa: 222 })).toEqual(NEVER);
+    });
+
+    test('merges different properties of nested objects', () => {
+      expect(mergeValues({ key1: { key2: 111 } }, { key1: { key3: 222 } })).toEqual({ key1: { key2: 111, key3: 222 } });
+    });
+
+    test('returns NEVER if nested objects cannot be merged', () => {
+      expect(mergeValues({ key1: { key2: 111 } }, { key1: { key2: 222 } })).toBe(NEVER);
+    });
+
+    test('merges keys that are the same as names of Object.prototype members', () => {
+      expect(mergeValues({ key1: 111 }, { toString: 222 })).toEqual({ key1: 111, toString: 222 });
+      expect(Object.keys(mergeValues({ key1: 111 }, JSON.parse('{"__proto__":222}')))).toEqual(['key1', '__proto__']);
     });
   });
 

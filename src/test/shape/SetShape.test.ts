@@ -115,7 +115,13 @@ describe('SetShape', () => {
 
   describe('coerce', () => {
     test('extends shape inputs', () => {
-      expect(new SetShape(new StringShape()).coerce().inputs).toEqual([Type.STRING, Type.SET, Type.OBJECT, Type.ARRAY]);
+      expect(new SetShape(new StringShape()).coerce().inputs).toEqual([
+        Type.STRING,
+        Type.SET,
+        Type.OBJECT,
+        Type.ARRAY,
+        Type.MAP,
+      ]);
     });
 
     test('coerces a string value', () => {
@@ -140,6 +146,21 @@ describe('SetShape', () => {
       const shape = new SetShape(new Shape()).coerce();
 
       expect(shape.parse({ 0: 'aaa', length: 1 })).toEqual(new Set(['aaa']));
+    });
+
+    test('wraps an object that has a length but does not have elements', () => {
+      const shape = new SetShape(new Shape()).coerce();
+
+      expect(shape.parse({ length: 10, width: 5 })).toEqual(new Set([{ length: 10, width: 5 }]));
+      expect(shape.parse({ length: 2 ** 32 })).toEqual(new Set([{ length: 2 ** 32 }]));
+    });
+
+    test('does not mutate the input array', () => {
+      const input = ['aaa', 'bbb'];
+      const shape = new SetShape(new Shape().alter(value => value + 'ccc')).coerce();
+
+      expect(shape.parse(input)).toEqual(new Set(['aaaccc', 'bbbccc']));
+      expect(input).toEqual(['aaa', 'bbb']);
     });
   });
 
@@ -266,6 +287,14 @@ describe('SetShape', () => {
 
         await expect(shape.parseAsync(['aaa'])).resolves.toEqual(new Set(['aaa']));
       });
+    });
+
+    test('does not mutate the input array during coercion', async () => {
+      const input = ['aaa', 'bbb'];
+      const shape = new SetShape(new Shape().alterAsync(value => Promise.resolve(value + 'ccc'))).coerce();
+
+      await expect(shape.parseAsync(input)).resolves.toEqual(new Set(['aaaccc', 'bbbccc']));
+      expect(input).toEqual(['aaa', 'bbb']);
     });
   });
 });

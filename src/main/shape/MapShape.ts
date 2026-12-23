@@ -2,9 +2,9 @@ import { coerceToMapEntries } from '../coerce/map.js';
 import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_MAP, MESSAGE_TYPE_MAP } from '../constants.js';
 import { isArray } from '../internal/lang.js';
-import { applyShape, concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
+import { concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
 import { Type } from '../Type.js';
-import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
+import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import {
   AnyShape,
@@ -18,7 +18,7 @@ import {
 import { ReadonlyShape } from './ReadonlyShape.js';
 
 const mapInputs: readonly unknown[] = Object.freeze([Type.MAP]);
-const mapCoercibleInputs: readonly unknown[] = Object.freeze([Type.MAP, Type.OBJECT, Type.ARRAY]);
+const mapCoercibleInputs: readonly unknown[] = Object.freeze([Type.MAP, Type.OBJECT, Type.ARRAY, Type.SET]);
 
 /**
  * The shape of a {@link Map} instance.
@@ -111,29 +111,27 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
     options: ParseOptions,
     nonce: number
   ): Result<Map<InferOutput<KeyShape>, InferOutput<ValueShape>>> {
-    let isChanged = false;
-    let entries;
+    const { keyShape, valueShape, operations } = this;
 
-    if (
-      // Not a Map
-      !(input instanceof Map && (entries = Array.from(input))) &&
-      // No coercion or not coercible
-      (!this.isCoercing || !(isChanged = (entries = coerceToMapEntries(input)) !== NEVER))
-    ) {
+    const entries = input instanceof Map ? input : this.isCoercing ? coerceToMapEntries(input) : NEVER;
+
+    if (entries === NEVER) {
       return [createIssue(CODE_TYPE_MAP, input, MESSAGE_TYPE_MAP, undefined, options, this._options)];
     }
 
-    const { keyShape, valueShape, operations } = this;
-    const entriesLength = entries.length;
-
+    // Allocated only if some entries were changed
+    let outputEntries: [unknown, unknown][] | null = null;
     let issues = null;
+    let index = -1;
 
-    for (let i = 0; i < entriesLength; ++i) {
-      const entry = entries[i];
+    for (const entry of entries) {
+      let key = entry[0];
+      let value = entry[1];
+      let isChanged = false;
 
-      let [key, value] = entry;
+      index++;
 
-      let keyResult = keyShape['_apply'](key, options, nonce);
+      const keyResult = keyShape['_apply'](key, options, nonce);
 
       if (keyResult !== null) {
         if (isArray(keyResult)) {
@@ -143,13 +141,13 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
             return keyResult;
           }
           issues = concatIssues(issues, keyResult);
-          keyResult = null;
         } else {
+          isChanged = true;
           key = keyResult.value;
         }
       }
 
-      let valueResult = valueShape['_apply'](value, options, nonce);
+      const valueResult = valueShape['_apply'](value, options, nonce);
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {
@@ -159,109 +157,92 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
             return valueResult;
           }
           issues = concatIssues(issues, valueResult);
-          valueResult = null;
         } else {
+          isChanged = true;
           value = valueResult.value;
         }
       }
 
-      if ((issues === null || operations.length !== 0) && (keyResult !== null || valueResult !== null)) {
-        isChanged = true;
-        entry[0] = key;
-        entry[1] = value;
+      if (isChanged && (issues === null || operations.length !== 0)) {
+        outputEntries ||= Array.from(entries);
+        outputEntries[index] = [key, value];
       }
     }
 
-    return this._applyOperations(input, isChanged ? new Map(entries) : input, options, issues) as Result;
+    const output = outputEntries === null && input instanceof Map ? input : new Map(outputEntries || entries);
+
+    return this._applyOperations(input, output, options, issues) as Result;
   }
 
-  protected _applyAsync(
+  protected async _applyAsync(
     input: any,
     options: ParseOptions,
     nonce: number
   ): Promise<Result<Map<InferOutput<KeyShape>, InferOutput<ValueShape>>>> {
-    return new Promise(resolve => {
-      let isChanged = false;
-      let entries;
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
+    }
 
-      if (
-        // Not a Map
-        !(input instanceof Map && (entries = Array.from(input))) &&
-        // No coercion or not coercible
-        (!this.isCoercing || !(isChanged = (entries = coerceToMapEntries(input)) !== NEVER))
-      ) {
-        resolve([createIssue(CODE_TYPE_MAP, input, MESSAGE_TYPE_MAP, undefined, options, this._options)]);
-        return;
+    const { keyShape, valueShape, operations } = this;
+
+    const entries = input instanceof Map ? input : this.isCoercing ? coerceToMapEntries(input) : NEVER;
+
+    if (entries === NEVER) {
+      return [createIssue(CODE_TYPE_MAP, input, MESSAGE_TYPE_MAP, undefined, options, this._options)];
+    }
+
+    const outputEntries: [unknown, unknown][] = Array.from(entries);
+
+    let isOutputChanged = !(input instanceof Map);
+    let issues = null;
+
+    for (let i = 0; i < outputEntries.length; ++i) {
+      let key = outputEntries[i][0];
+      let value = outputEntries[i][1];
+      let isChanged = false;
+
+      const keyResult: Result = keyShape.isAsync
+        ? await keyShape['_applyAsync'](key, options, nonce)
+        : keyShape['_apply'](key, options, nonce);
+
+      if (keyResult !== null) {
+        if (isArray(keyResult)) {
+          unshiftIssuesPath(keyResult, key);
+
+          if (options.isEarlyReturn) {
+            return keyResult;
+          }
+          issues = concatIssues(issues, keyResult);
+        } else {
+          isChanged = true;
+          key = keyResult.value;
+        }
       }
 
-      const { keyShape, valueShape, operations } = this;
-      const entriesLength = entries.length;
+      const valueResult: Result = valueShape.isAsync
+        ? await valueShape['_applyAsync'](value, options, nonce)
+        : valueShape['_apply'](value, options, nonce);
 
-      let issues: Issue[] | null = null;
-      let index = -1;
+      if (valueResult !== null) {
+        if (isArray(valueResult)) {
+          unshiftIssuesPath(valueResult, key);
 
-      let entry: [unknown, unknown];
-      let key: unknown;
-      let value: unknown;
-      let isKeyChanged = false;
-
-      const handleKeyResult = (keyResult: Result) => {
-        isKeyChanged = false;
-
-        if (keyResult !== null) {
-          if (isArray(keyResult)) {
-            unshiftIssuesPath(keyResult, key);
-
-            if (options.isEarlyReturn) {
-              return keyResult;
-            }
-            issues = concatIssues(issues, keyResult);
-          } else {
-            key = keyResult.value;
-            isKeyChanged = true;
+          if (options.isEarlyReturn) {
+            return valueResult;
           }
-        }
-        return applyShape(valueShape, value, options, nonce, handleValueResult);
-      };
-
-      const handleValueResult = (valueResult: Result) => {
-        if (valueResult !== null) {
-          if (isArray(valueResult)) {
-            unshiftIssuesPath(valueResult, key);
-
-            if (options.isEarlyReturn) {
-              return valueResult;
-            }
-            issues = concatIssues(issues, valueResult);
-            valueResult = null;
-          } else {
-            value = valueResult.value;
-          }
-        }
-
-        if ((issues === null || operations.length !== 0) && (isKeyChanged || valueResult !== null)) {
+          issues = concatIssues(issues, valueResult);
+        } else {
           isChanged = true;
-          entry[0] = key;
-          entry[1] = value;
+          value = valueResult.value;
         }
-        return next();
-      };
+      }
 
-      const next = (): Result | Promise<Result> => {
-        index++;
-
-        if (index !== entriesLength) {
-          entry = entries[index];
-          key = entry[0];
-          value = entry[1];
-
-          return applyShape(keyShape, key, options, nonce, handleKeyResult);
-        }
-
-        return this._applyOperations(input, isChanged ? new Map(entries) : input, options, issues);
-      };
-
-      resolve(next());
-    });
+      if (isChanged && (issues === null || operations.length !== 0)) {
+        isOutputChanged = true;
+        outputEntries[i] = [key, value];
+      }
+    }
+    return this._applyOperations(input, isOutputChanged ? new Map(outputEntries) : input, options, issues);
   }
 }

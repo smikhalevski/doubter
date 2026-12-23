@@ -284,5 +284,42 @@ describe('RecordShape', () => {
 
       await expect(shape.tryAsync({ aaa: 111, bbb: 222 })).rejects.toEqual(new Error('expected'));
     });
+
+    test('preserves unchanged entries that follow a changed entry', async () => {
+      const shape = new RecordShape(
+        anyKeyShape,
+        new Shape().alterAsync(value => Promise.resolve(value === 'aaa' ? 'xxx' : value))
+      );
+
+      await expect(shape.parseAsync({ key1: 'aaa', key2: 'bbb', key3: 'ccc' })).resolves.toEqual({
+        key1: 'xxx',
+        key2: 'bbb',
+        key3: 'ccc',
+      });
+    });
+
+    test('parses the same keys as in the sync mode', async () => {
+      const input = Object.assign(Object.create({ key1: 111 }), { key2: 222 });
+
+      const shape = new RecordShape(
+        anyKeyShape,
+        new Shape().alter(value => value + 1)
+      );
+      const asyncShape = new RecordShape(
+        anyKeyShape,
+        new Shape().alterAsync(value => Promise.resolve(value + 1))
+      );
+
+      expect({ ...(await asyncShape.parseAsync(input)) }).toEqual({ ...shape.parse(input) });
+    });
+  });
+
+  test('preserves unchanged entries that follow a changed entry', () => {
+    const shape = new RecordShape(
+      anyKeyShape,
+      new Shape().alter(value => (value === 'aaa' ? 'xxx' : value))
+    );
+
+    expect(shape.parse({ key1: 'aaa', key2: 'bbb', key3: 'ccc' })).toEqual({ key1: 'xxx', key2: 'bbb', key3: 'ccc' });
   });
 });

@@ -85,4 +85,13 @@ describe('ReadonlyShape', () => {
     expect(output).toBe(value);
     expect(Object.isFrozen(output)).toBe(true);
   });
+
+  test('parses an async shape', async () => {
+    const shape = new ReadonlyShape(new Shape().alterAsync(value => Promise.resolve([value])));
+
+    const output = await shape.parseAsync('aaa');
+
+    expect(output).toEqual(['aaa']);
+    expect(Object.isFrozen(output)).toBe(true);
+  });
 });

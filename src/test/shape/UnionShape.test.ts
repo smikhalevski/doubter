@@ -129,7 +129,7 @@ describe('UnionShape', () => {
     test('the array of unique values', () => {
       const shape = new UnionShape([new EnumShape(['aaa', 'bbb']), new EnumShape(['aaa', 'ccc'])]);
 
-      expect(shape.inputs).toEqual(['bbb', 'aaa', 'ccc']);
+      expect(shape.inputs).toEqual(['aaa', 'bbb', 'ccc']);
     });
 
     test('an empty array if union only contains never', () => {

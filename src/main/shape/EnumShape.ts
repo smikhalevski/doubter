@@ -3,6 +3,7 @@ import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_ENUM, MESSAGE_TYPE_ENUM } from '../constants.js';
 import { unique } from '../internal/arrays.js';
 import { getCanonicalValue, isArray } from '../internal/lang.js';
+import { hasOwn } from '../internal/objects.js';
 import { Type } from '../Type.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
@@ -26,6 +27,11 @@ export class EnumShape<Value> extends Shape<Value> {
   readonly values: readonly Value[];
 
   /**
+   * Same as {@link EnumShape.values} but optimized for lookups.
+   */
+  protected readonly _valueSet: ReadonlySet<Value>;
+
+  /**
    * The type issue options or the type issue message.
    */
   protected _options;
@@ -39,7 +45,7 @@ export class EnumShape<Value> extends Shape<Value> {
    */
   constructor(
     /**
-     * The array of allowed values, a const key-value mapping, or an TypeScript enum object.
+     * The array of allowed values, a const key-value mapping, or a TypeScript enum object.
      */
     readonly source: readonly Value[] | Record<string, Value>,
     options?: IssueOptions | Message
@@ -47,6 +53,7 @@ export class EnumShape<Value> extends Shape<Value> {
     super();
 
     this.values = getEnumValues(source);
+    this._valueSet = new Set(this.values);
 
     this._options = options;
   }
@@ -71,8 +78,8 @@ export class EnumShape<Value> extends Shape<Value> {
     if (!isArray(this.source)) {
       inputs.push(...Object.keys(this.source));
     }
-    for (const value of this.values) {
-      inputs.push(...getConstCoercibleInputs(value));
+    for (let i = 0; i < this.values.length; ++i) {
+      inputs.push(...getConstCoercibleInputs(this.values[i]));
     }
     return unique(inputs.concat(Type.ARRAY));
   }
@@ -81,8 +88,8 @@ export class EnumShape<Value> extends Shape<Value> {
     let output = input;
 
     if (
-      !this.values.includes(output) &&
-      (!this.isCoercing || (output = coerceToEnum(this.source, this.values, input)) === NEVER)
+      !this._valueSet.has(input) &&
+      (!this.isCoercing || (output = coerceToEnum(this.source, this.values, this._valueSet, input)) === NEVER)
     ) {
       return [createIssue(CODE_TYPE_ENUM, input, MESSAGE_TYPE_ENUM, this.values, options, this._options)];
     }
@@ -99,40 +106,48 @@ export function getEnumValues(source: Record<string, any>): any[] {
     return unique(source);
   }
 
-  const values: number[] = [];
+  const values = new Set<number>();
 
   for (const key in source) {
     const a = source[key];
     const b = source[a];
 
-    const aType = typeof a;
-    const bType = typeof b;
+    // Several keys may have the same value, but the value is mapped only to the last of these keys
+    const isEnumEntry =
+      source[b] === a &&
+      ((typeof a === 'string' && typeof b === 'number') || (typeof a === 'number' && typeof b === 'string'));
 
-    if (((aType !== 'string' || bType !== 'number') && (aType !== 'number' || bType !== 'string')) || b != key) {
+    if (!isEnumEntry) {
       return unique(Object.values(source));
     }
-    if (typeof a === 'number' && values.indexOf(a) === -1) {
-      values.push(a);
+    if (typeof a === 'number') {
+      values.add(a);
     }
   }
-  return values;
+  return Array.from(values);
 }
 
 function coerceToEnum<Value>(
   source: readonly Value[] | Record<string, Value>,
   values: readonly Value[],
-  input: unknown
+  valueSet: ReadonlySet<Value>,
+  input: any
 ): Value {
-  if (isArray(input) && input.length === 1 && values.includes((input = input[0]))) {
-    return input as Value;
+  if (isArray(input) && input.length === 1 && valueSet.has((input = input[0]))) {
+    return input;
   }
-  if (!isArray(source) && typeof (input = getCanonicalValue(input)) === 'string' && source.hasOwnProperty(input)) {
-    return (source as Record<string, any>)[input];
+  if (!isArray(source) && typeof (input = getCanonicalValue(input)) === 'string' && hasOwn(source, input)) {
+    const value = (source as Record<string, Value>)[input];
+
+    // Numeric enums also contain a mapping from a value to its key
+    if (valueSet.has(value)) {
+      return value;
+    }
   }
 
-  for (const value of values) {
-    if (coerceToConst(value, input) !== NEVER) {
-      return value;
+  for (let i = 0; i < values.length; ++i) {
+    if (coerceToConst(values[i], input) !== NEVER) {
+      return values[i];
     }
   }
   return NEVER;

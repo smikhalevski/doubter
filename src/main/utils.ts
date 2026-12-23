@@ -9,11 +9,12 @@
  */
 
 import type { Issue, IssueOptions, Message, ParseOptions } from './core.js';
+import { isObjectLike } from './internal/lang.js';
 
 export { inspect } from './inspect.js';
 
 export function toIssueOptions<T extends IssueOptions>(options: T | Message | undefined): Partial<T> {
-  return options !== null && typeof options === 'object' ? options : ({ message: options } as T);
+  return isObjectLike<T>(options) ? options : ({ message: options } as T);
 }
 
 /**
@@ -37,24 +38,23 @@ export function createIssue(
 ): Issue {
   const issue: Issue = { code, path: undefined, input, message: undefined, param, meta: undefined };
 
-  let message;
+  let message: any = issueOptions;
 
-  message =
-    (issueOptions !== undefined &&
-      ((message = issueOptions),
-      typeof issueOptions === 'function' ||
-        typeof issueOptions === 'string' ||
-        ((issue.meta = issueOptions.meta), (message = issueOptions.message)) !== undefined)) ||
-    (parseOptions !== undefined &&
-      parseOptions.messages !== undefined &&
-      (message = parseOptions.messages[code]) !== undefined)
-      ? message
-      : defaultMessage;
-
-  if (
-    (typeof message === 'function' && ((message = message(issue, parseOptions)), issue.message === undefined)) ||
-    message !== undefined
-  ) {
+  if (isObjectLike<IssueOptions>(issueOptions)) {
+    message = issueOptions.message;
+    issue.meta = issueOptions.meta;
+  }
+  if (message === undefined) {
+    message = parseOptions?.messages?.[code];
+  }
+  if (message === undefined) {
+    message = defaultMessage;
+  }
+  if (typeof message === 'function') {
+    message = message(issue, parseOptions);
+  }
+  // The message callback may have already updated the issue message
+  if (message !== undefined) {
     issue.message = message;
   }
   return issue;

@@ -411,7 +411,7 @@ section for more details.
 ## Static type inference
 
 > [!IMPORTANT]\
-> Static type inference feature requires TypeScript 4.1&#8239;+ with enabled
+> Static type inference feature requires TypeScript 6.0&#8239;+ with enabled
 > [`strictNullChecks`](https://www.typescriptlang.org/tsconfig#strictNullChecks).
 
 Since shapes can transform values, they can have different input and output types. For example, this string shape has
@@ -552,60 +552,63 @@ section for more details.
 
 <br/>
 
-| Code                | Caused by                                           | Param                                                 |
-| :------------------ | :-------------------------------------------------- | :---------------------------------------------------- |
-| `any.deny`          | [`shape.deny(x)`](#deny-a-value)                    | The denied value `x`                                  |
-| `any.exclude`       | [`shape.exclude(…)`](#exclude-a-shape)              | The excluded shape                                    |
-| `any.refine`        | [`shape.refine(…)`](#refinements)                   | The predicate callback                                |
-| `array.includes`    | [`d.array().includes(x)`](#array)                   | The included value `x`                                |
-| `array.min`         | [`d.array().min(n)`](#array)                        | The minimum array length `n`                          |
-| `array.max`         | [`d.array().max(n)`](#array)                        | The maximum array length `n`                          |
-| `bigint.min`        | [`d.bigint().min(n)`](#bigint)                      | The minimum value `n`                                 |
-| `bigint.max`        | [`d.bigint().max(n)`](#bigint)                      | The maximum value `n`                                 |
-| `date.min`          | [`d.date().min(n)`](#date)                          | The minimum value `n`                                 |
-| `date.max`          | [`d.date().max(n)`](#date)                          | The maximum value `n`                                 |
-| `number.finite`     | [`d.number().finite()`](#number)                    | —                                                     |
-| `number.int`        | [`d.number().int()`](#number)                       | —                                                     |
-| `number.gt`         | [`d.number().gte(x)`](#number)                      | The minimum value `x`                                 |
-| `number.lt`         | [`d.number().lte(x)`](#number)                      | The maximum value `x`                                 |
-| `number.gte`        | [`d.number().gt(x)`](#number)                       | The exclusive minimum value `x`                       |
-| `number.lte`        | [`d.number().lt(x)`](#number)                       | The exclusive maximum value `x`                       |
-| `number.multipleOf` | [`d.number().multipleOf(x)`](#number)               | The divisor `x`                                       |
-| `object.allKeys`    | [`d.object().allKeys(keys)`](#key-relationships)    | The `keys` array                                      |
-| `object.notAllKeys` | [`d.object().notAllKeys(keys)`](#key-relationships) | The `keys` array                                      |
-| `object.orKeys`     | [`d.object().orKeys(keys)`](#key-relationships)     | The `keys` array                                      |
-| `object.xorKeys`    | [`d.object().xorKeys(keys)`](#key-relationships)    | The `keys` array                                      |
-| `object.oxorKeys`   | [`d.object().oxorKeys(keys)`](#key-relationships)   | The `keys` array                                      |
-| `object.exact`      | [`d.object().exact()`](#unknown-keys)               | The array of unknown keys                             |
-| `object.plain`      | [`d.object().plain()`](#object)                     | —                                                     |
-| `set.min`           | [`d.set().min(n)`](#set)                            | The minimum `Set` size `n`                            |
-| `set.max`           | [`d.set().max(n)`](#set)                            | The maximum `Set` size `n`                            |
-| `string.nonBlank`   | [`d.string().nonBlank()`](#string)                  | —                                                     |
-| `string.min`        | [`d.string().min(n)`](#string)                      | The minimum string length `n`                         |
-| `string.max`        | [`d.string().max(n)`](#string)                      | The maximum string length `n`                         |
-| `string.regex`      | [`d.string().regex(re)`](#string)                   | The regular expression `re`                           |
-| `string.includes`   | [`d.string().includes(x)`](#string)                 | The included string `x`                               |
-| `string.startsWith` | [`d.string().startsWith(x)`](#string)               | The substring `x`                                     |
-| `string.endsWith`   | [`d.string().endsWith(x)`](#string)                 | The substring `x`                                     |
-| `type.array`        | [`d.array()`](#array)                               | —                                                     |
-| `type.bigint`       | [`d.bigint()`](#bigint)                             | —                                                     |
-| `type.boolean`      | [`d.boolean()`](#boolean-bool)                      | —                                                     |
-| `type.const`        | [`d.const(x)`](#const)                              | The expected constant value `x`                       |
-| `type.date`         | [`d.date()`](#date)                                 | —                                                     |
-| `type.enum`         | [`d.enum(…)`](#enum)                                | The array of unique value                             |
-| `type.function`     | [`d.function()`](#function-fn)                      | —                                                     |
-| `type.instanceOf`   | [`d.instanceOf(Class)`](#instanceof)                | The class constructor `Class`                         |
-| `type.intersection` | [`d.and(…)`](#intersection-and)                     | —                                                     |
-| `type.map`          | [`d.map()`](#map)                                   | —                                                     |
-| `type.never`        | [`d.never()`](#never)                               | —                                                     |
-| `type.number`       | [`d.number()`](#number)                             | —                                                     |
-| `type.object`       | [`d.object()`](#object)                             | —                                                     |
-| `type.promise`      | [`d.promise()`](#promise)                           | —                                                     |
-| `type.tuple`        | [`d.tuple(…)`](#tuple)                              | The expected tuple length                             |
-| `type.set`          | [`d.set()`](#set)                                   | —                                                     |
-| `type.string`       | [`d.string()`](#string)                             | —                                                     |
-| `type.symbol`       | [`d.symbol()`](#symbol)                             | —                                                     |
-| `type.union`        | [`d.or(…)`](#union-or)                              | [Issues raised by a union](#issues-raised-by-a-union) |
+| Code                 | Caused by                                           | Param                                                 |
+| :------------------- | :-------------------------------------------------- | :---------------------------------------------------- |
+| `any.deny`           | [`shape.deny(x)`](#deny-a-value)                    | The denied value `x`                                  |
+| `any.exclude`        | [`shape.exclude(…)`](#exclude-a-shape)              | The excluded shape                                    |
+| `any.refine`         | [`shape.refine(…)`](#refinements)                   | The predicate callback                                |
+| `array.includes`     | [`d.array().includes(x)`](#array)                   | The included value `x`                                |
+| `array.min`          | [`d.array().min(n)`](#array)                        | The minimum array length `n`                          |
+| `array.max`          | [`d.array().max(n)`](#array)                        | The maximum array length `n`                          |
+| `bigint.min`         | [`d.bigint().min(n)`](#bigint)                      | The minimum value `n`                                 |
+| `bigint.max`         | [`d.bigint().max(n)`](#bigint)                      | The maximum value `n`                                 |
+| `date.min`           | [`d.date().min(n)`](#date)                          | The minimum value `n`                                 |
+| `date.max`           | [`d.date().max(n)`](#date)                          | The maximum value `n`                                 |
+| `number.finite`      | [`d.number().finite()`](#number)                    | —                                                     |
+| `number.int`         | [`d.number().int()`](#number)                       | —                                                     |
+| `number.gt`          | [`d.number().gt(x)`](#number)                       | The exclusive minimum value `x`                       |
+| `number.lt`          | [`d.number().lt(x)`](#number)                       | The exclusive maximum value `x`                       |
+| `number.gte`         | [`d.number().gte(x)`](#number)                      | The minimum value `x`                                 |
+| `number.lte`         | [`d.number().lte(x)`](#number)                      | The maximum value `x`                                 |
+| `number.multipleOf`  | [`d.number().multipleOf(x)`](#number)               | The divisor `x`                                       |
+| `object.minKeyCount` | [`d.object().minKeyCount(n)`](#object)              | The minimum number of keys `n`                        |
+| `object.maxKeyCount` | [`d.object().maxKeyCount(n)`](#object)              | The maximum number of keys `n`                        |
+| `object.allKeys`     | [`d.object().allKeys(keys)`](#key-relationships)    | The `keys` array                                      |
+| `object.notAllKeys`  | [`d.object().notAllKeys(keys)`](#key-relationships) | The `keys` array                                      |
+| `object.orKeys`      | [`d.object().orKeys(keys)`](#key-relationships)     | The `keys` array                                      |
+| `object.xorKeys`     | [`d.object().xorKeys(keys)`](#key-relationships)    | The `keys` array                                      |
+| `object.oxorKeys`    | [`d.object().oxorKeys(keys)`](#key-relationships)   | The `keys` array                                      |
+| `object.exact`       | [`d.object().exact()`](#unknown-keys)               | The array of unknown keys                             |
+| `object.plain`       | [`d.object().plain()`](#object)                     | —                                                     |
+| `set.min`            | [`d.set().min(n)`](#set)                            | The minimum `Set` size `n`                            |
+| `set.max`            | [`d.set().max(n)`](#set)                            | The maximum `Set` size `n`                            |
+| `string.nonBlank`    | [`d.string().nonBlank()`](#string)                  | —                                                     |
+| `string.url`         | [`d.string().url()`](#string)                       | —                                                     |
+| `string.min`         | [`d.string().min(n)`](#string)                      | The minimum string length `n`                         |
+| `string.max`         | [`d.string().max(n)`](#string)                      | The maximum string length `n`                         |
+| `string.regex`       | [`d.string().regex(re)`](#string)                   | The regular expression `re`                           |
+| `string.includes`    | [`d.string().includes(x)`](#string)                 | The included string `x`                               |
+| `string.startsWith`  | [`d.string().startsWith(x)`](#string)               | The substring `x`                                     |
+| `string.endsWith`    | [`d.string().endsWith(x)`](#string)                 | The substring `x`                                     |
+| `type.array`         | [`d.array()`](#array)                               | —                                                     |
+| `type.bigint`        | [`d.bigint()`](#bigint)                             | —                                                     |
+| `type.boolean`       | [`d.boolean()`](#boolean-bool)                      | —                                                     |
+| `type.const`         | [`d.const(x)`](#const)                              | The expected constant value `x`                       |
+| `type.date`          | [`d.date()`](#date)                                 | —                                                     |
+| `type.enum`          | [`d.enum(…)`](#enum)                                | The array of unique values                            |
+| `type.function`      | [`d.function()`](#function-fn)                      | —                                                     |
+| `type.instanceOf`    | [`d.instanceOf(Class)`](#instanceof)                | The class constructor `Class`                         |
+| `type.intersection`  | [`d.and(…)`](#intersection-and)                     | —                                                     |
+| `type.map`           | [`d.map()`](#map)                                   | —                                                     |
+| `type.never`         | [`d.never()`](#never)                               | —                                                     |
+| `type.number`        | [`d.number()`](#number)                             | —                                                     |
+| `type.object`        | [`d.object()`](#object)                             | —                                                     |
+| `type.promise`       | [`d.promise()`](#promise)                           | —                                                     |
+| `type.tuple`         | [`d.tuple(…)`](#tuple)                              | The expected tuple length                             |
+| `type.set`           | [`d.set()`](#set)                                   | —                                                     |
+| `type.string`        | [`d.string()`](#string)                             | —                                                     |
+| `type.symbol`        | [`d.symbol()`](#symbol)                             | —                                                     |
+| `type.union`         | [`d.or(…)`](#union-or)                              | [Issues raised by a union](#issues-raised-by-a-union) |
 
 # Operations
 
@@ -731,7 +734,7 @@ shape.parse(42);
 For composite shapes, operations may become non-type-safe. Let's consider an object shape with an operation:
 
 ```ts
-const checkUser: d.OpeationCallback = user => {
+const checkUser: d.OperationCallback = user => {
   if (user.age < user.yearsOfExperience) {
     return [{ code: 'invalid_age' }];
   }
@@ -804,7 +807,7 @@ These shapes never apply operations if an underlying shape has raised an issue:
 
 ## Async operations
 
-Operations callbacks can be asynchronous. They have the same set of arguments as synchronous alternative, by must
+Operations callbacks can be asynchronous. They have the same set of arguments as synchronous alternative, but must
 return a promise. Consequent operations after the asynchronous operation would wait for its result:
 
 ```ts
@@ -880,7 +883,7 @@ In the example above, an [`Err`](https://smikhalevski.github.io/doubter/interfac
   issues: [
     {
       code: 'string.max',
-      path: [],
+      path: undefined,
       input: 'Pluto',
       message: 'Must have the maximum length of 4',
       param: 4,
@@ -888,7 +891,7 @@ In the example above, an [`Err`](https://smikhalevski.github.io/doubter/interfac
     },
     {
       code: 'string.regex',
-      path: [],
+      path: undefined,
       input: 'Pluto',
       message: 'Must match the pattern /a/',
       param: /a/,
@@ -970,7 +973,7 @@ Add asynchronous alterations using
 method has the same semantics as [`alter`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#alter) but
 returns a promise and [makes the shape asynchronous](#async-shapes).
 
-Use any transformation library in conjunction with alternations:
+Use any transformation library in conjunction with alterations:
 
 ```ts
 d.number().alter(Math.abs).alter(Math.pow, { param: 3 });
@@ -1191,7 +1194,7 @@ With shape piping you can pass the shape output to another shape.
 ```ts
 d.string()
   .convert(parseFloat)
-  .to(d.number().lt(5).gt(10));
+  .to(d.number().gt(5).lt(10));
 // ⮕ Shape<string, number>
 ```
 
@@ -1271,7 +1274,7 @@ const shape2 = d.number().gte(3).replace(0, 'zero');
 // ⮕ Shape<number | 'zero'>
 
 shape2.parse(2);
-// ❌ ValidationError: number.gte at /: Must be greater than 3
+// ❌ ValidationError: number.gte at /: Must be greater than or equal to 3
 
 // 🟡 Notice that 0 doesn't satisfy the gte constraint
 shape2.parse(0);
@@ -2169,7 +2172,7 @@ import * as _ from 'lodash';
 const shape = d.array(d.number()).alter(_.uniq);
 
 shape.parse([1, 2, 3, 3, 2]);
-// ⮕ [1, 2, 3])
+// ⮕ [1, 2, 3]
 ```
 
 Or use native JavaScript methods as alteration callbacks:
@@ -2254,7 +2257,7 @@ You can create custom shapes by extending the
 3. [`_isAsync()`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#_isasync)
 
    The value returned from this method toggles which method is used for parsing:
-   - if `true` then `_applyAsync` would be used for parsing, and `_apply` would always throw an error;
+   - if `true` then `_applyAsync` would be used for parsing, and synchronous parsing methods would throw an error;
    - if `false` then `_apply` can be used for parsing along with `_applyAsync`.
 
 4. [`_getInputs()`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#_getinputs)
@@ -2548,6 +2551,10 @@ shape.parse('Rose');
 // ⮕ ['Rose']
 ```
 
+> [!NOTE]\
+> An object is array-like if it has an element at each index up to its `length`. So an untrusted `{ length: 1e9 }` is
+> wrapped, and not converted to a huge array.
+
 # `bigint`
 
 [`d.bigint`](https://smikhalevski.github.io/doubter/functions/core.bigint.html) returns a
@@ -2679,7 +2686,7 @@ shape2.parse([users]);
 // ⮕ users
 
 shape2.parse(new Set(['Bill']));
-// ❌ ValidationError: type.set at /: Must be equal to [object Set]
+// ❌ ValidationError: type.const at /: Must be equal to Set { "Bill" }
 ```
 
 # `convert`, `convertAsync`
@@ -2771,7 +2778,7 @@ Constrains a value to be equal to one of predefined values:
 
 ```ts
 d.enum(['Mars', 'Pluto', 'Jupiter']);
-// ⮕ Shape<'Mars', 'Pluto', 'Jupiter'>
+// ⮕ Shape<'Mars' | 'Pluto' | 'Jupiter'>
 ```
 
 Or use a native TypeScript enum to limit possible values:
@@ -2798,7 +2805,7 @@ const planets = {
 } as const;
 
 d.enum(planets);
-// ⮕ Shape<'Mars', 'Pluto', 'Jupiter'>
+// ⮕ Shape<'Mars' | 'Pluto' | 'Jupiter'>
 ```
 
 ## Coerce to an enum
@@ -2829,7 +2836,7 @@ shape1.parse([1]);
 // ⮕ 1
 
 shape1.parse([1, 2]);
-// ❌ ValidationError: type.enum at /: Must be equal to one of 0,1,2
+// ❌ ValidationError: type.enum at /: Must be equal to one of: 0, 1, 2
 ```
 
 Other values follow [`const` coercion rules](#coerce-to-a-const):
@@ -2905,7 +2912,7 @@ d.fn().return(d.string());
 To constrain a value of `this`:
 
 ```ts
-d.fn().this(d.object({ userId: d.string }));
+d.fn().this(d.object({ userId: d.string() }));
 // ⮕ Shape<(this: { userId: string }) => any>
 ```
 
@@ -2964,10 +2971,10 @@ sum(2, '3');
 // ❌ ValidationError: type.number at /arguments/1: Must be a number
 
 sum(NaN, 2);
-// ❌ ValidationError: type.number at /arguments/0: Must be an number
+// ❌ ValidationError: type.number at /arguments/0: Must be a number
 
 sum(1, 2, 3);
-// ❌ ValidationError: array.max at /arguments: Must have the maximum length of 2
+// ❌ ValidationError: type.tuple at /arguments: Must be a tuple of length 2
 ```
 
 Using function shape you can parse `this` and return values as well.
@@ -3001,6 +3008,18 @@ An error is thrown if an argument isn't an integer:
 ```ts
 callback.call(['Bill', 'Tess'], 3.14);
 // ❌ ValidationError: number.int at /arguments/0: Must be an integer
+```
+
+Use [`ensureAsync`](https://smikhalevski.github.io/doubter/classes/core.FunctionShape.html#ensureasync) if the function
+is async, or if its signature is described by [async shapes](#async-shapes). The return shape is applied to the
+fulfilled value:
+
+```ts
+const greet = d
+  .fn([d.string()])
+  .return(d.string())
+  .ensureAsync(async name => 'Hello, ' + name);
+// ⮕ (name: string) => Promise<string>
 ```
 
 ## Coercing arguments
@@ -3255,7 +3274,7 @@ const userShape3: d.Shape<User> = d
     throw new d.ValidationError([{ code: 'kaputs' }]);
   });
 
-userShape1.parse(hank);
+userShape3.parse(hank);
 // ❌ ValidationError: kaputs at /friends/0
 ```
 
@@ -3313,8 +3332,8 @@ d.map(d.string(), d.number()).readonly();
 
 ## Coerce to a `Map`
 
-Arrays, iterables and array-like objects that withhold entry-like elements (a tuple with two elements) are converted
-to `Map` entries via `Array.from(value)`:
+Arrays, iterables and [array-like objects](#coerce-to-an-array) that contain entry-like elements (a tuple with two
+elements) are converted to `Map` entries via `Array.from(value)`:
 
 ```ts
 const shape = d.map(d.string(), d.number()).coerce();
@@ -3431,7 +3450,7 @@ d.number().nan(0).parse(NaN);
 Limit the allowed range:
 
 ```ts
-// The number must be greater than 5 and less than or equal to 10
+// The number must be greater than 0.5 and less than or equal to 2.5
 d.number().gt(0.5).lte(2.5);
 // ⮕ Shape<number>
 ```
@@ -3735,7 +3754,7 @@ const shape = d
   .xorKeys(['foo', 'bar']);
 
 shape.parse({ foo: 'Mars', bar: 42 });
-// ❌ ValidationError: object.xorKeys at /: Must contain exactly one key: foo,bar
+// ❌ ValidationError: object.xorKeys at /: Must contain exactly one key: "foo", "bar"
 ```
 
 # `promise`
@@ -3848,7 +3867,7 @@ d.set(d.string()).readonly();
 
 ## Coerce to a `Set`
 
-Arrays, iterables and array-like objects converted to `Set` values via `Array.from(value)`:
+Arrays, iterables and [array-like objects](#coerce-to-an-array) are converted to `Set` values via `Array.from(value)`:
 
 ```ts
 const shape = d.set(d.string()).coerce();
@@ -4071,7 +4090,7 @@ const companyShape = d.object({
 // ⮕ Shape<{ businessType: 'llc' | 'corporation' | 'partnership', headcount: number }>
 ```
 
-Notice that we declared `businessType` as a composite shape. This would work just fine until shape restricts its
+Notice that we declared `businessType` as a composite shape. This works as long as the shape restricts its
 input to a set of literal values.
 
 The final step is to define a discriminated union shape:
@@ -4090,7 +4109,7 @@ businessShape.parse({
   businessType: 'corporation',
   headcount: 0,
 });
-// ❌ ValidationError: number.gte at /headcount: Must be greater than 0
+// ❌ ValidationError: number.gt at /headcount: Must be greater than 0
 ```
 
 ## Issues raised by a union
@@ -4117,7 +4136,7 @@ The result of `try` would contain a grouping issue:
 ```json5
 {
   code: 'type.union',
-  path: [],
+  path: undefined,
   input: {
     name: 47,
     age: null
@@ -4182,7 +4201,7 @@ string-related issue:
 ```json5
 {
   code: 'string.min',
-  path: [],
+  path: undefined,
   input: 'Okay',
   message: 'Must have the minimum length of 6',
   param: 6,
@@ -4409,7 +4428,7 @@ getItem('user');
 // ⮕ { name: 'John', age: 42 }
 
 setItem('user', { name: 'Bill', age: -100 });
-// ❌ ValidationError: number.gte at /: Must be greater than 0
+// ❌ ValidationError: number.gt at /age: Must be greater than 0
 
 getItem('account');
 // ❌ Error: Unknown key: account
@@ -4470,7 +4489,7 @@ shape.parse(42);
 // ⮕ 42
 
 shape.parse(-273.15);
-// ❌ ValidationError: number.gte at /: Must be greater than 0
+// ❌ ValidationError: number.gt at /: Must be greater than 0
 ```
 
 <!--/ARTICLE-->

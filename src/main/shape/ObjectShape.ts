@@ -2,7 +2,6 @@ import { CODE_OBJECT_EXACT, CODE_TYPE_OBJECT, MESSAGE_OBJECT_EXACT, MESSAGE_TYPE
 import { Bitmask, getBit, toggleBit } from '../internal/bitmasks.js';
 import { isArray, isObject } from '../internal/lang.js';
 import {
-  applyShape,
   areAsyncShapes,
   concatIssues,
   copyOperations,
@@ -15,7 +14,7 @@ import { createIssue } from '../utils.js';
 import { EnumShape } from './EnumShape.js';
 import { ReadonlyShape } from './ReadonlyShape.js';
 import { AllowShape, AnyShape, DeepPartialProtocol, DenyShape, OptionalDeepPartialShape, Shape } from './Shape.js';
-import { cloneObject, defineReadonlyProperty, pickKeys, setProperty } from '../internal/objects.js';
+import { cloneObject, defineReadonlyProperty, hasOwn, pickKeys, setProperty } from '../internal/objects.js';
 
 const objectInputs: readonly unknown[] = Object.freeze([Type.OBJECT]);
 
@@ -97,7 +96,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
   protected _options;
 
   /**
-   * Returns issues which describe that an object has unknown properties.
+   * The issue options or the issue message that are used if an object has unknown properties.
    */
   protected _exactOptions: IssueOptions | Message | undefined = undefined;
 
@@ -107,7 +106,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    * @param propShapes The mapping from an object key to a corresponding value shape.
    * @param restShape The shape that constrains values of
    * [a string index signature](https://www.typescriptlang.org/docs/handbook/2/objects.html#index-signatures). If `null`
-   * then values thea fall under the index signature are unconstrained.
+   * then values that fall under the index signature are unconstrained.
    * @param options The issue options or the issue message.
    * @param keysMode The mode of keys handling.
    * @template PropShapes The mapping from an object key to a corresponding value shape.
@@ -152,6 +151,13 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
   }
 
   /**
+   * The mapping from an object key to its index in {@link ObjectShape.keys}.
+   */
+  private get _keyIndices(): Map<string, number> {
+    return defineReadonlyProperty(this, '_keyIndices', new Map(this.keys.map((key, index) => [key, index])));
+  }
+
+  /**
    * The enum shape that describes object keys.
    */
   get keysShape(): EnumShape<keyof PropShapes> {
@@ -159,7 +165,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
   }
 
   at(key: any): AnyShape | null {
-    return this.propShapes.hasOwnProperty(key) ? this.propShapes[key] : this.restShape;
+    return hasOwn(this.propShapes, key) ? this.propShapes[key] : this.restShape;
   }
 
   /**
@@ -193,9 +199,9 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
   extend<T extends Record<string, AnyShape>>(shapes: T): ObjectShape<Omit<PropShapes, keyof T> & T, RestShape>;
 
   extend(shape: ObjectShape<any, any> | Record<string, any>) {
-    const propsShapes = Object.assign({}, this.propShapes, shape instanceof ObjectShape ? shape.propShapes : shape);
+    const propShapes = shape instanceof ObjectShape ? shape.propShapes : shape;
 
-    return new ObjectShape(propsShapes, this.restShape, this._options, this.keysMode);
+    return this._derive({ ...this.propShapes, ...propShapes });
   }
 
   /**
@@ -208,14 +214,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    * @template K The tuple of keys to pick.
    */
   pick<K extends ReadonlyArray<keyof PropShapes>>(keys: K): ObjectShape<Pick<PropShapes, K[number]>, RestShape> {
-    const propShapes: Record<string, AnyShape> = {};
-
-    for (const key in this.propShapes) {
-      if (keys.includes(key)) {
-        propShapes[key] = this.propShapes[key];
-      }
-    }
-    return new ObjectShape<any, any>(propShapes, this.restShape, this._options, this.keysMode);
+    return this._mapProps((shape, key) => (keys.includes(key) ? shape : null));
   }
 
   /**
@@ -228,14 +227,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    * @template K The tuple of keys to omit.
    */
   omit<K extends ReadonlyArray<keyof PropShapes>>(keys: K): ObjectShape<Omit<PropShapes, K[number]>, RestShape> {
-    const propShapes: Record<string, AnyShape> = {};
-
-    for (const key in this.propShapes) {
-      if (!keys.includes(key)) {
-        propShapes[key] = this.propShapes[key];
-      }
-    }
-    return new ObjectShape<any, any>(propShapes, this.restShape, this._options, this.keysMode);
+    return this._mapProps((shape, key) => (keys.includes(key) ? null : shape));
   }
 
   /**
@@ -261,25 +253,13 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
   ): ObjectShape<Omit<PropShapes, K[number]> & OptionalPropShapes<Pick<PropShapes, K[number]>>, RestShape>;
 
   partial(keys?: string[]) {
-    const propShapes: Record<string, AnyShape> = {};
-
-    for (const key in this.propShapes) {
-      propShapes[key] =
-        keys === undefined || keys.includes(key) ? this.propShapes[key].optional() : this.propShapes[key];
-    }
-    return new ObjectShape<any, any>(propShapes, this.restShape, this._options, this.keysMode);
+    return this._mapProps((shape, key) => (keys === undefined || keys.includes(key) ? shape.optional() : shape));
   }
 
   deepPartial(): DeepPartialObjectShape<PropShapes, RestShape> {
-    const propShapes: Record<string, AnyShape> = {};
-
-    for (const key in this.propShapes) {
-      propShapes[key] = toDeepPartialShape(this.propShapes[key]).optional();
-    }
-
     const restShape = this.restShape !== null ? toDeepPartialShape(this.restShape).optional() : null;
 
-    return new ObjectShape<any, any>(propShapes, restShape, this._options, this.keysMode);
+    return this._mapProps(shape => toDeepPartialShape(shape).optional(), restShape);
   }
 
   /**
@@ -301,13 +281,10 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
   ): ObjectShape<Omit<PropShapes, K[number]> & RequiredPropShapes<Pick<PropShapes, K[number]>>, RestShape>;
 
   required(keys?: string[]) {
-    const propShapes: Record<string, AnyShape> = {};
-
-    for (const key in this.propShapes) {
-      propShapes[key] =
-        keys === undefined || keys.includes(key) ? this.propShapes[key].nonOptional() : this.propShapes[key];
-    }
-    return copyOperations(this, new ObjectShape<any, any>(propShapes, this.restShape, this._options, this.keysMode));
+    return copyOperations(
+      this,
+      this._mapProps((shape, key) => (keys === undefined || keys.includes(key) ? shape.nonOptional() : shape))
+    );
   }
 
   /**
@@ -385,125 +362,128 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
     }
   }
 
-  protected _applyAsync(
+  protected async _applyAsync(
     input: any,
     options: ParseOptions,
     nonce: number
   ): Promise<Result<InferObject<PropShapes, RestShape, '$inferOutput'>>> {
-    return new Promise(resolve => {
-      if (!isObject(input)) {
-        resolve([createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)]);
-        return;
+    if (!this._isAsync() || !isObject(input)) {
+      // Only operations are async, or there's nothing to parse
+      return this._apply(input, options, nonce);
+    }
+
+    const { keys, keysMode, restShape, operations, valueShapes, _keyIndices } = this;
+
+    // Keys of values that must be parsed, known keys that are absent in the input come last
+    const parsedKeys = [];
+    const unknownKeys = [];
+
+    let seenBitmask: Bitmask = 0;
+
+    for (const key in input) {
+      const index = _keyIndices.get(key);
+
+      if (index !== undefined) {
+        seenBitmask = toggleBit(seenBitmask, index);
       }
-
-      const { keys, keysMode, restShape, operations, valueShapes } = this;
-
-      const keysLength = keys.length;
-
-      let issues: Issue[] | null = null;
-      let output = input;
-
-      let seenCount = 0;
-      let seenBitmask: Bitmask = 0;
-
-      let unknownKeys: string[] | null = null;
-
-      const entries: [key: string, value: unknown, shape: AnyShape][] = [];
-
-      for (const key in input) {
-        const value = input[key];
-        const index = keys.indexOf(key);
-
-        let valueShape: AnyShape | null = restShape;
-
-        if (index !== -1) {
-          seenCount++;
-          seenBitmask = toggleBit(seenBitmask, index);
-
-          valueShape = valueShapes[index];
-        }
-
-        if (valueShape !== null) {
-          entries.push([key, value, valueShape]);
-          continue;
-        }
-
-        if (keysMode === 'exact') {
-          if (unknownKeys !== null) {
-            unknownKeys.push(key);
-            continue;
-          }
-
-          unknownKeys = [key];
-
-          if (options.isEarlyReturn) {
-            break;
-          }
-          continue;
-        }
-
-        if (input === output && keysMode === 'stripped') {
-          output = pickKeys(input, keys);
-        }
+      if (index !== undefined || restShape !== null) {
+        parsedKeys.push(key);
+        continue;
       }
+      if (keysMode === 'preserved') {
+        continue;
+      }
+      unknownKeys.push(key);
 
-      if (unknownKeys !== null) {
-        issues = [
-          createIssue(CODE_OBJECT_EXACT, input, MESSAGE_OBJECT_EXACT, unknownKeys, options, this._exactOptions),
-        ];
+      if (keysMode === 'exact' && options.isEarlyReturn) {
+        break;
+      }
+    }
+
+    for (let i = 0; i < keys.length; ++i) {
+      if (getBit(seenBitmask, i) === 0) {
+        parsedKeys.push(keys[i]);
+      }
+    }
+
+    let output = input;
+    let issues: Issue[] | null = null;
+
+    // Unknown keys are checked first to avoid excessive async calls
+    if (unknownKeys.length !== 0) {
+      if (keysMode === 'exact') {
+        issues = [this._createExactIssue(input, unknownKeys, options)];
 
         if (options.isEarlyReturn) {
-          resolve(issues);
-          return;
+          return issues;
         }
+      } else {
+        output = pickKeys(input, keys);
       }
+    }
 
-      if (seenCount !== keysLength) {
-        for (let i = 0; i < keysLength; ++i) {
-          if (getBit(seenBitmask, i) === 0) {
-            const key = keys[i];
-            entries.push([key, input[key], valueShapes[i]]);
-          }
-        }
+    for (let i = 0; i < parsedKeys.length; ++i) {
+      const key = parsedKeys[i];
+      const value = input[key];
+      const index = _keyIndices.get(key);
+      const valueShape = index === undefined ? restShape! : valueShapes[index];
+      const result: Result = valueShape.isAsync
+        ? await valueShape['_applyAsync'](value, options, nonce)
+        : valueShape['_apply'](value, options, nonce);
+
+      if (result === null) {
+        continue;
       }
+      if (isArray(result)) {
+        unshiftIssuesPath(result, key);
 
-      const entriesLength = entries.length;
-
-      let index = -1;
-      let key: string;
-
-      const handleValueResult = (result: Result) => {
-        if (result !== null) {
-          if (isArray(result)) {
-            unshiftIssuesPath(result, key);
-
-            if (options.isEarlyReturn) {
-              return result;
-            }
-            issues = concatIssues(issues, result);
-          } else if (issues === null || operations.length !== 0) {
-            if (input === output) {
-              output = cloneObject(input);
-            }
-            setProperty(output, key, result.value);
-          }
+        if (options.isEarlyReturn) {
+          return result;
         }
-        return next();
-      };
-
-      const next = (): Result | Promise<Result> => {
-        index++;
-
-        if (index !== entriesLength) {
-          const entry = entries[index];
-          key = entry[0];
-          return applyShape(entry[2], entry[1], options, nonce, handleValueResult);
+        issues = concatIssues(issues, result);
+        continue;
+      }
+      if (issues === null || operations.length !== 0) {
+        if (input === output) {
+          output = cloneObject(input);
         }
-        return this._applyOperations(input, output, options, issues);
-      };
+        setProperty(output, key, result.value);
+      }
+    }
+    return this._applyOperations(input, output, options, issues);
+  }
 
-      resolve(next());
-    });
+  private _createExactIssue(input: unknown, unknownKeys: string[], options: ParseOptions): Issue {
+    return createIssue(CODE_OBJECT_EXACT, input, MESSAGE_OBJECT_EXACT, unknownKeys, options, this._exactOptions);
+  }
+
+  /**
+   * Returns an object shape with the same options as this shape, but with different properties.
+   */
+  private _derive(propShapes: Record<string, AnyShape>, restShape: AnyShape | null = this.restShape) {
+    const shape = new ObjectShape<any, any>(propShapes, restShape, this._options, this.keysMode);
+
+    shape._exactOptions = this._exactOptions;
+
+    return shape;
+  }
+
+  /**
+   * Derives an object shape with properties returned from the callback. If `null` is returned then the property is
+   * omitted.
+   */
+  private _mapProps(cb: (shape: AnyShape, key: string) => AnyShape | null, restShape?: AnyShape | null) {
+    const { keys, valueShapes } = this;
+    const propShapes = {};
+
+    for (let i = 0; i < keys.length; ++i) {
+      const shape = cb(valueShapes[i], keys[i]);
+
+      if (shape !== null) {
+        setProperty(propShapes, keys[i], shape);
+      }
+    }
+    return this._derive(propShapes, restShape);
   }
 
   /**
@@ -548,26 +528,28 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    * Unknown keys are either parsed with a {@link ObjectShape.restShape}, stripped, or cause an issue.
    */
   private _applyRestChecked(input: Record<string, any>, options: ParseOptions, nonce: number): Result {
-    const { keys, keysMode, restShape, operations, valueShapes } = this;
+    const { keys, keysMode, restShape, operations, valueShapes, _keyIndices } = this;
 
     const keysLength = keys.length;
 
-    let issues = null;
+    let issues: Issue[] | null = null;
     let output = input;
 
     let seenCount = 0;
     let seenBitmask: Bitmask = 0;
 
-    let unknownKeys = null;
+    let unknownKeys: string[] | null = null;
 
     for (const key in input) {
       const value = input[key];
-      const index = keys.indexOf(key);
+
+      // Usually, input keys have the same order as shape keys
+      const index = keys[seenCount] === key ? seenCount : _keyIndices.get(key);
 
       let valueShape: AnyShape | null = restShape;
 
       // The key is known
-      if (index !== -1) {
+      if (index !== undefined) {
         seenCount++;
         seenBitmask = toggleBit(seenBitmask, index);
 
@@ -592,7 +574,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
         }
         if (issues === null || operations.length !== 0) {
           if (input === output) {
-            output = restShape === null ? pickKeys(input, keys) : cloneObject(input);
+            output = keysMode === 'stripped' ? pickKeys(input, keys) : cloneObject(input);
           }
           setProperty(output, key, result.value);
         }
@@ -601,13 +583,11 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
       // Unknown keys raise an issue
       if (keysMode === 'exact') {
-        if (unknownKeys !== null) {
+        if (unknownKeys === null) {
+          unknownKeys = [key];
+        } else {
           unknownKeys.push(key);
-          continue;
         }
-
-        unknownKeys = [key];
-
         if (options.isEarlyReturn) {
           break;
         }
@@ -622,19 +602,11 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
     // Raise unknown keys issue
     if (unknownKeys !== null) {
-      const issue = createIssue(
-        CODE_OBJECT_EXACT,
-        input,
-        MESSAGE_OBJECT_EXACT,
-        unknownKeys,
-        options,
-        this._exactOptions
-      );
+      issues = concatIssues(issues, [this._createExactIssue(input, unknownKeys, options)]);
 
       if (options.isEarlyReturn) {
-        return [issue];
+        return issues;
       }
-      (issues ||= []).push(issue);
     }
 
     // Parse absent known keys

@@ -179,6 +179,13 @@ describe('EnumShape', () => {
 
       expect(shape.parse([111])).toBe(111);
     });
+
+    test('coerces only keys of a numeric enum', () => {
+      const shape = new EnumShape(NumberMockEnum).coerce();
+
+      expect(shape.parse('AAA')).toBe(NumberMockEnum.AAA);
+      expect(shape.parse('1')).toBe(NumberMockEnum.BBB);
+    });
   });
 });
 
@@ -206,5 +213,14 @@ describe('getEnumValues', () => {
     };
 
     expect(getEnumValues(source)).toEqual(['AAA', 0, 1]);
+  });
+
+  test('returns unique values of a numeric enum that has several keys for the same value', () => {
+    enum MockEnum {
+      AAA = 1,
+      BBB = 1,
+    }
+
+    expect(getEnumValues(MockEnum)).toEqual([1]);
   });
 });

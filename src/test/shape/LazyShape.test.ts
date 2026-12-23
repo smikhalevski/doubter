@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import {
+  AnyShape,
+  ArrayShape,
   DeepPartialProtocol,
   LazyShape,
   NumberShape,
   ObjectShape,
   Shape,
   StringShape,
+  UnionShape,
   ValidationError,
 } from '../../main/index.js';
 import { CODE_TYPE_STRING, ERROR_SHAPE_EXPECTED, MESSAGE_TYPE_STRING } from '../../main/constants.js';
@@ -86,6 +89,19 @@ describe('LazyShape', () => {
 
       expect(shape['_isAsync']()).toBe(true);
     });
+
+    test('nested shapes of a cyclic async shape are async', () => {
+      const shape: any = new ObjectShape(
+        {
+          key1: new ArrayShape([], new LazyShape(() => shape, identity)),
+          key2: new AsyncMockShape(),
+        },
+        null
+      );
+
+      expect(shape.isAsync).toBe(true);
+      expect(shape.propShapes.key1.isAsync).toBe(true);
+    });
   });
 
   describe('inputs', () => {
@@ -99,6 +115,14 @@ describe('LazyShape', () => {
       const shape: LazyShape<any, any> = new LazyShape(() => new ObjectShape({ key1: shape }, null), identity);
 
       expect(shape.inputs).toEqual([Type.OBJECT]);
+    });
+
+    test('returns complete inputs of a lazy shape nested in a cyclic union', () => {
+      const lazyShape: AnyShape = new LazyShape(() => shape, identity);
+      const shape: AnyShape = new UnionShape([new StringShape(), lazyShape]);
+
+      expect(shape.inputs).toEqual([Type.STRING]);
+      expect(lazyShape.inputs).toEqual([Type.STRING]);
     });
   });
 
@@ -119,6 +143,15 @@ describe('LazyShape', () => {
       const shape: LazyShape<any, any> = new LazyShape(() => shape.check(() => null).providedShape, identity);
 
       expect(() => shape.providedShape).toThrow(new Error(ERROR_SHAPE_EXPECTED));
+    });
+
+    test('an error thrown by the provider is not masked during consequent accesses', () => {
+      const shape = new LazyShape(() => {
+        throw new Error('expected');
+      }, identity);
+
+      expect(() => shape.providedShape).toThrow('expected');
+      expect(() => shape.providedShape).toThrow('expected');
     });
   });
 
@@ -235,6 +268,28 @@ describe('LazyShape', () => {
       expect(cbMock).toHaveBeenCalledTimes(2);
       expect(cbMock).toHaveBeenNthCalledWith(1, 111, undefined, { isEarlyReturn: false });
       expect(cbMock).toHaveBeenNthCalledWith(2, 111, undefined, { isEarlyReturn: false });
+    });
+
+    test('detects a circular reference that follows a sibling', () => {
+      const shape: any = new LazyShape(
+        () => new ObjectShape({ parent: shape.optional(), children: new ArrayShape([], shape) }, null),
+        () => 'circular'
+      );
+
+      const input: any = { children: [] };
+      input.children.push({ children: [] }, { children: [], parent: input });
+
+      expect(shape.parse(input)).toEqual({ children: [{ children: [] }, { children: [], parent: 'circular' }] });
+    });
+
+    test('deep partial shape parses cyclic objects', () => {
+      const lazyShape: any = new LazyShape(() => shape, identity);
+      const shape: any = new ObjectShape({ key1: lazyShape }, null);
+
+      const input: any = {};
+      input.key1 = input;
+
+      expect(lazyShape.deepPartial().parse(input)).toBe(input);
     });
   });
 

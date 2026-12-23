@@ -41,3 +41,12 @@ test('distributeTypes', () => {
     ])
   ).toEqual([111, 'aaa']);
 });
+
+test('distributes a single union', () => {
+  expect(distributeTypes([['aaa', 'bbb']])).toEqual(['aaa', 'bbb']);
+});
+
+test('distributes more than two unions', () => {
+  expect(distributeTypes([['aaa', 'bbb'], ['aaa'], ['bbb']])).toEqual([]);
+  expect(distributeTypes([['aaa', 'bbb'], [Type.STRING], ['bbb']])).toEqual(['bbb']);
+});

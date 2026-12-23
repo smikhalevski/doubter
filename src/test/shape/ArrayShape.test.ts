@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { ArrayShape, Err, NumberShape, ObjectShape, Ok, StringShape } from '../../main/index.js';
+import { ArrayShape, Err, NumberShape, ObjectShape, Ok, Shape, StringShape, UnionShape } from '../../main/index.js';
 import {
   CODE_TYPE_ARRAY,
   CODE_TYPE_NUMBER,
@@ -323,13 +323,13 @@ describe('ArrayShape', () => {
     test('allows only array-like types when tuple has two elements', () => {
       const shape = new ArrayShape([new StringShape(), new NumberShape()], null).coerce();
 
-      expect(shape.inputs).toEqual([Type.OBJECT, Type.ARRAY]);
+      expect(shape.inputs).toEqual([Type.OBJECT, Type.ARRAY, Type.SET, Type.MAP]);
     });
 
     test('allows inputs of a single tuple element', () => {
       const shape = new ArrayShape([new StringShape()], null).coerce();
 
-      expect(shape.inputs).toEqual([Type.STRING, Type.OBJECT, Type.ARRAY]);
+      expect(shape.inputs).toEqual([Type.STRING, Type.OBJECT, Type.ARRAY, Type.SET, Type.MAP]);
     });
 
     test('does not coerce if an input tuple has no elements', () => {
@@ -402,6 +402,13 @@ describe('ArrayShape', () => {
       expect(shape.parse({ length: 1, 0: 'aaa' })).toEqual(['aaa']);
     });
 
+    test('wraps an object that has a length but does not have elements', () => {
+      const shape = new ArrayShape([], new Shape()).coerce();
+
+      expect(shape.parse({ length: 10, width: 5 })).toEqual([{ length: 10, width: 5 }]);
+      expect(shape.parse({ length: 2 ** 32 })).toEqual([{ length: 2 ** 32 }]);
+    });
+
     test('coerces a String object', () => {
       const shape = new ArrayShape([], new MockShape()).coerce();
 
@@ -415,6 +422,13 @@ describe('ArrayShape', () => {
         ok: false,
         issues: [{ code: CODE_TYPE_TUPLE, input: 'aaa', message: 'Must be a tuple of length 2', param: 2 }],
       });
+    });
+
+    test('coerces a Set and a Map inside a union', () => {
+      const shape = new UnionShape([new ArrayShape([], new Shape()).coerce(), new NumberShape()]);
+
+      expect(shape.parse(new Set(['aaa']))).toEqual(['aaa']);
+      expect(shape.parse(new Map([['aaa', 111]]))).toEqual([['aaa', 111]]);
     });
   });
 
@@ -535,5 +549,13 @@ describe('ArrayShape', () => {
 
       await expect(shape.tryAsync([111, 222])).rejects.toEqual(new Error('expected'));
     });
+  });
+
+  test('raises a large number of issues', () => {
+    const shape = new ArrayShape([new StringShape(), new ArrayShape([], new StringShape())], null);
+
+    const result = shape.try([111, new Array(200_000).fill(111)]) as Err;
+
+    expect(result.issues.length).toBe(200_001);
   });
 });

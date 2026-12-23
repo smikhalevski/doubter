@@ -14,5 +14,5 @@ import { string } from './string.js';
  * @group DSL
  */
 export function url(options?: IssueOptions | Message): StringShape {
-  return string().url(options);
+  return string(options).url(options);
 }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   CODE_ANY_DENY,
   CODE_OBJECT_EXACT,
@@ -8,7 +8,7 @@ import {
   MESSAGE_TYPE_OBJECT,
   MESSAGE_TYPE_STRING,
 } from '../../main/constants.js';
-import { ObjectShape, Ok, Shape, StringShape } from '../../main/core.js';
+import { Err, ObjectShape, Ok, Shape, StringShape } from '../../main/core.js';
 import { resetNonce } from '../../main/internal/shapes.js';
 import { Type } from '../../main/Type.js';
 import { AsyncMockShape, MockShape } from './mocks.js';
@@ -79,6 +79,24 @@ describe('ObjectShape', () => {
       expect(shape2).not.toBe(shape1);
       expect(shape2.operations.length).toBe(1);
       expect(shape2.keysMode).toBe('exact');
+    });
+
+    test('derived shapes preserve the exact mode and its options', () => {
+      const shape = new ObjectShape({ key1: new Shape() }, null).exact('aaa');
+
+      for (const derivedShape of [
+        shape.extend({ key2: new Shape() }),
+        shape.pick(['key1']),
+        shape.omit(['key1']),
+        shape.partial(),
+        shape.deepPartial(),
+        shape.required(),
+      ]) {
+        const result = derivedShape.try({ key1: 'aaa', xxx: 'bbb' }) as Err;
+
+        expect(result.issues[0].code).toBe(CODE_OBJECT_EXACT);
+        expect(result.issues[0].message).toBe('aaa');
+      }
     });
   });
 
@@ -202,6 +220,15 @@ describe('ObjectShape', () => {
       expect(shape2.propShapes).toEqual({ key1: valueShape2 });
       expect(shape2.keys).toEqual(['key1']);
     });
+
+    test('preserves the __proto__ property', () => {
+      const propShapes: any = Object.defineProperty({}, '__proto__', { value: new Shape(), enumerable: true });
+      const shape = new ObjectShape(propShapes, null);
+
+      expect(shape.extend({ key1: new Shape() }).keys).toEqual(['__proto__', 'key1']);
+      expect(shape.pick(['__proto__']).keys).toEqual(['__proto__']);
+      expect(shape.partial().keys).toEqual(['__proto__']);
+    });
   });
 
   describe('partial', () => {
@@ -270,6 +297,10 @@ describe('ObjectShape', () => {
       expect(shape.at('key1')).toBe(valueShape1);
       expect(shape.at('key2')).toBe(valueShape2);
       expect(shape.at('xxx')).toBeNull();
+    });
+
+    test('returns null if a shape has a property that is named hasOwnProperty', () => {
+      expect(new ObjectShape({ hasOwnProperty: new Shape() }, null).at('aaa')).toBeNull();
     });
   });
 
@@ -556,6 +587,37 @@ describe('ObjectShape', () => {
         issues: [{ code: 'xxx' }],
       });
     });
+
+    test('detects an absent key if there are 32 or more keys', () => {
+      for (const keyCount of [32, 33, 40, 70]) {
+        const keys = Array.from({ length: keyCount }, (_, index) => 'key' + index);
+        const shape = new ObjectShape(Object.fromEntries(keys.map(key => [key, new StringShape()])), null);
+
+        // The last key is absent
+        const input = Object.fromEntries(keys.slice(0, -1).map(key => [key, 'aaa']));
+
+        const result = {
+          ok: false,
+          issues: [{ code: CODE_TYPE_STRING, path: ['key' + (keyCount - 1)], message: MESSAGE_TYPE_STRING }],
+        };
+
+        expect(shape.strip().try(input)).toEqual(result);
+        expect(shape.exact().try(input)).toEqual(result);
+      }
+    });
+
+    test('parses keys in an arbitrary order', () => {
+      const shape = new ObjectShape(
+        { key1: new StringShape(), key2: new Shape().alter(value => value + 1), key3: new StringShape() },
+        null
+      ).strip();
+
+      expect(shape.parse({ key3: 'ccc', key4: 'ddd', key2: 222, key1: 'aaa' })).toEqual({
+        key1: 'aaa',
+        key2: 223,
+        key3: 'ccc',
+      });
+    });
   });
 
   describe('async', () => {
@@ -587,6 +649,25 @@ describe('ObjectShape', () => {
       expect(valueShape2._apply).toHaveBeenNthCalledWith(1, undefined, { isEarlyReturn: false }, 0);
       expect(restShape._apply).toHaveBeenCalledTimes(1);
       expect(restShape._apply).toHaveBeenNthCalledWith(1, 'bbb', { isEarlyReturn: false }, 0);
+    });
+
+    test('parses each key once if there are 32 or more keys', async () => {
+      for (const keyCount of [32, 33, 40, 70]) {
+        const valueShape = new AsyncMockShape();
+        const keys = Array.from({ length: keyCount }, (_, index) => 'key' + index);
+        const shape = new ObjectShape(Object.fromEntries(keys.map(key => [key, valueShape])), null);
+
+        // The first and the last keys are absent
+        const input = Object.fromEntries(keys.slice(1, -1).map(key => [key, key]));
+
+        await shape.parseAsync(input);
+
+        expect(vi.mocked(valueShape._applyAsync).mock.calls.map(args => args[0])).toEqual([
+          ...keys.slice(1, -1),
+          undefined,
+          undefined,
+        ]);
+      }
     });
 
     test('raises multiple issues', async () => {

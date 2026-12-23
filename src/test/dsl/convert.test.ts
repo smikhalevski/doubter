@@ -10,3 +10,9 @@ describe('convert', () => {
     expect(d.convert(input => input + 111).parse(222)).toBe(333);
   });
 });
+
+describe('convertAsync', () => {
+  test('converts an input value asynchronously', async () => {
+    await expect(d.convertAsync(input => Promise.resolve(input + 111)).parseAsync(222)).resolves.toBe(333);
+  });
+});

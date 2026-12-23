@@ -16,6 +16,11 @@ describe('isUnquotedKey', () => {
     expect(isUnquotedKey('   ')).toBe(false);
     expect(isUnquotedKey('лол')).toBe(false);
   });
+
+  test('requires quotes for keys that contain a backtick', () => {
+    expect(isUnquotedKey('`aaa')).toBe(false);
+    expect(isUnquotedKey('aaa`')).toBe(false);
+  });
 });
 
 describe('inspect', () => {
@@ -128,5 +133,9 @@ describe('inspect', () => {
   ],
   [222, 333]
 }`);
+  });
+
+  test('inspects an invalid date', () => {
+    expect(inspect(new Date(NaN))).toBe('Invalid Date');
   });
 });

@@ -52,20 +52,35 @@ export class ReadonlyShape<BaseShape extends AnyShape>
   }
 
   protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<ToReadonly<InferOutput<BaseShape>>> {
-    let output = input;
-    let result = this.baseShape['_apply'](input, options, nonce);
+    return this._applyFreeze(input, this.baseShape['_apply'](input, options, nonce), options) as Result;
+  }
 
-    if (result !== null) {
-      if (isArray(result)) {
-        return result;
-      }
-      output = result.value;
+  protected async _applyAsync(
+    input: unknown,
+    options: ParseOptions,
+    nonce: number
+  ): Promise<Result<ToReadonly<InferOutput<BaseShape>>>> {
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
     }
+    return this._applyFreeze(input, await this.baseShape['_applyAsync'](input, options, nonce), options);
+  }
+
+  /**
+   * Freezes the output and applies operations.
+   */
+  private _applyFreeze(input: unknown, result: Result, options: ParseOptions): Result | Promise<Result> {
+    if (isArray(result)) {
+      return result;
+    }
+
+    let output = result === null ? input : result.value;
 
     if (isPlainObject(output) || isArray(output)) {
+      // Don't freeze the input since it isn't owned by the shape
       output = Object.freeze(output !== input ? output : isArray(output) ? output.slice(0) : cloneObject(output));
     }
-
-    return this._applyOperations(input, output, options, null) as Result;
+    return this._applyOperations(input, output, options, null);
   }
 }

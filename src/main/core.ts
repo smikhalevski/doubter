@@ -23,7 +23,7 @@ export { record } from './dsl/record.js';
 export { set } from './dsl/set.js';
 export { string } from './dsl/string.js';
 export { symbol } from './dsl/symbol.js';
-export { convert } from './dsl/convert.js';
+export { convert, convertAsync } from './dsl/convert.js';
 export { tuple } from './dsl/tuple.js';
 export { uint } from './dsl/uint.js';
 export { undefined_ as undefined } from './dsl/undefined.js';

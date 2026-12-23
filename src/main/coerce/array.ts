@@ -1,4 +1,3 @@
-import { unique } from '../internal/arrays.js';
 import { getCanonicalValue, isArray, isIterableObject } from '../internal/lang.js';
 
 /**
@@ -15,11 +14,11 @@ export function coerceToArray(input: unknown): unknown[] {
 }
 
 /**
- * Coerces a value to an array of unique values.
+ * Coerces a value to a new {@link Set}.
  *
  * @param input The value to coerce.
- * @returns An array of unique values.
+ * @returns A set of unique values.
  */
-export function coerceToUniqueArray(input: unknown): unknown[] {
-  return unique(isArray(input) ? input : coerceToArray(input));
+export function coerceToSet(input: unknown): Set<unknown> {
+  return new Set(isArray(input) ? input : coerceToArray(input));
 }

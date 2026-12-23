@@ -169,5 +169,17 @@ describe('PromiseShape', () => {
         await expect(result.value).resolves.toBe('aaa');
       });
     });
+
+    test('parses an unconstrained promise', async () => {
+      await expect(new PromiseShape(null).parseAsync(Promise.resolve('aaa'))).resolves.toBe('aaa');
+    });
+  });
+
+  test('returns an instance of a Promise subclass as is', () => {
+    class MyPromise extends Promise<unknown> {}
+
+    const input = MyPromise.resolve('aaa');
+
+    expect(new PromiseShape(null).parse(input)).toBe(input);
   });
 });

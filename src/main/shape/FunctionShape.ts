@@ -4,6 +4,7 @@ import {
   applyShape,
   Awaitable,
   copyOperations,
+  defaultParseOptions,
   nextNonce,
   ok,
   Promisify,
@@ -113,7 +114,7 @@ export class FunctionShape<
    * @template S The return value shape.
    */
   return<S extends AnyShape | null>(shape: S): FunctionShape<ArgsShape, S, ThisShape> {
-    return copyOperations(this, new FunctionShape(this.argsShape, shape, this.thisShape));
+    return this._derive(shape, this.thisShape);
   }
 
   /**
@@ -124,7 +125,7 @@ export class FunctionShape<
    * @template S The shape of `this` argument.
    */
   this<S extends AnyShape | null>(shape: S): FunctionShape<ArgsShape, ReturnShape, S> {
-    return copyOperations(this, new FunctionShape(this.argsShape, this.returnShape, shape));
+    return this._derive(this.returnShape, shape);
   }
 
   /**
@@ -172,11 +173,9 @@ export class FunctionShape<
 
     const { argsShape, returnShape, thisShape } = this;
 
-    const parseOptionsBase = options || this._parseOptions || { isEarlyReturn: false };
+    const parseOptions = options || this._parseOptions || defaultParseOptions;
 
     return function (this: any, ...args: any) {
-      const parseOptions = Object.assign({}, parseOptionsBase);
-
       const fnValue = fn.apply(
         thisShape !== null
           ? getResultValue(KEY_THIS, thisShape['_apply'](this, parseOptions, nextNonce()), this)
@@ -196,8 +195,9 @@ export class FunctionShape<
    * Creates a function that ensures that `fn` receives arguments and `this` value that conform the {@link argsShape}
    * and the {@link thisShape} respectively, and _asynchronously_ returns the value that conforms the {@link returnShape}.
    *
-   * Use this method if {@link isAsyncFunction some shapes that describe the function signature} are
-   * {@link Shape.isAsync async}.
+   * Use this method if `fn` is async, or if {@link isAsyncFunction some shapes that describe the function signature} are
+   * {@link Shape.isAsync async}. The {@link returnShape} is applied to the value with which the promise returned from
+   * `fn` is fulfilled, unless the shape itself accepts promises.
    *
    * @param fn The underlying function.
    * @param options Parsing options. By default, options provided to the {@link strict} method are used.
@@ -220,36 +220,32 @@ export class FunctionShape<
   ensureAsync(fn: Function, options?: ParseOptions) {
     const { argsShape, returnShape, thisShape } = this;
 
-    const parseOptionsBase = options || this._parseOptions || { isEarlyReturn: false };
+    const parseOptions = options || this._parseOptions || defaultParseOptions;
+
+    const applyFunction = (thisValue: unknown, args: unknown) =>
+      applyShape(argsShape, args, parseOptions, nextNonce(), result =>
+        fn.apply(thisValue, getResultValue(KEY_ARGS, result, args))
+      );
+
+    const applyReturnShape = (value: unknown) =>
+      applyShape(returnShape!, value, parseOptions, nextNonce(), result => getResultValue(KEY_RETURN, result, value));
 
     return function (this: any, ...args: any) {
       return new Promise(resolve => {
-        const parseOptions = Object.assign({}, parseOptionsBase);
+        const fnValue =
+          thisShape === null
+            ? applyFunction(this, args)
+            : applyShape(thisShape, this, parseOptions, nextNonce(), result =>
+                applyFunction(getResultValue(KEY_THIS, result, this), args)
+              );
 
-        let fnValue: unknown;
-
-        if (thisShape !== null) {
-          fnValue = applyShape(thisShape, this, parseOptions, nextNonce(), thisResult => {
-            const thisValue = getResultValue(KEY_THIS, thisResult, this);
-
-            return applyShape(argsShape, args, parseOptions, nextNonce(), argsResult =>
-              fn.apply(thisValue, getResultValue(KEY_ARGS, argsResult, args))
-            );
-          });
-        } else {
-          fnValue = applyShape(argsShape, args, parseOptions, nextNonce(), argsResult =>
-            fn.apply(this, getResultValue(KEY_ARGS, argsResult, args))
-          );
-        }
-
-        if (returnShape !== null) {
-          resolve(
-            applyShape(returnShape, fnValue, parseOptions, nextNonce(), resultResult =>
-              getResultValue(KEY_RETURN, resultResult, fnValue)
-            )
-          );
-        } else {
+        if (returnShape === null) {
           resolve(fnValue);
+        } else if (fnValue instanceof Promise && !returnShape.inputs.includes(Type.PROMISE)) {
+          // The return shape describes the value with which the promise is fulfilled
+          resolve(fnValue.then(applyReturnShape));
+        } else {
+          resolve(applyReturnShape(fnValue));
         }
       });
     };
@@ -272,9 +268,31 @@ export class FunctionShape<
     if (typeof input !== 'function') {
       return [createIssue(CODE_TYPE_FUNCTION, input, MESSAGE_TYPE_FUNCTION, undefined, options, this._options)];
     }
+    return this._applyStrict(input, this._applyOperations(input, input, options, null) as Result);
+  }
 
-    const result = this._applyOperations(input, input, options, null) as Result;
+  protected async _applyAsync(
+    input: any,
+    options: ParseOptions,
+    nonce: number
+  ): Promise<
+    Result<
+      (
+        this: InferOrDefault<ThisShape, '$inferInput'>,
+        ...args: InferInput<ArgsShape>
+      ) => InferOrDefault<ReturnShape, '$inferOutput'>
+    >
+  > {
+    if (typeof input !== 'function') {
+      return this._apply(input, options, nonce);
+    }
+    return this._applyStrict(input, await this._applyOperations(input, input, options, null));
+  }
 
+  /**
+   * Wraps the function if the shape is {@link isStrict strict}.
+   */
+  private _applyStrict(input: any, result: Result): Result {
     if (isArray(result) || !this.isStrict) {
       return result;
     }
@@ -284,36 +302,16 @@ export class FunctionShape<
     return ok<any>(this.isAsyncFunction ? this.ensureAsync(output) : this.ensure(output));
   }
 
-  protected _applyAsync(
-    input: any,
-    options: ParseOptions,
-    _nonce: number
-  ): Promise<
-    Result<
-      (
-        this: InferOrDefault<ThisShape, '$inferInput'>,
-        ...args: InferInput<ArgsShape>
-      ) => InferOrDefault<ReturnShape, '$inferOutput'>
-    >
-  > {
-    return new Promise(resolve => {
-      if (typeof input !== 'function') {
-        resolve([createIssue(CODE_TYPE_FUNCTION, input, MESSAGE_TYPE_FUNCTION, undefined, options, this._options)]);
-        return;
-      }
+  /**
+   * Returns a function shape with the same arguments and options as this shape.
+   */
+  private _derive<R extends AnyShape | null, T extends AnyShape | null>(returnShape: R, thisShape: T) {
+    const shape = new FunctionShape(this.argsShape, returnShape, thisShape, this._options);
 
-      resolve(
-        Promise.resolve(this._applyOperations(input, input, options, null)).then(result => {
-          if (isArray(result) || !this.isStrict) {
-            return result;
-          }
+    shape.isStrict = this.isStrict;
+    shape._parseOptions = this._parseOptions;
 
-          const output = result === null ? input : result.value;
-
-          return ok<any>(this.isAsyncFunction ? this.ensureAsync(output) : this.ensure(output));
-        })
-      );
-    });
+    return copyOperations(this, shape);
   }
 }
 

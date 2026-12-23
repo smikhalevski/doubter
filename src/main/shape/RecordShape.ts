@@ -1,9 +1,9 @@
 import { CODE_TYPE_OBJECT, MESSAGE_TYPE_OBJECT } from '../constants.js';
 import { isArray, isObject } from '../internal/lang.js';
 import { cloneRecord, setProperty } from '../internal/objects.js';
-import { applyShape, concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
+import { concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
 import { Type } from '../Type.js';
-import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
+import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { ReadonlyShape } from './ReadonlyShape.js';
 import { AnyShape, DeepPartialProtocol, InferInput, InferOutput, OptionalDeepPartialShape, Shape } from './Shape.js';
@@ -75,7 +75,7 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
   }
 
   protected _isAsync(): boolean {
-    return this.keysShape?.isAsync || this.valuesShape.isAsync;
+    return this.keysShape.isAsync || this.valuesShape.isAsync;
   }
 
   protected _getInputs(): readonly unknown[] {
@@ -97,14 +97,15 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
     let issues = null;
     let index = -1;
 
-    for (let key in input) {
-      let value = input[key];
-      let keyResult = null;
+    for (const inputKey in input) {
+      let key: PropertyKey = inputKey;
+      let value = input[inputKey];
+      let isChanged = input !== output;
 
       index++;
 
       if (keysShape !== anyKeyShape) {
-        keyResult = keysShape['_apply'](key, options, nonce);
+        const keyResult = keysShape['_apply'](key, options, nonce);
 
         if (keyResult !== null) {
           if (isArray(keyResult)) {
@@ -114,14 +115,14 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
               return keyResult;
             }
             issues = concatIssues(issues, keyResult);
-            keyResult = null;
           } else {
-            key = keyResult.value as string;
+            isChanged = true;
+            key = keyResult.value;
           }
         }
       }
 
-      let valueResult = valuesShape['_apply'](value, options, nonce);
+      const valueResult = valuesShape['_apply'](value, options, nonce);
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {
@@ -131,13 +132,13 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
             return valueResult;
           }
           issues = concatIssues(issues, valueResult);
-          valueResult = null;
         } else {
+          isChanged = true;
           value = valueResult.value;
         }
       }
 
-      if ((issues === null || operations.length !== 0) && (keyResult !== null || valueResult !== null)) {
+      if (isChanged && (issues === null || operations.length !== 0)) {
         if (input === output) {
           output = cloneRecord(input, index);
         }
@@ -147,32 +148,36 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
     return this._applyOperations(input, output, options, issues) as Result;
   }
 
-  protected _applyAsync(
+  protected async _applyAsync(
     input: any,
     options: ParseOptions,
     nonce: number
   ): Promise<Result<Record<InferOutput<KeysShape>, InferOutput<ValuesShape>>>> {
-    return new Promise(resolve => {
-      if (!isObject(input)) {
-        resolve([createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)]);
-        return;
-      }
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
+    }
+    if (!isObject(input)) {
+      return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)];
+    }
 
-      const { keysShape, valuesShape, operations } = this;
+    const { keysShape, valuesShape, operations } = this;
 
-      const keys = Object.keys(input);
-      const keysLength = keys.length;
+    let output = input;
+    let issues = null;
+    let index = -1;
 
-      let output = input;
-      let issues: Issue[] | null = null;
-      let index = -1;
+    for (const inputKey in input) {
+      let key: PropertyKey = inputKey;
+      let value = input[inputKey];
+      let isChanged = input !== output;
 
-      let key: PropertyKey;
-      let value: unknown;
-      let isKeyChanged = false;
+      index++;
 
-      const handleKeyResult = (keyResult: Result) => {
-        isKeyChanged = false;
+      if (keysShape !== anyKeyShape) {
+        const keyResult: Result = keysShape.isAsync
+          ? await keysShape['_applyAsync'](key, options, nonce)
+          : keysShape['_apply'](key, options, nonce);
 
         if (keyResult !== null) {
           if (isArray(keyResult)) {
@@ -183,55 +188,37 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
             }
             issues = concatIssues(issues, keyResult);
           } else {
+            isChanged = true;
             key = keyResult.value;
-            isKeyChanged = true;
           }
         }
-        return applyShape(valuesShape, value, options, nonce, handleValueResult);
-      };
+      }
 
-      const handleValueResult = (valueResult: Result) => {
-        if (valueResult !== null) {
-          if (isArray(valueResult)) {
-            unshiftIssuesPath(valueResult, key);
+      const valueResult: Result = valuesShape.isAsync
+        ? await valuesShape['_applyAsync'](value, options, nonce)
+        : valuesShape['_apply'](value, options, nonce);
 
-            if (options.isEarlyReturn) {
-              return valueResult;
-            }
-            issues = concatIssues(issues, valueResult);
-            valueResult = null;
-          } else {
-            value = valueResult.value;
+      if (valueResult !== null) {
+        if (isArray(valueResult)) {
+          unshiftIssuesPath(valueResult, key);
+
+          if (options.isEarlyReturn) {
+            return valueResult;
           }
+          issues = concatIssues(issues, valueResult);
+        } else {
+          isChanged = true;
+          value = valueResult.value;
         }
+      }
 
-        if ((issues === null || operations.length !== 0) && (isKeyChanged || valueResult !== null)) {
-          if (input === output) {
-            output = cloneRecord(input, index);
-          }
-          setProperty(output, key, value);
+      if (isChanged && (issues === null || operations.length !== 0)) {
+        if (input === output) {
+          output = cloneRecord(input, index);
         }
-
-        return next();
-      };
-
-      const next = (): Result | Promise<Result> => {
-        index++;
-
-        if (index !== keysLength) {
-          key = keys[index];
-          value = input[key];
-
-          if (keysShape !== null) {
-            return applyShape(keysShape, key, options, nonce, handleKeyResult);
-          } else {
-            return valuesShape['_applyAsync'](value, options, nonce).then(handleValueResult);
-          }
-        }
-        return this._applyOperations(input, output, options, issues);
-      };
-
-      resolve(next());
-    });
+        setProperty(output, key, value);
+      }
+    }
+    return this._applyOperations(input, output, options, issues);
   }
 }

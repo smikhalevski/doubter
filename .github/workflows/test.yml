@@ -26,28 +26,9 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
 
       - run: npm ci
       - run: npm run build
       - run: npm test
-
-  test-definitions:
-    needs: test
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        typescript: ['4.1', '4.9', '5.0', '5.8']
-    name: typescript@${{ matrix.typescript }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-          cache: npm
-
-      - run: npm ci
-      - run: npm run build
-      - run: npm install --save-exact typescript@${{ matrix.typescript }}

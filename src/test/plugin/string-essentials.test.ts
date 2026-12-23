@@ -72,6 +72,13 @@ describe('regex', () => {
 
     expect(new StringShape().regex(/a+/).parse('aaa')).toBe('aaa');
   });
+
+  test('ignores the state of global and sticky patterns', () => {
+    for (const shape of [new StringShape().regex(/a/g), new StringShape().regex(/a/y)]) {
+      expect(shape.parse('a')).toBe('a');
+      expect(shape.parse('a')).toBe('a');
+    }
+  });
 });
 
 describe('includes', () => {

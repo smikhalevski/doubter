@@ -2,7 +2,7 @@ import { CODE_TYPE_UNION, MESSAGE_TYPE_UNION } from '../constants.js';
 import { unique } from '../internal/arrays.js';
 import { isArray, isObject } from '../internal/lang.js';
 import { defineReadonlyProperty } from '../internal/objects.js';
-import { applyShape, areAsyncShapes, toDeepPartialShape } from '../internal/shapes.js';
+import { areAsyncShapes, toDeepPartialShape } from '../internal/shapes.js';
 import { isType } from '../internal/types.js';
 import { Type } from '../Type.js';
 import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
@@ -51,8 +51,8 @@ export class UnionShape<Shapes extends readonly AnyShape[]>
   at(key: unknown): AnyShape | null {
     const shapes = [];
 
-    for (const shape of this.shapes) {
-      const valueShape = shape.at(key);
+    for (let i = 0; i < this.shapes.length; ++i) {
+      const valueShape = this.shapes[i].at(key);
 
       if (valueShape !== null) {
         shapes.push(valueShape);
@@ -83,118 +83,73 @@ export class UnionShape<Shapes extends readonly AnyShape[]>
   }
 
   protected _getInputs(): readonly unknown[] {
-    const inputs = [];
-
-    for (const shape of this.shapes) {
-      inputs.push(...shape.inputs);
-    }
-    return inputs;
+    return this.shapes.flatMap(shape => shape.inputs);
   }
 
   protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<Shapes[number]>> {
-    let result = null;
-    let output = input;
-    let issues = null;
-    let issueGroups: Issue[][] | null = null;
-    let index = 0;
-
     const shapes = this._lookup(input);
     const shapesLength = shapes.length;
 
-    while (index < shapesLength) {
-      result = shapes[index]['_apply'](input, options, nonce);
+    let issueGroups: Issue[][] | null = null;
 
-      if (result === null) {
-        break;
+    for (let i = 0; i < shapesLength; ++i) {
+      const result = shapes[i]['_apply'](input, options, nonce);
+
+      if (result === null || !isArray(result)) {
+        return this._applyOperations(input, result === null ? input : result.value, options, null) as Result;
       }
-      if (!isArray(result)) {
-        output = result.value;
-        break;
+      if (shapesLength === 1) {
+        return result;
       }
       if (issueGroups === null) {
         issueGroups = [result];
       } else {
         issueGroups.push(result);
       }
-      issues = result;
-      index++;
     }
-
-    if (index === shapesLength) {
-      if (shapesLength === 1) {
-        return issues;
-      }
-      return [
-        createIssue(
-          CODE_TYPE_UNION,
-          input,
-          MESSAGE_TYPE_UNION,
-          { inputs: this.inputs, issueGroups },
-          options,
-          this._options
-        ),
-      ];
-    }
-    return this._applyOperations(input, output, options, null) as Result;
+    return [this._createUnionIssue(input, issueGroups, options)];
   }
 
-  protected _applyAsync(
+  protected async _applyAsync(
     input: unknown,
     options: ParseOptions,
     nonce: number
   ): Promise<Result<InferOutput<Shapes[number]>>> {
-    return new Promise(resolve => {
-      const shapes = this._lookup(input);
-      const shapesLength = shapes.length;
+    if (!this._isAsync()) {
+      // Only operations are async
+      return this._apply(input, options, nonce);
+    }
 
-      let issues: Issue[] | null = null;
-      let issueGroups: Issue[][] | null = null;
+    const shapes = this._lookup(input);
+    const shapesLength = shapes.length;
 
-      let index = -1;
+    let issueGroups: Issue[][] | null = null;
 
-      const handleResult = (result: Result) => {
-        let output = input;
+    for (let i = 0; i < shapesLength; ++i) {
+      const shape = shapes[i];
+      const result: Result = shape.isAsync
+        ? await shape['_applyAsync'](input, options, nonce)
+        : shape['_apply'](input, options, nonce);
 
-        if (result !== null) {
-          if (isArray(result)) {
-            if (issueGroups === null) {
-              issueGroups = [result];
-            } else {
-              issueGroups.push(result);
-            }
-            issues = result;
+      if (result === null || !isArray(result)) {
+        return this._applyOperations(input, result === null ? input : result.value, options, null);
+      }
+      if (shapesLength === 1) {
+        return result;
+      }
+      if (issueGroups === null) {
+        issueGroups = [result];
+      } else {
+        issueGroups.push(result);
+      }
+    }
+    return [this._createUnionIssue(input, issueGroups, options)];
+  }
 
-            return next();
-          } else {
-            output = result.value;
-          }
-        }
-        return this._applyOperations(input, output, options, null);
-      };
+  private _createUnionIssue(input: unknown, issueGroups: Issue[][] | null, options: ParseOptions): Issue {
+    const param = { inputs: this.inputs, issueGroups };
 
-      const next = (): Result | Promise<Result> => {
-        index++;
-
-        if (index !== shapesLength) {
-          return applyShape(shapes[index], input, options, nonce, handleResult);
-        }
-        if (shapesLength === 1) {
-          return issues;
-        }
-        return [
-          createIssue(
-            CODE_TYPE_UNION,
-            input,
-            MESSAGE_TYPE_UNION,
-            { inputs: this.inputs, issueGroups },
-            options,
-            this._options
-          ),
-        ];
-      };
-
-      resolve(next());
-    });
+    return createIssue(CODE_TYPE_UNION, input, MESSAGE_TYPE_UNION, param, options, this._options);
   }
 }
 
@@ -236,7 +191,9 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
   const objectShapes: ObjectShapeLike[] = [];
   const bucketInputs = Object.keys(buckets);
 
-  for (const shape of shapes) {
+  for (let i = 0; i < shapes.length; ++i) {
+    const shape = shapes[i];
+
     if (shape instanceof ObjectShape) {
       objectShapes.push(shape);
     }
@@ -244,8 +201,8 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
     const inputs = shape.inputs;
     const types = inputs[0] === Type.UNKNOWN ? bucketInputs : unique(inputs.map(input => Type.of(input).name));
 
-    for (const type of types) {
-      buckets[type] = buckets[type].concat(shape);
+    for (let j = 0; j < types.length; ++j) {
+      buckets[types[j]] = buckets[types[j]].concat(shape);
     }
   }
 
@@ -271,13 +228,16 @@ export function createDiscriminatorLookup(shapes: ObjectShapeLike[], discriminat
   const shapeGroups: [ObjectShapeLike][] = [];
   const emptyArray: AnyShape[] = [];
 
-  for (const shape of shapes) {
-    shapeGroups.push([shape]);
+  for (let i = 0; i < shapes.length; ++i) {
+    shapeGroups.push([shapes[i]]);
   }
 
   // If each shape has a single value associated with it then indexOf is used for lookup
   let shapeValues: unknown[] | null = [];
-  for (const values of valueGroups) {
+
+  for (let i = 0; i < valueGroups.length; ++i) {
+    const values = valueGroups[i];
+
     if (values.length !== 1 || values[0] !== values[0]) {
       // NaN cannot be used with indexOf
       shapeValues = null;
@@ -318,15 +278,17 @@ export function createDiscriminatorLookup(shapes: ObjectShapeLike[], discriminat
  * - Values uniquely identify each shape.
  */
 export function getDiscriminator(shapes: ObjectShapeLike[]): Discriminator | null {
+  const { keys } = shapes[0];
   const seenValues = new Set();
   const valueGroups = [];
 
-  next: for (const key of shapes[0].keys) {
+  next: for (let i = 0; i < keys.length; ++i) {
+    const key = keys[i];
+
     seenValues.clear();
 
-    for (let i = 0; i < shapes.length; ++i) {
-      const shape = shapes[i];
-      const valueShape = shape.propShapes[key];
+    for (let j = 0; j < shapes.length; ++j) {
+      const valueShape = shapes[j].propShapes[key];
 
       let inputs;
 
@@ -334,14 +296,14 @@ export function getDiscriminator(shapes: ObjectShapeLike[]): Discriminator | nul
         // No such known key in an object, or not a literal
         continue next;
       }
-      for (const input of inputs) {
-        if (seenValues.has(input)) {
+      for (let k = 0; k < inputs.length; ++k) {
+        if (seenValues.has(inputs[k])) {
           // Non-unique value
           continue next;
         }
-        seenValues.add(input);
+        seenValues.add(inputs[k]);
       }
-      valueGroups[i] = inputs;
+      valueGroups[j] = inputs;
     }
     return { key, valueGroups };
   }
