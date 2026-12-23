@@ -33,7 +33,7 @@ Runtime validation and transformation library.
 - Zero dependencies.
 - [Pluggable architecture.](#plugins)
 - Compatible with [Standard Schema](https://github.com/standard-schema/standard-schema#readme).
-- Tree-shakable. [4&#8239;—&#8239;14&#8239;kB gzipped](https://bundlephobia.com/result?p=doubter)
+- Tree-shakable. [4&#8239;—&#8239;15&#8239;kB gzipped](https://bundlephobia.com/result?p=doubter)
   depending on [what features you use](#bundle-size).
 - Check out the [Cookbook](#cookbook) for real-life examples!
 
@@ -89,6 +89,12 @@ npm install --save-prod doubter
   [`int`](#int-integer)
   [`integer`](#int-integer)
   [`uint`](#uint)
+  [`int32`](#int32-uint32)
+  [`uint32`](#int32-uint32)
+  [`int64`](#int64-uint64)
+  [`uint64`](#int64-uint64)
+  [`float32`](#float32-float64)
+  [`float64`](#float32-float64)
   [`bigint`](#bigint)
   [`nan`](#nan)
 
@@ -559,6 +565,9 @@ section for more details.
 | `array.includes`     | [`d.array().includes(x)`](#array)                   | The included value `x`                                |
 | `array.min`          | [`d.array().min(n)`](#array)                        | The minimum array length `n`                          |
 | `array.max`          | [`d.array().max(n)`](#array)                        | The maximum array length `n`                          |
+| `bigint.gt`          | [`d.bigint().gt(x)`](#bigint)                       | The exclusive minimum value `x`                       |
+| `bigint.lt`          | [`d.bigint().lt(x)`](#bigint)                       | The exclusive maximum value `x`                       |
+| `bigint.multipleOf`  | [`d.bigint().multipleOf(x)`](#bigint)               | The divisor `x`                                       |
 | `bigint.min`         | [`d.bigint().min(n)`](#bigint)                      | The minimum value `n`                                 |
 | `bigint.max`         | [`d.bigint().max(n)`](#bigint)                      | The maximum value `n`                                 |
 | `date.min`           | [`d.date().min(n)`](#date)                          | The minimum value `n`                                 |
@@ -2172,9 +2181,9 @@ The bundle size depends on what you import:
 | `import { string } from 'doubter/core'`                                                                                                               |               4.1 kB |
 | `import { object, string, number } from 'doubter/core'`                                                                                               |               6.5 kB |
 | `import { object, string, number } from 'doubter/core'`<br>`import 'doubter/plugin/string-essentials'`<br>`import 'doubter/plugin/number-essentials'` |               7.4 kB |
-| `import * as d from 'doubter/core'`, all exports are used                                                                                             |              12.0 kB |
+| `import * as d from 'doubter/core'`, all exports are used                                                                                             |              12.5 kB |
 | `import { string } from 'doubter'`                                                                                                                    |              10.4 kB |
-| `import * as d from 'doubter'`, all exports are used                                                                                                  |              14.3 kB |
+| `import * as d from 'doubter'`, all exports are used                                                                                                  |              14.7 kB |
 
 `doubter` always includes all built-in plugins, so import `doubter/core` to get the smallest bundle.
 
@@ -2194,8 +2203,12 @@ The bundle size depends on what you import:
   [`negative`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#negative)<br>
   [`nonPositive`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#nonpositive)<br>
   [`nonNegative`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#nonnegative)<br>
+  [`between`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#between)<br>
+  [`gt`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#gt)<br>
+  [`lt`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#lt)<br>
   [`min`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#min)<br>
-  [`max`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#max)
+  [`max`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#max)<br>
+  [`multipleOf`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#multipleof)
 
 - [**plugin/date-essentials**](https://smikhalevski.github.io/doubter/modules/plugin_date-essentials.html)
 
@@ -2733,6 +2746,14 @@ d.bigint();
 // ⮕ Shape<bigint>
 ```
 
+Limit the allowed range, and require a multiple of a divisor:
+
+```ts
+d.bigint().between(0, 100).multipleOf(5);
+```
+
+Limits and divisors can be bigints, integers, or strings.
+
 ## Coerce to a bigint
 
 `null` and `undefined` are converted to 0:
@@ -3031,6 +3052,22 @@ shape2.parse(0);
 
 This is a shortcut for `d.object({ … }).exact()`. See [Unknown keys](#unknown-keys) section for more details.
 
+# `float32`, `float64`
+
+[`d.float32`](https://smikhalevski.github.io/doubter/functions/core.float32.html) and
+[`d.float64`](https://smikhalevski.github.io/doubter/functions/core.float64.html) return a
+[`NumberShape`](https://smikhalevski.github.io/doubter/classes/core.NumberShape.html) instance.
+
+Constrains a value to be a finite number that is in the range of a 32-bit or a 64-bit float:
+
+```ts
+d.float32().parse(3.5e38);
+// ❌ ValidationError: number.lte at /: Must be less than or equal to 3.4028234663852886e+38
+```
+
+> [!NOTE]\
+> `d.float32` checks only the range. Numbers that lose precision when stored as a 32-bit float, such as 0.1, are valid.
+
 # `function`, `fn`
 
 [`d.function`](https://smikhalevski.github.io/doubter/functions/core.function.html) returns a
@@ -3300,6 +3337,32 @@ Add `safe` to allow only
 
 ```ts
 d.int().safe();
+```
+
+# `int32`, `uint32`
+
+[`d.int32`](https://smikhalevski.github.io/doubter/functions/core.int32.html) and
+[`d.uint32`](https://smikhalevski.github.io/doubter/functions/core.uint32.html) return a
+[`NumberShape`](https://smikhalevski.github.io/doubter/classes/core.NumberShape.html) instance.
+
+Constrains a value to be a 32-bit signed or unsigned integer:
+
+```ts
+d.int32().parse(2147483648);
+// ❌ ValidationError: number.lte at /: Must be less than or equal to 2147483647
+```
+
+# `int64`, `uint64`
+
+[`d.int64`](https://smikhalevski.github.io/doubter/functions/core.int64.html) and
+[`d.uint64`](https://smikhalevski.github.io/doubter/functions/core.uint64.html) return a
+[`BigIntShape`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html) instance.
+
+Constrains a value to be a bigint that fits a 64-bit signed or unsigned integer:
+
+```ts
+d.uint64().parse(BigInt(-1));
+// ❌ ValidationError: bigint.min at /: Must be greater than or equal to 0n
 ```
 
 # `intersection`, `and`
