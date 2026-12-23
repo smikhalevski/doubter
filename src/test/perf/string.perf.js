@@ -28,6 +28,14 @@ describe('string()', () => {
       });
     });
 
+    test('zod aot', () => {
+      const type = zod.compile(zod.string());
+
+      measure(() => {
+        type.parse(value);
+      });
+    });
+
     test('myzod', () => {
       const type = myzod.string();
 
@@ -69,6 +77,14 @@ describe('string()', () => {
 
     test('zod', () => {
       const type = zod.string();
+
+      measure(() => {
+        type.safeParse(value);
+      });
+    });
+
+    test('zod aot', () => {
+      const type = zod.compile(zod.string());
 
       measure(() => {
         type.safeParse(value);
@@ -125,6 +141,14 @@ describe('string().min(3)', () => {
       });
     });
 
+    test('zod aot', () => {
+      const type = zod.compile(zod.string().min(3));
+
+      measure(() => {
+        type.parse(value);
+      });
+    });
+
     test('myzod', () => {
       const type = myzod.string().min(3);
 
@@ -174,6 +198,14 @@ describe('string().min(3).max(3)', () => {
 
     test('zod', () => {
       const type = zod.string().min(3).max(3);
+
+      measure(() => {
+        type.parse(value);
+      });
+    });
+
+    test('zod aot', () => {
+      const type = zod.compile(zod.string().min(3).max(3));
 
       measure(() => {
         type.parse(value);
@@ -250,6 +282,14 @@ describe('string().optional()', () => {
     });
   });
 
+  test('zod aot', () => {
+    const type = zod.compile(zod.string().optional());
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
   test('myzod', () => {
     const type = myzod.string().optional();
 
@@ -259,7 +299,7 @@ describe('string().optional()', () => {
   });
 
   test('valita', () => {
-    const type = valita.string().optional().type;
+    const type = valita.string().optional();
 
     measure(() => {
       type.parse(value);
@@ -286,6 +326,14 @@ describe('string().to(string())', () => {
     });
   });
 
+  test('zod aot', () => {
+    const type = zod.compile(zod.string().pipe(zod.string()));
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
   test('doubter', () => {
     const shape = doubter.string().to(doubter.string());
 
@@ -300,6 +348,14 @@ describe('string().convert(() => 111)', () => {
 
   test('zod', () => {
     const type = zod.string().transform(() => 111);
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
+  test('zod aot', () => {
+    const type = zod.compile(zod.string().transform(() => 111));
 
     measure(() => {
       type.parse(value);
@@ -335,6 +391,14 @@ describe('string().catch("foo")', () => {
   const createTests = value => {
     test('zod', () => {
       const type = zod.string().catch('foo');
+
+      measure(() => {
+        type.parse(value);
+      });
+    });
+
+    test('zod aot', () => {
+      const type = zod.compile(zod.string().catch('foo'));
 
       measure(() => {
         type.parse(value);

@@ -31,6 +31,14 @@ describe('or([string(), number(), boolean()])', () => {
       });
     });
 
+    test('zod aot', () => {
+      const type = zod.compile(zod.union([zod.string(), zod.number(), zod.boolean()]));
+
+      measure(() => {
+        type.parse(value);
+      });
+    });
+
     test('myzod', () => {
       const type = myzod.union([myzod.string(), myzod.number(), myzod.boolean()]);
 
@@ -97,10 +105,17 @@ describe('or([object({ foo: string() }), object({ bar: number() })])', () => {
     });
 
     test('zod', () => {
-      const type = zod.union([
-        zod.object({ foo: zod.string() }).passthrough(),
-        zod.object({ bar: zod.number() }).passthrough(),
-      ]);
+      const type = zod.union([zod.object({ foo: zod.string() }).loose(), zod.object({ bar: zod.number() }).loose()]);
+
+      measure(() => {
+        type.parse(value);
+      });
+    });
+
+    test('zod aot', () => {
+      const type = zod.compile(
+        zod.union([zod.object({ foo: zod.string() }).loose(), zod.object({ bar: zod.number() }).loose()])
+      );
 
       measure(() => {
         type.parse(value);
@@ -174,7 +189,15 @@ describe('or([object({ foo: string() }), array(number())])', () => {
     });
 
     test('zod', () => {
-      const type = zod.union([zod.object({ foo: zod.string() }).passthrough(), zod.array(zod.number())]);
+      const type = zod.union([zod.object({ foo: zod.string() }).loose(), zod.array(zod.number())]);
+
+      measure(() => {
+        type.parse(value);
+      });
+    });
+
+    test('zod aot', () => {
+      const type = zod.compile(zod.union([zod.object({ foo: zod.string() }).loose(), zod.array(zod.number())]));
 
       measure(() => {
         type.parse(value);
@@ -250,9 +273,22 @@ describe('or([object({ type: const("foo") }), object({ type: const("bar") })])',
 
     test('zod', () => {
       const type = zod.discriminatedUnion('type', [
-        zod.object({ type: zod.literal('foo') }).passthrough(),
-        zod.object({ type: zod.literal('bar') }).passthrough(),
+        zod.object({ type: zod.literal('foo') }).loose(),
+        zod.object({ type: zod.literal('bar') }).loose(),
       ]);
+
+      measure(() => {
+        type.parse(value);
+      });
+    });
+
+    test('zod aot', () => {
+      const type = zod.compile(
+        zod.discriminatedUnion('type', [
+          zod.object({ type: zod.literal('foo') }).loose(),
+          zod.object({ type: zod.literal('bar') }).loose(),
+        ])
+      );
 
       measure(() => {
         type.parse(value);

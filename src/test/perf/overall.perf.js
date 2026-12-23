@@ -133,6 +133,36 @@ describe('Overall', () => {
         }
       });
 
+      test('zod aot', () => {
+        const type = zod.compile(
+          zod
+            .object({
+              a1: zod.array(zod.number().int()),
+              a2: zod.string().min(3),
+              a3: zod.boolean(),
+              a4: zod
+                .object({
+                  a41: zod.enum(['foo', 'bar']),
+                  a42: zod.number(),
+                })
+                .loose(),
+            })
+            .loose()
+        );
+
+        if (isSuccessMeasureEnabled) {
+          measure(() => {
+            type.parse(validValue);
+          });
+        }
+
+        if (isFailureMeasureEnabled) {
+          measure(() => {
+            type.safeParse(invalidValue);
+          });
+        }
+      });
+
       test('myzod', () => {
         const type = myzod.object(
           {
@@ -190,11 +220,11 @@ describe('Overall', () => {
       });
 
       test('valibot', () => {
-        const schema = valibot.object({
+        const schema = valibot.looseObject({
           a1: valibot.array(valibot.pipe(valibot.number(), valibot.integer())),
           a2: valibot.pipe(valibot.string(), valibot.minLength(3)),
           a3: valibot.boolean(),
-          a4: valibot.object({
+          a4: valibot.looseObject({
             a41: valibot.picklist(['foo', 'bar']),
             a42: valibot.number(),
           }),
@@ -298,15 +328,49 @@ describe('Overall', () => {
       });
 
       test('zod', () => {
-        const type = zod.object({
-          a1: zod.array(zod.number().int()),
-          a2: zod.string().min(3),
-          a3: zod.boolean(),
-          a4: zod.object({
-            a41: zod.enum(['foo', 'bar']),
-            a42: zod.number(),
-          }),
-        });
+        const type = zod
+          .object({
+            a1: zod.array(zod.number().int()),
+            a2: zod.string().min(3),
+            a3: zod.boolean(),
+            a4: zod
+              .object({
+                a41: zod.enum(['foo', 'bar']),
+                a42: zod.number(),
+              })
+              .strict(),
+          })
+          .strict();
+
+        if (isSuccessMeasureEnabled) {
+          measure(() => {
+            type.parse(validValue);
+          });
+        }
+
+        if (isFailureMeasureEnabled) {
+          measure(() => {
+            type.safeParse(invalidValue);
+          });
+        }
+      });
+
+      test('zod aot', () => {
+        const type = zod.compile(
+          zod
+            .object({
+              a1: zod.array(zod.number().int()),
+              a2: zod.string().min(3),
+              a3: zod.boolean(),
+              a4: zod
+                .object({
+                  a41: zod.enum(['foo', 'bar']),
+                  a42: zod.number(),
+                })
+                .strict(),
+            })
+            .strict()
+        );
 
         if (isSuccessMeasureEnabled) {
           measure(() => {
@@ -374,7 +438,7 @@ describe('Overall', () => {
           a1: valibot.array(valibot.pipe(valibot.number(), valibot.integer())),
           a2: valibot.pipe(valibot.string(), valibot.minLength(3)),
           a3: valibot.boolean(),
-          a4: valibot.object({
+          a4: valibot.strictObject({
             a41: valibot.picklist(['foo', 'bar']),
             a42: valibot.number(),
           }),
@@ -494,6 +558,32 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
       });
     });
 
+    test('zod aot', () => {
+      const type = zod.compile(
+        zod
+          .object({
+            a1: zod.number(),
+            a2: zod.number(),
+            a3: zod.number(),
+            a4: zod.string(),
+            a5: zod.string(),
+            a6: zod.boolean(),
+            a7: zod
+              .object({
+                a71: zod.string(),
+                a72: zod.number(),
+                a73: zod.boolean(),
+              })
+              .loose(),
+          })
+          .loose()
+      );
+
+      measure(() => {
+        type.parse(value);
+      });
+    });
+
     test('myzod', () => {
       const type = myzod.object(
         {
@@ -543,14 +633,14 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
     });
 
     test('valibot', () => {
-      const schema = valibot.object({
+      const schema = valibot.looseObject({
         a1: valibot.number(),
         a2: valibot.number(),
         a3: valibot.number(),
         a4: valibot.string(),
         a5: valibot.string(),
         a6: valibot.boolean(),
-        a7: valibot.object({
+        a7: valibot.looseObject({
           a71: valibot.string(),
           a72: valibot.number(),
           a73: valibot.boolean(),
@@ -639,19 +729,49 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
     });
 
     test('zod', () => {
-      const type = zod.object({
-        a1: zod.number(),
-        a2: zod.number(),
-        a3: zod.number(),
-        a4: zod.string(),
-        a5: zod.string(),
-        a6: zod.boolean(),
-        a7: zod.object({
-          a71: zod.string(),
-          a72: zod.number(),
-          a73: zod.boolean(),
-        }),
+      const type = zod
+        .object({
+          a1: zod.number(),
+          a2: zod.number(),
+          a3: zod.number(),
+          a4: zod.string(),
+          a5: zod.string(),
+          a6: zod.boolean(),
+          a7: zod
+            .object({
+              a71: zod.string(),
+              a72: zod.number(),
+              a73: zod.boolean(),
+            })
+            .strict(),
+        })
+        .strict();
+
+      measure(() => {
+        type.parse(value);
       });
+    });
+
+    test('zod aot', () => {
+      const type = zod.compile(
+        zod
+          .object({
+            a1: zod.number(),
+            a2: zod.number(),
+            a3: zod.number(),
+            a4: zod.string(),
+            a5: zod.string(),
+            a6: zod.boolean(),
+            a7: zod
+              .object({
+                a71: zod.string(),
+                a72: zod.number(),
+                a73: zod.boolean(),
+              })
+              .strict(),
+          })
+          .strict()
+      );
 
       measure(() => {
         type.parse(value);
@@ -706,7 +826,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
         a4: valibot.string(),
         a5: valibot.string(),
         a6: valibot.boolean(),
-        a7: valibot.object({
+        a7: valibot.strictObject({
           a71: valibot.string(),
           a72: valibot.number(),
           a73: valibot.boolean(),

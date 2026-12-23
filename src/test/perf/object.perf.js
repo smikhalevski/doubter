@@ -48,7 +48,22 @@ describe('object({ foo: string(), bar: number() })', () => {
         foo: zod.string(),
         bar: zod.number(),
       })
-      .passthrough();
+      .loose();
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
+  test('zod aot', () => {
+    const type = zod.compile(
+      zod
+        .object({
+          foo: zod.string(),
+          bar: zod.number(),
+        })
+        .loose()
+    );
 
     measure(() => {
       type.parse(value);
@@ -120,6 +135,20 @@ describe('object({ foo: string() }).rest(string())', () => {
     });
   });
 
+  test('zod aot', () => {
+    const type = zod.compile(
+      zod
+        .object({
+          foo: zod.string(),
+        })
+        .catchall(zod.string())
+    );
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
   test('valita', () => {
     const type = valita
       .object({
@@ -178,6 +207,21 @@ describe('object({ foo: string(), bar: number() }).exact()', () => {
         bar: zod.number(),
       })
       .strict();
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
+  test('zod aot', () => {
+    const type = zod.compile(
+      zod
+        .object({
+          foo: zod.string(),
+          bar: zod.number(),
+        })
+        .strict()
+    );
 
     measure(() => {
       type.parse(value);

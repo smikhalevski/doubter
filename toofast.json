@@ -1,7 +1,7 @@
 {
+  "$schema": "./node_modules/toofast/config_schema.json",
+  "testFilePatterns": ["./src/test/**/*.perf.js"],
   "testOptions": {
-    "warmupIterationCount": 100,
-    "targetRme": 0.001
-  },
-  "include": ["./src/test/**/*.perf.js"]
+    "targetRme": 0.05
+  }
 }

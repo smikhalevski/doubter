@@ -29,6 +29,14 @@ describe('record(string(), number())', () => {
     });
   });
 
+  test('zod aot', () => {
+    const type = zod.compile(zod.record(zod.string(), zod.number()));
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
   test('myzod', () => {
     const type = myzod.record(myzod.number());
 

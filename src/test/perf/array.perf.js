@@ -51,6 +51,14 @@ describe('array(number())', () => {
     });
   });
 
+  test('zod aot', () => {
+    const type = zod.compile(zod.array(zod.number()));
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
   test('myzod', () => {
     const type = myzod.array(myzod.number());
 
@@ -101,6 +109,14 @@ describe('array(number()).length(3)', () => {
     });
   });
 
+  test('zod aot', () => {
+    const type = zod.compile(zod.array(zod.number()).length(3));
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
   test('myzod', () => {
     const type = myzod.array(myzod.number()).length(3);
 
@@ -140,6 +156,14 @@ describe('array(number().gte(0).lte(10)).length(3)', () => {
 
   test('zod', () => {
     const type = zod.array(zod.number().min(0).max(10)).length(3);
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
+  test('zod aot', () => {
+    const type = zod.compile(zod.array(zod.number().min(0).max(10)).length(3));
 
     measure(() => {
       type.parse(value);
@@ -197,6 +221,14 @@ describe('tuple([number(), number()])', () => {
 
   test('zod', () => {
     const type = zod.tuple([zod.number(), zod.number()]);
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
+  test('zod aot', () => {
+    const type = zod.compile(zod.tuple([zod.number(), zod.number()]));
 
     measure(() => {
       type.parse(value);

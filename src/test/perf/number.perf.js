@@ -27,6 +27,14 @@ describe('number()', () => {
     });
   });
 
+  test('zod aot', () => {
+    const type = zod.compile(zod.number());
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
   test('myzod', () => {
     const type = myzod.number();
 
@@ -75,6 +83,14 @@ describe('number().multipleOf(1)', () => {
     });
   });
 
+  test('zod aot', () => {
+    const type = zod.compile(zod.number().multipleOf(1));
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
   test('doubter', () => {
     const shape = doubter.number().multipleOf(1);
 
@@ -102,6 +118,14 @@ describe('number().gte(1).lte(5)', () => {
 
   test('zod', () => {
     const type = zod.number().min(1).max(5);
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
+  test('zod aot', () => {
+    const type = zod.compile(zod.number().min(1).max(5));
 
     measure(() => {
       type.parse(value);
@@ -141,6 +165,14 @@ describe('number().int()', () => {
 
   test('zod', () => {
     const type = zod.number().int();
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
+  test('zod aot', () => {
+    const type = zod.compile(zod.number().int());
 
     measure(() => {
       type.parse(value);

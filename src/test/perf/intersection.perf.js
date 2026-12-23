@@ -7,9 +7,16 @@ describe('and([object({ foo: string() }), object({ bar: number() })])', () => {
   const value = { foo: 'aaa', bar: 123 };
 
   test('zod', () => {
-    const type = zod.intersection(
-      zod.object({ foo: zod.string() }).passthrough(),
-      zod.object({ bar: zod.number() }).passthrough()
+    const type = zod.intersection(zod.object({ foo: zod.string() }).loose(), zod.object({ bar: zod.number() }).loose());
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
+  test('zod aot', () => {
+    const type = zod.compile(
+      zod.intersection(zod.object({ foo: zod.string() }).loose(), zod.object({ bar: zod.number() }).loose())
     );
 
     measure(() => {

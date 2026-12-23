@@ -35,6 +35,14 @@ describe('set(number())', () => {
     });
   });
 
+  test('zod aot', () => {
+    const type = zod.compile(zod.set(zod.number()));
+
+    measure(() => {
+      type.parse(value);
+    });
+  });
+
   test('doubter', () => {
     const shape = doubter.set(doubter.number());
 
