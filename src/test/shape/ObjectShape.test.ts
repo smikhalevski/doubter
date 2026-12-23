@@ -376,6 +376,12 @@ describe('ObjectShape', () => {
       expect(valueShape1._apply).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
     });
 
+    test('preserves unknown properties', () => {
+      const shape = new ObjectShape({ key1: new Shape().convert(() => 111) }, null);
+
+      expect(shape.parse({ key1: 'aaa', key2: 'bbb' })).toEqual({ key1: 111, key2: 'bbb' });
+    });
+
     test('raises the first issue only in an early-return mode', () => {
       const valueShape1 = new Shape().check(() => [{ code: 'xxx' }]);
       const valueShape2 = new Shape().check(() => [{ code: 'yyy' }]);
@@ -589,7 +595,7 @@ describe('ObjectShape', () => {
     });
 
     test('detects an absent key if there are 32 or more keys', () => {
-      for (const keyCount of [32, 33, 40, 70]) {
+      for (const keyCount of [32, 33, 40, 70, 120]) {
         const keys = Array.from({ length: keyCount }, (_, index) => 'key' + index);
         const shape = new ObjectShape(Object.fromEntries(keys.map(key => [key, new StringShape()])), null);
 
@@ -617,6 +623,86 @@ describe('ObjectShape', () => {
         key2: 223,
         key3: 'ccc',
       });
+    });
+
+    test('raises issues in the order of input keys, then for unknown keys, and then for absent keys', () => {
+      const shape = new ObjectShape(
+        { key1: new StringShape(), key2: new StringShape(), key3: new StringShape() },
+        null
+      ).exact();
+
+      const result = shape.try({ key3: 111, key4: 222, key2: 333 }) as Err;
+
+      expect(result.issues.map(issue => [issue.code, issue.path, issue.param])).toEqual([
+        [CODE_TYPE_STRING, ['key3'], undefined],
+        [CODE_TYPE_STRING, ['key2'], undefined],
+        [CODE_OBJECT_EXACT, undefined, ['key4']],
+        [CODE_TYPE_STRING, ['key1'], undefined],
+      ]);
+    });
+
+    test('raises an issue for the first invalid key of the input in an early-return mode', () => {
+      const shape = new ObjectShape({ key1: new StringShape(), key2: new StringShape() }, null).exact();
+
+      const result1 = shape.try({ key2: 111, key3: 222, key1: 333 }, { isEarlyReturn: true }) as Err;
+      const result2 = shape.try({ key3: 222, key2: 111, key1: 333 }, { isEarlyReturn: true }) as Err;
+
+      expect(result1.issues.length).toBe(1);
+      expect(result1.issues[0].path).toEqual(['key2']);
+
+      expect(result2.issues.length).toBe(1);
+      expect(result2.issues[0].code).toBe(CODE_OBJECT_EXACT);
+    });
+
+    test('does not add absent keys when unknown properties are stripped', () => {
+      const shape = new ObjectShape({ key1: new Shape(), key2: new Shape() }, null).strip();
+
+      expect(shape.parse({ key2: 'bbb', key3: 'ccc' })).toStrictEqual({ key2: 'bbb' });
+    });
+
+    test('preserves the prototype when unknown properties are stripped', () => {
+      class Foo {
+        key1 = 'aaa';
+        key2 = 'bbb';
+      }
+
+      const shape = new ObjectShape({ key1: new Shape() }, null).strip();
+
+      const output1 = shape.parse(new Foo());
+      const output2 = shape.parse(Object.assign(Object.create(null), new Foo()));
+
+      expect(output1).toBeInstanceOf(Foo);
+      expect(Object.keys(output1)).toEqual(['key1']);
+
+      expect(Object.getPrototypeOf(output2)).toBeNull();
+      expect(Object.keys(output2)).toEqual(['key1']);
+    });
+
+    test('safely assigns __proto__ when unknown properties are stripped', () => {
+      const propShapes = Object.defineProperty({}, '__proto__', { value: new Shape(), enumerable: true });
+
+      const shape = new ObjectShape(propShapes, null).strip();
+
+      const output = shape.parse(JSON.parse('{"__proto__":{"key1":"aaa"},"key2":"bbb"}'));
+
+      expect(Object.getPrototypeOf(output)).toBe(Object.prototype);
+      expect(Object.getOwnPropertyNames(output)).toEqual(['__proto__']);
+      expect(output['__proto__' as never]).toEqual({ key1: 'aaa' });
+    });
+
+    test('applies operations to the stripped output even if there are issues', () => {
+      const cbMock = vi.fn();
+
+      const shape = new ObjectShape({ key1: new StringShape(), key2: new Shape().convert(() => 222) }, null)
+        .strip()
+        .check(cbMock, { tolerance: 'auto' });
+
+      shape.try({ key1: 111, key2: 'bbb', key3: 'ccc' });
+      shape.try({ key1: 111, key3: 'ccc' });
+
+      expect(cbMock).toHaveBeenCalledTimes(2);
+      expect(cbMock.mock.calls[0][0]).toEqual({ key1: 111, key2: 222 });
+      expect(cbMock.mock.calls[1][0]).toEqual({ key1: 111, key2: 222 });
     });
   });
 

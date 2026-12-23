@@ -541,8 +541,6 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
     let unknownKeys: string[] | null = null;
 
     for (const key in input) {
-      const value = input[key];
-
       // Usually, input keys have the same order as shape keys
       const index = keys[seenCount] === key ? seenCount : _keyIndices.get(key);
 
@@ -558,7 +556,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
       // The key is known or indexed
       if (valueShape !== null) {
-        const result = valueShape['_apply'](value, options, nonce);
+        const result = valueShape['_apply'](input[key], options, nonce);
 
         if (result === null) {
           continue;
