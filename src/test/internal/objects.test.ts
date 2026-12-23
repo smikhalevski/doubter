@@ -1,5 +1,12 @@
 import { describe, expect, test, vi } from 'vitest';
-import { cloneObject, cloneRecord, hasOwn, pickKeys, setProperty } from '../../main/internal/objects.js';
+import {
+  cloneObject,
+  cloneRecord,
+  hasOwn,
+  pickKeys,
+  restorePrototype,
+  setProperty,
+} from '../../main/internal/objects.js';
 
 describe('setProperty', () => {
   test('sets object value', () => {
@@ -103,35 +110,52 @@ describe('cloneRecord', () => {
   });
 });
 
-describe('pickKeys', () => {
-  test('clones existing keys', () => {
-    const dict = { aaa: 111, bbb: 222 };
-    const obj = pickKeys(dict, ['bbb']);
+describe('restorePrototype', () => {
+  test('returns the object if the source is a plain object', () => {
+    const obj = { aaa: 111 };
 
-    expect(dict).not.toBe(obj);
-    expect(obj).toEqual({ bbb: 222 });
+    expect(restorePrototype({ aaa: 111 }, obj)).toBe(obj);
+    expect(Object.getPrototypeOf(obj)).toBe(Object.prototype);
   });
 
-  test('clones known keys', () => {
-    const dict = { aaa: 111, bbb: 222 };
-    const obj = pickKeys(dict, ['aaa', 'ccc']);
+  test('sets the null prototype', () => {
+    const source = Object.assign(Object.create(null), { aaa: 111 });
+    const obj = { aaa: 111 };
 
-    expect(dict).not.toBe(obj);
-    expect(obj).toEqual({ aaa: 111 });
+    expect(restorePrototype(source, obj)).toBe(obj);
+    expect(Object.getPrototypeOf(obj)).toBeNull();
   });
 
-  test('preserves prototype', () => {
+  test('sets the prototype without calling its accessors', () => {
     class TestClass {
-      aaa = 111;
-      bbb = 222;
+      get aaa() {
+        return 111;
+      }
     }
 
-    const dict = new TestClass();
-    const obj = pickKeys(dict, ['aaa']);
+    const obj = { aaa: 222 };
 
-    expect(dict).not.toBe(obj);
+    expect(restorePrototype(new TestClass(), obj)).toBe(obj);
     expect(obj).toBeInstanceOf(TestClass);
-    expect(obj.aaa).toBe(111);
-    expect(obj.bbb).toBeUndefined();
+    expect(Object.entries(obj)).toEqual([['aaa', 222]]);
+  });
+});
+
+describe('pickKeys', () => {
+  test('picks a limited number of present keys in the given order', () => {
+    const source = { aaa: 111, bbb: undefined, ccc: 333 };
+
+    expect(Object.entries(pickKeys(source, ['ccc', 'ddd', 'bbb', 'aaa'], 3))).toEqual([
+      ['ccc', 333],
+      ['bbb', undefined],
+    ]);
+    expect(pickKeys(source, ['aaa'], 0)).toEqual({});
+  });
+
+  test('does not set the prototype if __proto__ is picked', () => {
+    const obj = pickKeys(JSON.parse('{"__proto__":{"aaa":111}}'), ['__proto__'], 1);
+
+    expect(Object.getPrototypeOf(obj)).toBe(Object.prototype);
+    expect(Object.entries(obj)).toEqual([['__proto__', { aaa: 111 }]]);
   });
 });

@@ -24,6 +24,10 @@ export const numberCoercibleInputs: readonly unknown[] = Object.freeze([
  * @returns A number value, or {@link NEVER} if coercion isn't possible.
  */
 export function coerceToNumber(input: unknown): number {
+  if (typeof input === 'string') {
+    // The most common input is checked first
+    return (input = +input) === input ? (input as number) : NEVER;
+  }
   if (isArray(input) && input.length === 1 && typeof (input = input[0]) === 'number') {
     return input === input ? input : NEVER;
   }

@@ -33,11 +33,11 @@ import {
   MESSAGE_OBJECT_XOR_KEYS,
 } from '../constants.js';
 import { isPlainObject } from '../internal/lang.js';
+import { addCheckOperation } from '../internal/shapes.js';
 import { ObjectShape } from '../shape/ObjectShape.js';
 import { RecordShape } from '../shape/RecordShape.js';
 import { AnyShape, InferOutput } from '../shape/Shape.js';
 import { IssueOptions, Message } from '../types.js';
-import { createIssue } from '../utils.js';
 
 declare module '../core.js' {
   export interface ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape extends AnyShape | null> {
@@ -210,42 +210,28 @@ declare module '../core.js' {
 }
 
 ObjectShape.prototype.plain = RecordShape.prototype.plain = function (issueOptions): any {
-  return this.addOperation(
-    (value, param, options) => {
-      if (isPlainObject(value)) {
-        return null;
-      }
-      return [createIssue(CODE_OBJECT_PLAIN, value, MESSAGE_OBJECT_PLAIN, param, options, issueOptions)];
-    },
-    { type: CODE_OBJECT_PLAIN }
+  return addCheckOperation(this, CODE_OBJECT_PLAIN, MESSAGE_OBJECT_PLAIN, undefined, issueOptions, isPlainObject);
+};
+
+ObjectShape.prototype.minKeyCount = function (param, issueOptions) {
+  return addCheckOperation(
+    this,
+    CODE_OBJECT_MIN_KEY_COUNT,
+    MESSAGE_OBJECT_MIN_KEY_COUNT,
+    param,
+    issueOptions,
+    value => getKeyCount(value) >= param
   );
 };
 
-ObjectShape.prototype.minKeyCount = function (size, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (getKeyCount(value) >= param) {
-        return null;
-      }
-      return [
-        createIssue(CODE_OBJECT_MIN_KEY_COUNT, value, MESSAGE_OBJECT_MIN_KEY_COUNT, param, options, issueOptions),
-      ];
-    },
-    { type: CODE_OBJECT_MIN_KEY_COUNT, param: size }
-  );
-};
-
-ObjectShape.prototype.maxKeyCount = function (size, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (getKeyCount(value) <= param) {
-        return null;
-      }
-      return [
-        createIssue(CODE_OBJECT_MAX_KEY_COUNT, value, MESSAGE_OBJECT_MAX_KEY_COUNT, param, options, issueOptions),
-      ];
-    },
-    { type: CODE_OBJECT_MAX_KEY_COUNT, param: size }
+ObjectShape.prototype.maxKeyCount = function (param, issueOptions) {
+  return addCheckOperation(
+    this,
+    CODE_OBJECT_MAX_KEY_COUNT,
+    MESSAGE_OBJECT_MAX_KEY_COUNT,
+    param,
+    issueOptions,
+    value => getKeyCount(value) <= param
   );
 };
 
@@ -253,65 +239,55 @@ ObjectShape.prototype.nonEmpty = function (issueOptions) {
   return this.minKeyCount(1, issueOptions);
 };
 
-ObjectShape.prototype.allKeys = RecordShape.prototype.allKeys = function (keys, issueOptions): any {
-  return this.addOperation(
-    (value, param, options) => {
-      const keyCount = getKnownKeyCount(value, param, param.length);
+ObjectShape.prototype.allKeys = RecordShape.prototype.allKeys = function (param, issueOptions): any {
+  return addCheckOperation(this, CODE_OBJECT_ALL_KEYS, MESSAGE_OBJECT_ALL_KEYS, param, issueOptions, value => {
+    const keyCount = getKnownKeyCount(value, param, param.length);
 
-      if (keyCount === 0 || keyCount === param.length) {
-        return null;
-      }
-      return [createIssue(CODE_OBJECT_ALL_KEYS, value, MESSAGE_OBJECT_ALL_KEYS, param, options, issueOptions)];
-    },
-    { type: CODE_OBJECT_ALL_KEYS, param: keys }
+    return keyCount === 0 || keyCount === param.length;
+  });
+};
+
+ObjectShape.prototype.notAllKeys = RecordShape.prototype.notAllKeys = function (param, issueOptions): any {
+  return addCheckOperation(
+    this,
+    CODE_OBJECT_NOT_ALL_KEYS,
+    MESSAGE_OBJECT_NOT_ALL_KEYS,
+    param,
+    issueOptions,
+    value => getKnownKeyCount(value, param, param.length) !== param.length
   );
 };
 
-ObjectShape.prototype.notAllKeys = RecordShape.prototype.notAllKeys = function (keys, issueOptions): any {
-  return this.addOperation(
-    (value, param, options) => {
-      if (getKnownKeyCount(value, param, param.length) !== param.length) {
-        return null;
-      }
-      return [createIssue(CODE_OBJECT_NOT_ALL_KEYS, value, MESSAGE_OBJECT_NOT_ALL_KEYS, param, options, issueOptions)];
-    },
-    { type: CODE_OBJECT_NOT_ALL_KEYS, param: keys }
+ObjectShape.prototype.orKeys = RecordShape.prototype.orKeys = function (param, issueOptions): any {
+  return addCheckOperation(
+    this,
+    CODE_OBJECT_OR_KEYS,
+    MESSAGE_OBJECT_OR_KEYS,
+    param,
+    issueOptions,
+    value => getKnownKeyCount(value, param, 1) !== 0
   );
 };
 
-ObjectShape.prototype.orKeys = RecordShape.prototype.orKeys = function (keys, issueOptions): any {
-  return this.addOperation(
-    (value, param, options) => {
-      if (getKnownKeyCount(value, param, 1) !== 0) {
-        return null;
-      }
-      return [createIssue(CODE_OBJECT_OR_KEYS, value, MESSAGE_OBJECT_OR_KEYS, param, options, issueOptions)];
-    },
-    { type: CODE_OBJECT_OR_KEYS, param: keys }
+ObjectShape.prototype.xorKeys = RecordShape.prototype.xorKeys = function (param, issueOptions): any {
+  return addCheckOperation(
+    this,
+    CODE_OBJECT_XOR_KEYS,
+    MESSAGE_OBJECT_XOR_KEYS,
+    param,
+    issueOptions,
+    value => getKnownKeyCount(value, param, 2) === 1
   );
 };
 
-ObjectShape.prototype.xorKeys = RecordShape.prototype.xorKeys = function (keys, issueOptions): any {
-  return this.addOperation(
-    (value, param, options) => {
-      if (getKnownKeyCount(value, param, 2) === 1) {
-        return null;
-      }
-      return [createIssue(CODE_OBJECT_XOR_KEYS, value, MESSAGE_OBJECT_XOR_KEYS, param, options, issueOptions)];
-    },
-    { type: CODE_OBJECT_XOR_KEYS, param: keys }
-  );
-};
-
-ObjectShape.prototype.oxorKeys = RecordShape.prototype.oxorKeys = function (keys, issueOptions): any {
-  return this.addOperation(
-    (value, param, options) => {
-      if (getKnownKeyCount(value, param, 2) <= 1) {
-        return null;
-      }
-      return [createIssue(CODE_OBJECT_OXOR_KEYS, value, MESSAGE_OBJECT_OXOR_KEYS, param, options, issueOptions)];
-    },
-    { type: CODE_OBJECT_OXOR_KEYS, param: keys }
+ObjectShape.prototype.oxorKeys = RecordShape.prototype.oxorKeys = function (param, issueOptions): any {
+  return addCheckOperation(
+    this,
+    CODE_OBJECT_OXOR_KEYS,
+    MESSAGE_OBJECT_OXOR_KEYS,
+    param,
+    issueOptions,
+    value => getKnownKeyCount(value, param, 2) <= 1
   );
 };
 

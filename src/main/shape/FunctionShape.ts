@@ -177,17 +177,11 @@ export class FunctionShape<
 
     return function (this: any, ...args: any) {
       const fnValue = fn.apply(
-        thisShape !== null
-          ? getResultValue(KEY_THIS, thisShape['_apply'](this, parseOptions, nextNonce()), this)
-          : this,
-        getResultValue(KEY_ARGS, argsShape['_apply'](args, parseOptions, nextNonce()), args)
+        thisShape !== null ? parseValue(KEY_THIS, thisShape, this, parseOptions) : this,
+        parseValue(KEY_ARGS, argsShape, args, parseOptions)
       );
 
-      if (returnShape !== null) {
-        return getResultValue(KEY_RETURN, returnShape['_apply'](fnValue, parseOptions, nextNonce()), fnValue);
-      }
-
-      return fnValue;
+      return returnShape !== null ? parseValue(KEY_RETURN, returnShape, fnValue, parseOptions) : fnValue;
     };
   }
 
@@ -313,6 +307,16 @@ export class FunctionShape<
 
     return copyOperations(this, shape);
   }
+}
+
+function parseValue(key: string, shape: AnyShape, input: unknown, options: ParseOptions): unknown {
+  const result = shape.try(input, options);
+
+  if (result.ok) {
+    return result.value;
+  }
+  unshiftIssuesPath(result.issues, key);
+  throw new ValidationError(result.issues);
 }
 
 function getResultValue(key: string, result: Result, input: unknown): unknown {

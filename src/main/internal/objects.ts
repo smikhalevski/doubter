@@ -40,16 +40,26 @@ export function cloneObject(dict: Record<string, any>): Record<string, any> {
 }
 
 /**
- * Shallow-clones a dictionary-like object picking only a given set of keys.
+ * Sets the prototype of the source to the plain object.
  */
-export function pickKeys(dict: Record<string, any>, keys: readonly string[]): Record<string, any> {
-  const obj = Object.create(Object.getPrototypeOf(dict));
+export function restorePrototype(source: Record<string, any>, obj: Record<string, any>): Record<string, any> {
+  const prototype = Object.getPrototypeOf(source);
 
-  for (let i = 0; i < keys.length; ++i) {
+  return prototype === Object.prototype ? obj : Object.setPrototypeOf(obj, prototype);
+}
+
+/**
+ * Returns the plain object that has only the first `count` number of the given keys, if they are present in the source.
+ */
+export function pickKeys(source: Record<string, any>, keys: readonly string[], count: number): Record<string, any> {
+  const obj = {};
+
+  for (let i = 0; i < count; ++i) {
     const key = keys[i];
+    const value = source[key];
 
-    if (key in dict) {
-      setProperty(obj, key, dict[key]);
+    if (value !== undefined || key in source) {
+      setProperty(obj, key, value);
     }
   }
   return obj;

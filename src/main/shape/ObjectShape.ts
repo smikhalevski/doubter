@@ -14,7 +14,14 @@ import { createIssue } from '../utils.js';
 import { EnumShape } from './EnumShape.js';
 import { ReadonlyShape } from './ReadonlyShape.js';
 import { AllowShape, AnyShape, DeepPartialProtocol, DenyShape, OptionalDeepPartialShape, Shape } from './Shape.js';
-import { cloneObject, defineReadonlyProperty, hasOwn, pickKeys, setProperty } from '../internal/objects.js';
+import {
+  cloneObject,
+  defineReadonlyProperty,
+  hasOwn,
+  pickKeys,
+  restorePrototype,
+  setProperty,
+} from '../internal/objects.js';
 
 const objectInputs: readonly unknown[] = Object.freeze([Type.OBJECT]);
 
@@ -57,7 +64,7 @@ type DeepPartialObjectShape<
  *   <dt>"preserved"</dt>
  *   <dd>Unknown object keys are preserved as-is or checked with {@link ObjectShape.restShape}.</dd>
  *   <dt>"stripped"</dt>
- *   <dd>The input object is cloned and unknown keys are removed from it.</dd>
+ *   <dd>If there are unknown keys, the input object is cloned without them.</dd>
  *   <dt>"exact"</dt>
  *   <dd>An issue is raised if an unknown key is met.</dd>
  * </dl>
@@ -133,7 +140,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
      *   <dt>"preserved"</dt>
      *   <dd>Unknown object keys are preserved as-is or checked with {@link ObjectShape.restShape}.</dd>
      *   <dt>"stripped"</dt>
-     *   <dd>The input object is cloned and unknown keys are removed from it.</dd>
+     *   <dd>If there are unknown keys, the input object is cloned without them.</dd>
      *   <dt>"exact"</dt>
      *   <dd>An issue is raised if an unknown key is met.</dd>
      * </dl>
@@ -304,6 +311,8 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
   /**
    * Returns an object shape that doesn't have an index signature and all unknown keys are stripped.
    *
+   * The input isn't changed, it is cloned if there's an unknown key.
+   *
    * @returns The new object shape.
    */
   strip(): ObjectShape<PropShapes, null> {
@@ -355,10 +364,10 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
     if (!isObject(input)) {
       return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)];
     }
-    if (this.keysMode === 'preserved' && this.restShape === null) {
-      return this._applyRestUnchecked(input, options, nonce);
-    } else {
+    if (this.keysMode === 'exact' || this.restShape !== null) {
       return this._applyRestChecked(input, options, nonce);
+    } else {
+      return this._applyRestUnchecked(input, options, nonce);
     }
   }
 
@@ -374,29 +383,36 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
     const { keys, keysMode, restShape, operations, valueShapes, _keyIndices } = this;
 
+    const isStrippable = keysMode === 'stripped' && restShape === null;
+
+    // `true` if the output has only known keys, they are added in the order of shape keys
+    let isStripped = isStrippable && this._hasUnknownKeys(input);
+
     // Keys of values that must be parsed, known keys that are absent in the input come last
     const parsedKeys = [];
     const unknownKeys = [];
 
     let seenBitmask: Bitmask = 0;
 
-    for (const key in input) {
-      const index = _keyIndices.get(key);
+    if (!isStrippable) {
+      for (const key in input) {
+        const index = _keyIndices.get(key);
 
-      if (index !== undefined) {
-        seenBitmask = toggleBit(seenBitmask, index);
-      }
-      if (index !== undefined || restShape !== null) {
-        parsedKeys.push(key);
-        continue;
-      }
-      if (keysMode === 'preserved') {
-        continue;
-      }
-      unknownKeys.push(key);
+        if (index !== undefined) {
+          seenBitmask = toggleBit(seenBitmask, index);
+        }
+        if (index !== undefined || restShape !== null) {
+          parsedKeys.push(key);
+          continue;
+        }
+        if (keysMode === 'preserved') {
+          continue;
+        }
+        unknownKeys.push(key);
 
-      if (keysMode === 'exact' && options.isEarlyReturn) {
-        break;
+        if (options.isEarlyReturn) {
+          break;
+        }
       }
     }
 
@@ -406,19 +422,15 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
       }
     }
 
-    let output = input;
+    let output = isStripped ? {} : input;
     let issues: Issue[] | null = null;
 
     // Unknown keys are checked first to avoid excessive async calls
     if (unknownKeys.length !== 0) {
-      if (keysMode === 'exact') {
-        issues = [this._createExactIssue(input, unknownKeys, options)];
+      issues = [this._createExactIssue(input, unknownKeys, options)];
 
-        if (options.isEarlyReturn) {
-          return issues;
-        }
-      } else {
-        output = pickKeys(input, keys);
+      if (options.isEarlyReturn) {
+        return issues;
       }
     }
 
@@ -427,6 +439,11 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
       const value = input[key];
       const index = _keyIndices.get(key);
       const valueShape = index === undefined ? restShape! : valueShapes[index];
+
+      if (isStripped && (value !== undefined || key in input)) {
+        setProperty(output, key, value);
+      }
+
       const result: Result = valueShape.isAsync
         ? await valueShape['_applyAsync'](value, options, nonce)
         : valueShape['_apply'](value, options, nonce);
@@ -445,12 +462,30 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
       }
       if (issues === null || operations.length !== 0) {
         if (input === output) {
-          output = cloneObject(input);
+          isStripped = isStrippable;
+          output = isStripped ? pickKeys(input, keys, i) : cloneObject(input);
         }
         setProperty(output, key, result.value);
       }
     }
+    if (isStripped) {
+      output = restorePrototype(input, output);
+    }
     return this._applyOperations(input, output, options, issues);
+  }
+
+  private _hasUnknownKeys(input: object): boolean {
+    const { keys, _keyIndices } = this;
+
+    let index = 0;
+
+    for (const key in input) {
+      // Usually, input keys have the same order as shape keys
+      if (key !== keys[index++] && !_keyIndices.has(key)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private _createExactIssue(input: unknown, unknownKeys: string[], options: ParseOptions): Issue {
@@ -487,19 +522,27 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
   }
 
   /**
-   * Unknown keys are preserved as is and aren't checked.
+   * Unknown keys aren't checked, they are either preserved as is, or stripped.
    */
   private _applyRestUnchecked(input: Record<string, any>, options: ParseOptions, nonce: number): Result {
-    const { keys, operations, valueShapes } = this;
+    const { keys, keysMode, operations, valueShapes } = this;
 
     const keysLength = keys.length;
 
+    // `true` if the output has only known keys, they are added in the order of shape keys
+    let isStripped = keysMode === 'stripped' && this._hasUnknownKeys(input);
+
     let issues = null;
-    let output = input;
+    let output = isStripped ? {} : input;
 
     for (let i = 0; i < keysLength; ++i) {
       const key = keys[i];
       const value = input[key];
+
+      if (isStripped && (value !== undefined || key in input)) {
+        setProperty(output, key, value);
+      }
+
       const result = valueShapes[i]['_apply'](value, options, nonce);
 
       if (result === null) {
@@ -516,19 +559,23 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
       }
       if (issues === null || operations.length !== 0) {
         if (input === output) {
-          output = cloneObject(input);
+          isStripped = keysMode === 'stripped';
+          output = isStripped ? pickKeys(input, keys, i) : cloneObject(input);
         }
         setProperty(output, key, result.value);
       }
+    }
+    if (isStripped) {
+      output = restorePrototype(input, output);
     }
     return this._applyOperations(input, output, options, issues) as Result;
   }
 
   /**
-   * Unknown keys are either parsed with a {@link ObjectShape.restShape}, stripped, or cause an issue.
+   * Unknown keys are either parsed with a {@link ObjectShape.restShape}, or cause an issue.
    */
   private _applyRestChecked(input: Record<string, any>, options: ParseOptions, nonce: number): Result {
-    const { keys, keysMode, restShape, operations, valueShapes, _keyIndices } = this;
+    const { keys, restShape, operations, valueShapes, _keyIndices } = this;
 
     const keysLength = keys.length;
 
@@ -572,7 +619,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
         }
         if (issues === null || operations.length !== 0) {
           if (input === output) {
-            output = keysMode === 'stripped' ? pickKeys(input, keys) : cloneObject(input);
+            output = cloneObject(input);
           }
           setProperty(output, key, result.value);
         }
@@ -580,21 +627,13 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
       }
 
       // Unknown keys raise an issue
-      if (keysMode === 'exact') {
-        if (unknownKeys === null) {
-          unknownKeys = [key];
-        } else {
-          unknownKeys.push(key);
-        }
-        if (options.isEarlyReturn) {
-          break;
-        }
-        continue;
+      if (unknownKeys === null) {
+        unknownKeys = [key];
+      } else {
+        unknownKeys.push(key);
       }
-
-      // Unknown keys are stripped
-      if (input === output && (issues === null || operations.length !== 0)) {
-        output = pickKeys(input, keys);
+      if (options.isEarlyReturn) {
+        break;
       }
     }
 

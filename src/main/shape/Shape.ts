@@ -271,10 +271,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
   addOperation(cb: OperationCallback, options: OperationOptions = {}): this {
     const { type = cb, param, tolerance = 'auto' } = options;
 
-    const shape = this._clone();
-    shape.operations = this.operations.concat({ type, param, isAsync: false, tolerance, callback: cb });
-    shape._applyOperations = Shape.prototype._applyOperations;
-    return shape;
+    return this._addOperation({ type, param, isAsync: false, tolerance, callback: cb });
   }
 
   /**
@@ -313,10 +310,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
   addAsyncOperation(cb: OperationCallback, options: OperationOptions = {}): this {
     const { type = cb, param, tolerance = 'auto' } = options;
 
-    const shape = this._clone();
-    shape.operations = this.operations.concat({ type, param, isAsync: true, tolerance, callback: cb });
-    shape._applyOperations = Shape.prototype._applyOperations;
-    return shape;
+    return this._addOperation({ type, param, isAsync: true, tolerance, callback: cb });
   }
 
   /**
@@ -883,6 +877,16 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
    */
   protected _clone(): this {
     return Object.assign(Object.create(Object.getPrototypeOf(this)), this);
+  }
+
+  /**
+   * Returns the clone of the shape that applies the operation after existing ones.
+   */
+  private _addOperation(operation: Operation): this {
+    const shape = this._clone();
+    shape.operations = this.operations.concat(operation);
+    shape._applyOperations = Shape.prototype._applyOperations;
+    return shape;
   }
 
   /**

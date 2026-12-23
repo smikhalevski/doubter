@@ -29,9 +29,9 @@ import {
   MESSAGE_STRING_STARTS_WITH,
   MESSAGE_STRING_URL,
 } from '../constants.js';
+import { addCheckOperation } from '../internal/shapes.js';
 import { StringShape } from '../shape/StringShape.js';
 import { IssueOptions, Message } from '../types.js';
-import { createIssue } from '../utils.js';
 
 declare module '../core.js' {
   export interface StringShape {
@@ -172,90 +172,63 @@ StringShape.prototype.length = function (length, issueOptions) {
   return this.min(length, issueOptions).max(length, issueOptions);
 };
 
-StringShape.prototype.min = function (length, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.length >= param) {
-        return null;
-      }
-      return [createIssue(CODE_STRING_MIN, value, MESSAGE_STRING_MIN, param, options, issueOptions)];
-    },
-    { type: CODE_STRING_MIN, param: length }
+StringShape.prototype.min = function (param, issueOptions) {
+  return addCheckOperation(
+    this,
+    CODE_STRING_MIN,
+    MESSAGE_STRING_MIN,
+    param,
+    issueOptions,
+    value => value.length >= param
   );
 };
 
-StringShape.prototype.max = function (length, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.length <= param) {
-        return null;
-      }
-      return [createIssue(CODE_STRING_MAX, value, MESSAGE_STRING_MAX, param, options, issueOptions)];
-    },
-    { type: CODE_STRING_MAX, param: length }
+StringShape.prototype.max = function (param, issueOptions) {
+  return addCheckOperation(
+    this,
+    CODE_STRING_MAX,
+    MESSAGE_STRING_MAX,
+    param,
+    issueOptions,
+    value => value.length <= param
   );
 };
 
-StringShape.prototype.regex = function (re, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      // Global and sticky regular expressions are stateful
-      param.lastIndex = 0;
+StringShape.prototype.regex = function (param, issueOptions) {
+  return addCheckOperation(this, CODE_STRING_REGEX, MESSAGE_STRING_REGEX, param, issueOptions, value => {
+    // Global and sticky regular expressions are stateful
+    param.lastIndex = 0;
 
-      if (param.test(value)) {
-        return null;
-      }
-      return [createIssue(CODE_STRING_REGEX, value, MESSAGE_STRING_REGEX, param, options, issueOptions)];
-    },
-    { type: CODE_STRING_REGEX, param: re }
+    return param.test(value);
+  });
+};
+
+StringShape.prototype.includes = function (param, issueOptions) {
+  return addCheckOperation(this, CODE_STRING_INCLUDES, MESSAGE_STRING_INCLUDES, param, issueOptions, value =>
+    value.includes(param)
   );
 };
 
-StringShape.prototype.includes = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.includes(param)) {
-        return null;
-      }
-      return [createIssue(CODE_STRING_INCLUDES, value, MESSAGE_STRING_INCLUDES, param, options, issueOptions)];
-    },
-    { type: CODE_STRING_INCLUDES, param: value }
+StringShape.prototype.startsWith = function (param, issueOptions) {
+  return addCheckOperation(this, CODE_STRING_STARTS_WITH, MESSAGE_STRING_STARTS_WITH, param, issueOptions, value =>
+    value.startsWith(param)
   );
 };
 
-StringShape.prototype.startsWith = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.startsWith(param)) {
-        return null;
-      }
-      return [createIssue(CODE_STRING_STARTS_WITH, value, MESSAGE_STRING_STARTS_WITH, param, options, issueOptions)];
-    },
-    { type: CODE_STRING_STARTS_WITH, param: value }
-  );
-};
-
-StringShape.prototype.endsWith = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.endsWith(param)) {
-        return null;
-      }
-      return [createIssue(CODE_STRING_ENDS_WITH, value, MESSAGE_STRING_ENDS_WITH, param, options, issueOptions)];
-    },
-    { type: CODE_STRING_ENDS_WITH, param: value }
+StringShape.prototype.endsWith = function (param, issueOptions) {
+  return addCheckOperation(this, CODE_STRING_ENDS_WITH, MESSAGE_STRING_ENDS_WITH, param, issueOptions, value =>
+    value.endsWith(param)
   );
 };
 
 StringShape.prototype.nonBlank = function (issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.trim().length !== 0) {
-        return null;
-      }
-      return [createIssue(CODE_STRING_NON_BLANK, value, MESSAGE_STRING_NON_BLANK, param, options, issueOptions)];
-    },
-    { type: CODE_STRING_NON_BLANK }
+  return addCheckOperation(
+    this,
+    CODE_STRING_NON_BLANK,
+    MESSAGE_STRING_NON_BLANK,
+    undefined,
+    issueOptions,
+    value => value.trim().length !== 0
   );
 };
 
@@ -264,14 +237,8 @@ StringShape.prototype.nonEmpty = function (issueOptions) {
 };
 
 StringShape.prototype.url = function (issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (URL.canParse(value)) {
-        return null;
-      }
-      return [createIssue(CODE_STRING_URL, value, MESSAGE_STRING_URL, param, options, issueOptions)];
-    },
-    { type: CODE_STRING_URL }
+  return addCheckOperation(this, CODE_STRING_URL, MESSAGE_STRING_URL, undefined, issueOptions, value =>
+    URL.canParse(value)
   );
 };
 

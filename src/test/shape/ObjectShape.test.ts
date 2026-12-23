@@ -8,7 +8,7 @@ import {
   MESSAGE_TYPE_OBJECT,
   MESSAGE_TYPE_STRING,
 } from '../../main/constants.js';
-import { Err, ObjectShape, Ok, Shape, StringShape } from '../../main/core.js';
+import { Err, NumberShape, ObjectShape, Ok, Shape, StringShape } from '../../main/core.js';
 import { resetNonce } from '../../main/internal/shapes.js';
 import { Type } from '../../main/Type.js';
 import { AsyncMockShape, MockShape } from './mocks.js';
@@ -528,6 +528,71 @@ describe('ObjectShape', () => {
       expect(result.value).not.toBe(input);
     });
 
+    test('returns the input as is if there are no properties to strip or change', () => {
+      const shape = new ObjectShape({ key1: new Shape(), key2: new Shape() }, null).strip();
+      const input1 = { key2: 'bbb', key1: 'aaa' };
+      const input2 = { key2: 'bbb' };
+
+      expect(shape.parse(input1)).toBe(input1);
+      expect(shape.parse(input2)).toBe(input2);
+    });
+
+    test('strips all properties if there are no known keys', () => {
+      const shape = new ObjectShape({}, null).strip();
+      const input = {};
+
+      expect(shape.parse(input)).toBe(input);
+      expect(shape.parse({ '': 111 })).toEqual({});
+      expect(shape.parse({ undefined: 111 })).toEqual({});
+    });
+
+    test('strips unknown properties of a class instance that has accessors', () => {
+      class MockClass {
+        key3 = 333;
+
+        get key1() {
+          return 111;
+        }
+      }
+
+      const shape = new ObjectShape({ key1: new Shape(), key2: new Shape().convert(() => 222) }, null).strip();
+      const output = shape.parse(new MockClass());
+
+      expect(output).toBeInstanceOf(MockClass);
+      expect(Object.entries(output)).toEqual([
+        ['key1', 111],
+        ['key2', 222],
+      ]);
+    });
+
+    test('returns a class instance as is if there are no properties to strip or change', () => {
+      class MockClass {
+        key1 = 111;
+      }
+
+      const shape = new ObjectShape({ key1: new Shape(), key2: new Shape() }, null).strip();
+      const input = new MockClass();
+
+      expect(shape.parse(input)).toBe(input);
+    });
+
+    test('orders present properties of a stripped object by shape keys', () => {
+      const shape = new ObjectShape(
+        { key1: new Shape(), key2: new Shape().optional(222), key3: new Shape(), key5: new Shape() },
+        null
+      ).strip();
+
+      expect(Object.keys(shape.parse({ key3: 333, key4: 444, key1: 111 }))).toEqual(['key1', 'key2', 'key3']);
+      expect(Object.keys(shape.parse({ key3: 333, key1: 111 }))).toEqual(['key1', 'key2', 'key3']);
+    });
+
+    test('does not strip properties that conform to the rest shape', () => {
+      const shape = new ObjectShape({ key1: new StringShape().coerce() }, new NumberShape(), undefined, 'stripped');
+
+      expect(shape.parse({ key1: 111, key2: 222 })).toEqual({ key1: '111', key2: 222 });
+      expect(shape.try({ key1: 111, key2: 'aaa' }).ok).toBe(false);
+    });
+
     test('strips unknown properties if property value has changed', () => {
       const valueShape1 = new Shape().convert(() => 111);
 
@@ -658,6 +723,7 @@ describe('ObjectShape', () => {
       const shape = new ObjectShape({ key1: new Shape(), key2: new Shape() }, null).strip();
 
       expect(shape.parse({ key2: 'bbb', key3: 'ccc' })).toStrictEqual({ key2: 'bbb' });
+      expect(shape.parse({ key2: undefined, key3: 'ccc' })).toStrictEqual({ key2: undefined });
     });
 
     test('preserves the prototype when unknown properties are stripped', () => {
@@ -796,6 +862,73 @@ describe('ObjectShape', () => {
 
       expect(result).toEqual({ ok: true, value: { key1: 'aaa' } });
       expect(result.value).not.toBe(input);
+    });
+
+    test('returns the input as is if there are no properties to strip or change', async () => {
+      const shape = new ObjectShape({ key1: new AsyncMockShape(), key2: new Shape() }, null).strip();
+      const input1 = { key2: 'bbb', key1: 'aaa' };
+      const input2 = { key2: 'bbb' };
+
+      await expect(shape.parseAsync(input1)).resolves.toBe(input1);
+      await expect(shape.parseAsync(input2)).resolves.toBe(input2);
+    });
+
+    test('returns a class instance as is if there are no properties to strip or change', async () => {
+      class MockClass {
+        key1 = 111;
+      }
+
+      const shape = new ObjectShape({ key1: new AsyncMockShape(), key2: new Shape() }, null).strip();
+      const input = new MockClass();
+
+      await expect(shape.parseAsync(input)).resolves.toBe(input);
+    });
+
+    test('orders present properties of a stripped object by shape keys', async () => {
+      const shape = new ObjectShape(
+        { key1: new AsyncMockShape(), key2: new Shape().optional(222), key3: new Shape(), key5: new Shape() },
+        null
+      ).strip();
+
+      const output1 = await shape.parseAsync({ key3: 333, key4: 444, key1: 111 });
+      const output2 = await shape.parseAsync({ key3: 333, key1: 111 });
+
+      expect(Object.keys(output1)).toEqual(['key1', 'key2', 'key3']);
+      expect(Object.keys(output2)).toEqual(['key1', 'key2', 'key3']);
+    });
+
+    test('does not add absent keys when unknown properties are stripped', async () => {
+      const shape = new ObjectShape({ key1: new AsyncMockShape(), key2: new Shape() }, null).strip();
+
+      await expect(shape.parseAsync({ key2: 'bbb', key3: 'ccc' })).resolves.toStrictEqual({ key2: 'bbb' });
+      await expect(shape.parseAsync({ key2: undefined, key3: 'ccc' })).resolves.toStrictEqual({ key2: undefined });
+    });
+
+    test('preserves the prototype when unknown properties are stripped', async () => {
+      class MockClass {
+        key1 = 111;
+        key2 = 222;
+      }
+
+      const output = await new ObjectShape({ key1: new AsyncMockShape() }, null).strip().parseAsync(new MockClass());
+
+      expect(output).toBeInstanceOf(MockClass);
+      expect(Object.keys(output)).toEqual(['key1']);
+    });
+
+    test('does not strip properties that conform to the rest shape', async () => {
+      const shape = new ObjectShape(
+        { key1: new AsyncMockShape(), key2: new StringShape().coerce() },
+        new NumberShape(),
+        undefined,
+        'stripped'
+      );
+
+      await expect(shape.parseAsync({ key1: 'aaa', key2: 222, key3: 333 })).resolves.toEqual({
+        key1: 'aaa',
+        key2: '222',
+        key3: 333,
+      });
     });
 
     test('strips unknown properties if property value has changed', async () => {

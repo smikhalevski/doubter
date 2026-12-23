@@ -11,10 +11,10 @@
  * @module plugin/set-essentials
  */
 import { CODE_SET_MAX, CODE_SET_MIN, MESSAGE_SET_MAX, MESSAGE_SET_MIN } from '../constants.js';
+import { addCheckOperation } from '../internal/shapes.js';
 import { SetShape } from '../shape/SetShape.js';
 import { AnyShape } from '../shape/Shape.js';
 import { IssueOptions, Message } from '../types.js';
-import { createIssue } from '../utils.js';
 
 declare module '../core.js' {
   export interface SetShape<ValueShape extends AnyShape> {
@@ -67,28 +67,12 @@ SetShape.prototype.size = function (size, issueOptions) {
   return this.min(size, issueOptions).max(size, issueOptions);
 };
 
-SetShape.prototype.min = function (size, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.size >= param) {
-        return null;
-      }
-      return [createIssue(CODE_SET_MIN, value, MESSAGE_SET_MIN, param, options, issueOptions)];
-    },
-    { type: CODE_SET_MIN, param: size }
-  );
+SetShape.prototype.min = function (param, issueOptions) {
+  return addCheckOperation(this, CODE_SET_MIN, MESSAGE_SET_MIN, param, issueOptions, value => value.size >= param);
 };
 
-SetShape.prototype.max = function (size, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.size <= param) {
-        return null;
-      }
-      return [createIssue(CODE_SET_MAX, value, MESSAGE_SET_MAX, param, options, issueOptions)];
-    },
-    { type: CODE_SET_MAX, param: size }
-  );
+SetShape.prototype.max = function (param, issueOptions) {
+  return addCheckOperation(this, CODE_SET_MAX, MESSAGE_SET_MAX, param, issueOptions, value => value.size <= param);
 };
 
 SetShape.prototype.nonEmpty = function (issueOptions) {

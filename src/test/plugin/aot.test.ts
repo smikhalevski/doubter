@@ -1,0 +1,725 @@
+import { describe, expect, test, vi } from 'vitest';
+import {
+  CODE_ANY_REFINE,
+  CODE_TYPE_ARRAY,
+  CODE_TYPE_CONST,
+  CODE_TYPE_NUMBER,
+  CODE_TYPE_OBJECT,
+  CODE_TYPE_STRING,
+  CODE_TYPE_UNION,
+  ERROR_SYNC_UNSUPPORTED,
+} from '../../main/constants.js';
+import { ObjectShape, ReadonlyShape, StringShape } from '../../main/core.js';
+import * as d from '../../main/index.js';
+import { ok } from '../../main/internal/shapes.js';
+import '../../main/plugin/aot.js';
+// Runs ObjectShape tests with runtime code evaluation enabled
+import '../shape/ObjectShape.test.js';
+
+const getCodes = (result: d.Err | d.Ok) => (result.ok ? null : result.issues.map(issue => [issue.code, issue.path]));
+
+test('compiles object shapes that do not have an index signature', () => {
+  const shape = new ObjectShape({ key1: new StringShape() }, null);
+
+  // Compiled functions are anonymous
+  expect(shape['_applyRestUnchecked'].name).toBe('');
+  expect(shape.exact()['_applyRestChecked'].name).toBe('');
+  expect(shape.strip()['_applyRestUnchecked'].name).toBe('');
+  expect(shape.rest(new StringShape())['_applyRestChecked'].name).toBe('_applyRestChecked');
+});
+
+test('compiles a shape once', () => {
+  const shape1 = new ObjectShape({ key1: new StringShape() }, null);
+  const shape2 = shape1.exact();
+
+  expect(shape1.parse).toBe(shape1.parse);
+  expect(shape1['_applyRestUnchecked']).toBe(shape1['_applyRestUnchecked']);
+  expect(shape2['_applyRestChecked']).toBe(shape2['_applyRestChecked']);
+});
+
+test('does not compile shapes that override _apply', () => {
+  class MockShape extends StringShape {
+    protected _apply() {
+      return ok('bbb');
+    }
+  }
+
+  const shape = new MockShape();
+
+  expect(shape.parse('aaa')).toBe('bbb');
+  expect(d.object({ key1: shape }).parse({ key1: 'aaa' })).toEqual({ key1: 'bbb' });
+  expect(d.or([d.number(), shape]).parse('aaa')).toBe('bbb');
+});
+
+test('does not compile async shapes', async () => {
+  const shape = d.object({ key1: d.string().alterAsync(value => Promise.resolve(value + 'x')) });
+
+  expect(() => shape.parse({ key1: 'aaa' })).toThrow(new Error(ERROR_SYNC_UNSUPPORTED));
+  await expect(shape.parseAsync({ key1: 'aaa' })).resolves.toEqual({ key1: 'aaax' });
+});
+
+test('returns a valid input as is', () => {
+  const input = { key1: 'aaa', key2: [{ key3: 111 }], key4: new Map([['bbb', new Set([222])]]) };
+  const shape = d.object({
+    key1: d.string().min(1),
+    key2: d.array(d.object({ key3: d.number().optional(333) })),
+    key4: d.map(d.string(), d.set(d.number())),
+  });
+
+  expect(shape.parse(input)).toBe(input);
+  expect(shape.try(input)).toEqual({ ok: true, value: input });
+  expect(shape.parseOrDefault(input)).toBe(input);
+});
+
+describe('operations', () => {
+  test('calls callbacks once', () => {
+    const cbMock1 = vi.fn(value => value + 'x');
+    const cbMock2 = vi.fn(() => true);
+    const cbMock3 = vi.fn(value => value.length);
+
+    const shape = d.object({
+      key1: d.string().alter(cbMock1, { param: 111 }),
+      key2: d.string().refine(cbMock2),
+      key3: d.string().convert(cbMock3),
+      key4: d.number(),
+    });
+
+    expect(shape.parse({ key1: 'aaa', key2: 'bbb', key3: 'ccc', key4: 222 })).toEqual({
+      key1: 'aaax',
+      key2: 'bbb',
+      key3: 3,
+      key4: 222,
+    });
+
+    expect(cbMock1).toHaveBeenCalledTimes(1);
+    expect(cbMock1).toHaveBeenNthCalledWith(1, 'aaa', 111, { isEarlyReturn: false });
+    expect(cbMock2).toHaveBeenCalledTimes(1);
+    expect(cbMock2).toHaveBeenNthCalledWith(1, 'bbb', undefined, { isEarlyReturn: false });
+    expect(cbMock3).toHaveBeenCalledTimes(1);
+    expect(cbMock3).toHaveBeenNthCalledWith(1, 'ccc', { isEarlyReturn: false });
+  });
+
+  test('calls callbacks once if there is an invalid property', () => {
+    const cbMock1 = vi.fn(value => value + 'x');
+    const cbMock2 = vi.fn(() => false);
+
+    const shape = d.object({
+      key1: d.string().alter(cbMock1),
+      key2: d.string(),
+      key3: d.string().refine(cbMock2),
+    });
+
+    expect(getCodes(shape.try({ key1: 'aaa', key2: 111, key3: 'bbb' }))).toEqual([
+      [CODE_TYPE_STRING, ['key2']],
+      [CODE_ANY_REFINE, ['key3']],
+    ]);
+
+    expect(cbMock1).toHaveBeenCalledTimes(1);
+    expect(cbMock2).toHaveBeenCalledTimes(1);
+  });
+
+  test('respects the operation tolerance', () => {
+    const shape = d
+      .string()
+      .refine(() => false, { code: 'aaa' })
+      .refine(() => false, { code: 'bbb', tolerance: 'skip' })
+      .refine(() => false, { code: 'ccc', tolerance: 'abort' });
+
+    expect(getCodes(shape.try('xxx'))).toEqual([['aaa', undefined]]);
+    expect(getCodes(shape.refine(() => false, { code: 'ddd' }).try('xxx'))).toEqual([['aaa', undefined]]);
+    expect(
+      getCodes(
+        d
+          .string()
+          .refine(() => false, { code: 'aaa' })
+          .min(5)
+          .try('xxx')
+      )
+    ).toEqual([
+      ['aaa', undefined],
+      ['string.min', undefined],
+    ]);
+    expect(
+      getCodes(
+        d
+          .string()
+          .refine(() => false, { code: 'aaa' })
+          .min(5)
+          .try('xxx', { isEarlyReturn: true })
+      )
+    ).toEqual([['aaa', undefined]]);
+  });
+
+  test('applies a check to the altered value', () => {
+    const cbMock = vi.fn(value => value.trim());
+    const shape = d.string().alter(cbMock).min(2);
+
+    expect(shape.parse(' aa ')).toBe('aa');
+    expect(getCodes(shape.try(' a '))).toEqual([['string.min', undefined]]);
+    expect(cbMock).toHaveBeenCalledTimes(2);
+  });
+
+  test('applies a check to the changed value once', () => {
+    const shape = d.array(d.string().replace('aaa', 'bbb').replace('bbb', 'ccc')).max(1);
+
+    expect(shape.parse(['aaa'])).toEqual(['bbb']);
+    expect(shape.try(['aaa', 'aaa'])).toEqual({
+      ok: false,
+      issues: [{ code: 'array.max', input: ['bbb', 'bbb'], message: 'Must have the maximum length of 1', param: 1 }],
+    });
+  });
+
+  test('captures validation errors', () => {
+    const cb = () => {
+      throw new d.ValidationError([{ code: 'aaa', path: ['key2'] }]);
+    };
+
+    expect(getCodes(d.object({ key1: d.any().alter(cb) }).try({}))).toEqual([['aaa', ['key1', 'key2']]]);
+    expect(getCodes(d.object({ key1: d.any().convert(cb) }).try({}))).toEqual([['aaa', ['key1', 'key2']]]);
+  });
+});
+
+describe('wrappers', () => {
+  test('compares with NaN', () => {
+    expect(d.const(NaN).parse(NaN)).toBe(NaN);
+    expect(d.enum([111, NaN]).parse(NaN)).toBe(NaN);
+    expect(d.number().replace(NaN, 0).parse(NaN)).toBe(0);
+    expect(d.number().deny(NaN).try(NaN).ok).toBe(false);
+    expect(d.array(d.string().replace('aaa', NaN)).parse(['aaa', 'bbb'])).toEqual([NaN, 'bbb']);
+    expect(d.number().optional(-0).parse(undefined)).toBe(-0);
+  });
+
+  test('raises an issue if there are no enum values or union options', () => {
+    expect(getCodes(new d.EnumShape([]).try('aaa'))).toEqual([['type.enum', undefined]]);
+    expect(getCodes(new d.UnionShape([]).try('aaa'))).toEqual([[CODE_TYPE_UNION, undefined]]);
+  });
+
+  test('replaces, denies and catches nested values', () => {
+    const shape = d.object({
+      key1: d.string().optional('aaa'),
+      key2: d.string().nullable().deny('bbb'),
+      key3: d.string().catch('ccc'),
+      key4: d.string().optional(),
+    });
+
+    expect(shape.parse({ key2: null, key3: 111 })).toEqual({ key1: 'aaa', key2: null, key3: 'ccc' });
+    expect(getCodes(shape.try({ key1: null, key2: 'bbb', key4: null }))).toEqual([
+      [CODE_TYPE_STRING, ['key1']],
+      ['any.deny', ['key2']],
+      [CODE_TYPE_STRING, ['key4']],
+    ]);
+  });
+
+  test('catches only invalid objects', () => {
+    const shape = d.object({ key1: d.number() });
+
+    expect(shape.strip().catch('aaa').parse({ key1: 111, key2: 'bbb' })).toEqual({ key1: 111 });
+    expect(shape.strip().catch('aaa').parse({ key1: 'bbb' })).toBe('aaa');
+    expect(shape.rest(d.string()).catch('aaa').parse({ key1: 111, key2: 'bbb' })).toEqual({ key1: 111, key2: 'bbb' });
+    expect(shape.rest(d.string()).catch('aaa').parse({ key1: 111, key2: 222 })).toBe('aaa');
+  });
+
+  test('changes several properties', () => {
+    const shape = d.any().replace(111, 222);
+    const objectShape = d.object({ key1: shape, key2: shape, key3: shape });
+
+    expect(Object.entries(objectShape.parse({ key3: 111, key1: 111 }))).toEqual([
+      ['key3', 222],
+      ['key1', 222],
+    ]);
+    expect(objectShape.rest(shape).parse({ key1: 111, key4: 111, key5: 111 })).toEqual({
+      key1: 222,
+      key4: 222,
+      key5: 222,
+    });
+  });
+
+  test('does not add absent keys to a stripped object', () => {
+    const shape = d.object({
+      key1: d.or([d.string(), d.undefined()]),
+      key2: d.string().catch(),
+      key3: d.any(),
+      key4: d.enum([111, undefined]),
+      key5: d.undefined(),
+    });
+
+    expect(Object.keys(shape.strip().parse({ key6: 111 }))).toEqual([]);
+    expect(Object.keys(shape.strip().parse({ key4: undefined, key6: 111, key3: undefined }))).toEqual(['key3', 'key4']);
+  });
+
+  test('changes values of a record', () => {
+    const shape = d.record(d.any().replace(111, 222));
+    const input = { key1: 'aaa', key2: 111, key3: NaN, key4: 111 };
+
+    expect(shape.parse(input)).toEqual({ key1: 'aaa', key2: 222, key3: NaN, key4: 222 });
+    expect(d.object({ key5: shape }).parse({ key5: input }).key5).toEqual(shape.parse(input));
+    expect(d.or([d.number(), shape]).parse(input)).toEqual(shape.parse(input));
+    expect(input).toEqual({ key1: 'aaa', key2: 111, key3: NaN, key4: 111 });
+
+    const unchangedInput = { key1: NaN, key2: 'aaa' };
+
+    expect(shape.parse(unchangedInput)).toBe(unchangedInput);
+  });
+
+  test('changes keys of records and maps, and items of sets', () => {
+    const shape = d.string().replace('aaa', 'bbb');
+
+    const objectShape = d.object({
+      key1: d.record(shape, d.number()),
+      key2: d.map(shape, d.number()),
+      key3: d.map(d.number(), shape),
+      key4: d.set(shape),
+    });
+
+    expect(
+      objectShape.parse({
+        key1: { aaa: 111 },
+        key2: new Map([['aaa', 111]]),
+        key3: new Map([[111, 'aaa']]),
+        key4: new Set(['aaa']),
+      })
+    ).toEqual({
+      key1: { bbb: 111 },
+      key2: new Map([['bbb', 111]]),
+      key3: new Map([[111, 'bbb']]),
+      key4: new Set(['bbb']),
+    });
+  });
+
+  test('denies both the input and the changed value', () => {
+    const shape = d.any().replace(111, 222);
+
+    expect(shape.deny(111).try(111).ok).toBe(false);
+    expect(shape.deny(222).try(111).ok).toBe(false);
+    expect(shape.deny(222).try(222).ok).toBe(false);
+    expect(shape.deny(333).parse(111)).toBe(222);
+  });
+
+  test('applies each of intersected shapes to the input', () => {
+    const shape = d.and([d.any().replace(111, 222), d.any().replace(222, 333)]);
+
+    expect(shape.parse(444)).toBe(444);
+    expect(shape.try(111).ok).toBe(false);
+    expect(d.object({ key1: shape }).try({ key1: 111 }).ok).toBe(false);
+  });
+
+  test('does not catch values that can be coerced', () => {
+    const shape = d.const(111).coerce();
+
+    expect(shape.catch(222).parse('111')).toBe(111);
+    expect(shape.catch(222).parse('aaa')).toBe(222);
+    expect(d.object({ key1: shape }).catch(222).parse({ key1: '111' })).toEqual({ key1: 111 });
+    expect(
+      d
+        .object({ key1: d.object({ key2: shape }) })
+        .catch(222)
+        .parse({ key1: { key2: '111' } })
+    ).toEqual({
+      key1: { key2: 111 },
+    });
+    expect(d.or([d.object({ key1: shape }), d.object({ key1: d.any() })]).parse({ key1: '111' })).toEqual({
+      key1: 111,
+    });
+  });
+
+  test('pipes the output of the first shape to the second one', () => {
+    const shape = d
+      .string()
+      .convert(value => value.length)
+      .to(d.number().gt(2));
+
+    expect(shape.parse('aaa')).toBe(3);
+    expect(getCodes(shape.try('aa'))).toEqual([['number.gt', undefined]]);
+    expect(getCodes(shape.try(111))).toEqual([[CODE_TYPE_STRING, undefined]]);
+  });
+
+  test('freezes nested values', () => {
+    const shape = d.object({
+      key1: d.object({ key2: d.string().trim() }).readonly(),
+      key3: d.array(d.number()).readonly(),
+    });
+
+    const input = { key1: { key2: ' aaa ' }, key3: [111] };
+    const output = shape.parse(input);
+
+    expect(output).toEqual({ key1: { key2: 'aaa' }, key3: [111] });
+    expect(Object.isFrozen(output.key1)).toBe(true);
+    expect(Object.isFrozen(output.key3)).toBe(true);
+    expect(Object.isFrozen(input.key1)).toBe(false);
+    expect(Object.isFrozen(input.key3)).toBe(false);
+    expect(getCodes(shape.try({ key1: {}, key3: [111] }))).toEqual([[CODE_TYPE_STRING, ['key1', 'key2']]]);
+  });
+
+  test('does not freeze an object that has a custom prototype and the constructor key', () => {
+    const input = Object.create({}, { constructor: { value: Object } });
+
+    expect(new ReadonlyShape(d.any()).parse(input)).toBe(input);
+    expect(Object.isFrozen(input)).toBe(false);
+  });
+
+  test('coerces nested values', () => {
+    const shape = d.array(d.number().coerce());
+
+    expect(shape.parse(['111', 222, true])).toEqual([111, 222, 1]);
+    expect(getCodes(shape.try(['aaa', 111]))).toEqual([[CODE_TYPE_NUMBER, [0]]]);
+    expect(d.number().coerce().catch(222).parse('111')).toBe(111);
+  });
+
+  test('parses recursive objects', () => {
+    interface Node {
+      value: string;
+      children?: Node[];
+    }
+
+    const shape: d.Shape<Node> = d.object({
+      value: d.string().trim(),
+      children: d.array(d.lazy(() => shape)).optional(),
+    });
+
+    expect(shape.parse({ value: ' aaa', children: [{ value: 'bbb ' }] })).toEqual({
+      value: 'aaa',
+      children: [{ value: 'bbb' }],
+    });
+  });
+});
+
+describe('objects', () => {
+  const keys = Array.from({ length: 20 }, (_, index) => 'key' + index);
+  const manyKeys = Object.fromEntries(keys.map(key => [key, 'aaa']));
+  const manyShapes = Object.fromEntries(keys.map(key => [key, d.string()]));
+
+  test('does not change the input', () => {
+    const input = Object.freeze({ key1: 'aaa', key3: 'bbb' });
+    const shape = d.object({ key1: d.string().convert(value => value.length), key2: d.number().optional(111) });
+
+    expect(shape.parse(input)).toEqual({ key1: 3, key2: 111, key3: 'bbb' });
+    expect(shape.strip().parse(input)).toEqual({ key1: 3, key2: 111 });
+  });
+
+  test('strips unknown keys and applies defaults', () => {
+    const shape = d.object({ key1: d.string(), key2: d.number().optional(111) }).strip();
+
+    expect(shape.parse({ key1: 'aaa' })).toEqual({ key1: 'aaa', key2: 111 });
+    expect(shape.parse({ key1: 'aaa', key3: 'bbb' })).toEqual({ key1: 'aaa', key2: 111 });
+    expect(shape.parse({ key1: 'aaa', key2: 222, key3: 'bbb' })).toEqual({ key1: 'aaa', key2: 222 });
+  });
+
+  test('returns the input if callbacks do not change properties', () => {
+    const input = { key1: NaN, key2: 'aaa' };
+
+    expect(d.object({ key1: d.any().alter(value => value), key2: d.any().refine(() => true) }).parse(input)).toBe(
+      input
+    );
+  });
+
+  test('raises an issue if the input is not an object', () => {
+    const shape = d.object({ key1: d.any().alter(value => value) });
+    const parentShape = d.object({ key1: d.object({ key2: d.any() }) });
+
+    for (const input of [null, 'aaa', [111]]) {
+      expect(getCodes(shape.try(input))).toEqual([[CODE_TYPE_OBJECT, undefined]]);
+      expect(getCodes(parentShape.try({ key1: input }))).toEqual([[CODE_TYPE_OBJECT, ['key1']]]);
+    }
+  });
+
+  test('does not mistake user strings for generated code', () => {
+    for (const str of [
+      'has0 = ',
+      'item0Input = ',
+      'item0 = ',
+      'output = ',
+      '/*unconvertible*/',
+      '/*inexact*/',
+      '"\\\n',
+    ]) {
+      const input = { [str]: str };
+      const shape = d.object({ [str]: d.const(str) });
+
+      expect(shape.parse(input)).toBe(input);
+      expect(shape.exact().parse(input)).toBe(input);
+      expect(shape.strip().parse({ ...input, bbb: 111 })).toEqual(input);
+      expect(d.object({ [str]: d.string().optional(str) }).parse({})).toEqual(input);
+    }
+  });
+
+  test('preserves the prototype and inherited keys', () => {
+    class Foo {
+      key1 = 'aaa';
+    }
+
+    const shape = d.object({ key1: d.string(), key2: d.number().optional(111) });
+
+    expect(shape.parse(new Foo())).toBeInstanceOf(Foo);
+    expect(shape.strip().parse(new Foo())).toBeInstanceOf(Foo);
+    expect(shape.parse(Object.create({ key1: 'aaa' }))).toEqual({ key1: 'aaa', key2: 111 });
+    expect(Object.getPrototypeOf(shape.parse(Object.assign(Object.create(null), { key1: 'aaa' })))).toBeNull();
+  });
+
+  test('checks keys that are in a different order', () => {
+    const shape = d.object({ key1: d.string(), key2: d.string() });
+
+    expect(shape.exact().parse({ key2: 'aaa', key1: 'bbb' })).toEqual({ key1: 'bbb', key2: 'aaa' });
+    expect(shape.exact().try({ key2: 'aaa', key3: 'bbb', key1: 'ccc' }).ok).toBe(false);
+    expect(shape.strip().parse({ key2: 'aaa', key3: 'bbb', key1: 'ccc' })).toEqual({ key1: 'ccc', key2: 'aaa' });
+  });
+
+  test('checks unknown keys if there are many known keys', () => {
+    const shape = d.object(manyShapes);
+
+    expect(shape.exact().parse(manyKeys)).toBe(manyKeys);
+    expect(shape.exact().try({ xxx: 111, ...manyKeys }).ok).toBe(false);
+    expect(shape.exact().try({ ...manyKeys, xxx: 111 }).ok).toBe(false);
+    expect(shape.strip().parse({ ...manyKeys, xxx: 111 })).toEqual(manyKeys);
+    expect(shape.partial().exact().parse({ key5: 'aaa', key0: 'bbb' })).toEqual({ key5: 'aaa', key0: 'bbb' });
+  });
+
+  test('strips unknown keys if there are absent keys', () => {
+    const shape = d.object({ key1: d.string().optional(), key2: d.string().optional() }).strip();
+
+    expect(Object.keys(shape.parse({ key2: 'aaa', key3: 'bbb' }))).toEqual(['key2']);
+    expect(Object.keys(d.object({ key1: shape }).parse({ key1: { key2: 'aaa', key3: 'bbb' } }).key1)).toEqual(['key2']);
+  });
+
+  test('raises issues of properties that call user callbacks in the order of input keys', () => {
+    const cb = (value: any) => value === 'aaa';
+    const shape = d.object({ key1: d.any().refine(cb), key2: d.any().refine(cb), key3: d.any().refine(cb) });
+    const input = { key3: 111, key2: 222 };
+
+    const issues = [
+      [CODE_ANY_REFINE, ['key3']],
+      [CODE_ANY_REFINE, ['key2']],
+      [CODE_ANY_REFINE, ['key1']],
+    ];
+
+    expect(getCodes(shape.exact().try(input))).toEqual(issues);
+    expect(getCodes(shape.exact().try(input, { isEarlyReturn: true }))).toEqual(issues.slice(0, 1));
+  });
+
+  test('applies operations to the changed object', () => {
+    const shape = d
+      .object({ key1: d.string().trim(), key2: d.string() })
+      .refine(value => value.key1 === value.key2)
+      .convert(value => value.key1);
+
+    expect(shape.parse({ key1: ' aaa', key2: 'aaa' })).toBe('aaa');
+    expect(getCodes(shape.try({ key1: ' aaa', key2: 'bbb' }))).toEqual([[CODE_ANY_REFINE, undefined]]);
+  });
+
+  test('applies operations to the stripped object that does not have a required key', () => {
+    const cbMock = vi.fn();
+    const shape = d
+      .object({ key1: d.string().refine(() => true), key2: d.number() })
+      .strip()
+      .check(cbMock, { tolerance: 'auto' });
+
+    expect(getCodes(shape.try({ key2: 111, key3: 222 }))).toEqual([[CODE_TYPE_STRING, ['key1']]]);
+    expect(cbMock).toHaveBeenCalledTimes(1);
+    expect(cbMock.mock.calls[0][0]).toStrictEqual({ key2: 111 });
+  });
+
+  test('does not set the prototype', () => {
+    const shape = d.object(Object.fromEntries([['__proto__', d.string().trim()]]));
+    const output = shape.parse(JSON.parse('{"__proto__":" aaa"}'));
+
+    expect(Object.getPrototypeOf(output)).toBe(Object.prototype);
+    expect(Object.entries(output)).toEqual([['__proto__', 'aaa']]);
+  });
+});
+
+describe('collections', () => {
+  test('clones a class instance only if its properties are stripped or changed', () => {
+    class Foo {
+      #key1 = 'aaa';
+
+      key2 = 111;
+
+      get key1() {
+        return this.#key1;
+      }
+    }
+
+    const shape = d.object({ key1: d.string(), key2: d.number() }).strip();
+    const foo = new Foo();
+
+    expect(shape.parse(foo)).toBe(foo);
+    expect(d.object({ key3: shape }).parse({ key3: foo }).key3).toBe(foo);
+    expect(Object.entries(shape.parse(Object.assign(new Foo(), { key3: 333 })))).toEqual([
+      ['key1', 'aaa'],
+      ['key2', 111],
+    ]);
+  });
+
+  test('throws if the changed property is read-only', () => {
+    class Foo {
+      get key1() {
+        return ' aaa ';
+      }
+    }
+
+    expect(() => d.object({ key1: d.string().trim() }).parse(new Foo())).toThrow(TypeError);
+    expect(d.object({ key1: d.string().trim() }).strip().parse(new Foo()).key1).toBe('aaa');
+  });
+
+  test('sets absent properties in the order of shape keys', () => {
+    const shape = d.object({
+      key1: d.string().optional('aaa'),
+      key2: d.number().convert(value => value + 1),
+      key3: d.string().optional(),
+      key4: d.string().optional('bbb'),
+    });
+
+    expect(Object.entries(shape.strip().parse({ key2: 111 }))).toEqual([
+      ['key1', 'aaa'],
+      ['key2', 112],
+      ['key4', 'bbb'],
+    ]);
+    expect(Object.entries(shape.parse({ key2: 111 }))).toEqual([
+      ['key2', 112],
+      ['key1', 'aaa'],
+      ['key4', 'bbb'],
+    ]);
+  });
+
+  test('clones nested stripped objects only if they have unknown keys', () => {
+    const shape = d.object({ key1: d.string() }).strip();
+    const input = { key1: 'aaa' };
+    const unknownInput = { key1: 'aaa', key2: 'bbb' };
+
+    const shapes: [d.AnyShape, (value: unknown) => unknown][] = [
+      [d.object({ key1: shape }), value => ({ key1: value })],
+      [d.object({ key1: d.array(shape) }), value => ({ key1: [value] })],
+      [d.object({ key1: d.record(shape) }).strip(), value => ({ key1: { key2: value } })],
+      [d.array(shape), value => [value, value]],
+      [d.array(d.array(d.record(shape))), value => [[{ key1: value }], [{ key2: value }]]],
+      [d.tuple([shape], shape), value => [value, value]],
+      [d.set(shape), value => new Set([value])],
+      [d.map(d.string(), shape), value => new Map([['aaa', value]])],
+      [d.record(shape), value => ({ key1: value })],
+      [d.or([d.number(), shape]), value => value],
+      [d.or([d.object({ key2: d.number() }).strip(), shape]), value => value],
+      [shape.optional().deny(undefined), value => value],
+      [shape.catch('ccc'), value => value],
+      [shape.plain(), value => value],
+      [shape.refine(() => true), value => value],
+    ];
+
+    for (let i = 0; i < shapes.length; ++i) {
+      const [parentShape, wrap] = shapes[i];
+      const parentInput = wrap(input);
+
+      expect(parentShape.parse(parentInput)).toBe(parentInput);
+      expect(parentShape.parse(wrap(unknownInput))).toEqual(parentInput);
+    }
+  });
+
+  test('parses changed items', () => {
+    const shape = d.string().trim();
+
+    expect(d.tuple([shape, d.number()], shape).parse([' aaa', 111, 'bbb '])).toEqual(['aaa', 111, 'bbb']);
+    expect(d.record(shape, shape).parse({ ' aaa': 'bbb ' })).toEqual({ aaa: 'bbb' });
+    expect(d.set(shape).parse(new Set([' aaa', 'bbb']))).toEqual(new Set(['aaa', 'bbb']));
+    expect(d.map(shape, shape).parse(new Map([[' aaa', 'bbb ']]))).toEqual(new Map([['aaa', 'bbb']]));
+    expect(
+      d
+        .and([d.object({ key1: shape }).strip(), d.object({ key2: d.string() }).strip()])
+        .parse({ key1: ' aaa', key2: 'bbb' })
+    ).toEqual({ key1: 'aaa', key2: 'bbb' });
+  });
+
+  test('raises issues of invalid items', () => {
+    const shape = d.string().trim();
+
+    expect(getCodes(d.array(shape).try([111, 'aaa', 222]))).toEqual([
+      [CODE_TYPE_STRING, [0]],
+      [CODE_TYPE_STRING, [2]],
+    ]);
+    expect(getCodes(d.array(shape).try([111, 222], { isEarlyReturn: true }))).toEqual([[CODE_TYPE_STRING, [0]]]);
+    expect(getCodes(d.array(shape).try({ length: 0 }))).toEqual([[CODE_TYPE_ARRAY, undefined]]);
+    expect(getCodes(d.tuple([shape]).try([]))).toEqual([['type.tuple', undefined]]);
+    expect(getCodes(d.tuple([d.number()]).try([111, 222]))).toEqual([['type.tuple', undefined]]);
+    expect(getCodes(d.record(d.enum(['aaa']), d.number()).try({ bbb: 111 }))).toEqual([['type.enum', ['bbb']]]);
+    expect(getCodes(d.map(d.string(), d.number()).try(new Map([['aaa', 'bbb']])))).toEqual([
+      [CODE_TYPE_NUMBER, ['aaa']],
+    ]);
+  });
+});
+
+describe('unions', () => {
+  test('applies only options that match the input type', () => {
+    expect(d.or([d.object({}), d.date()]).try(new Date(NaN)).ok).toBe(false);
+    expect(d.or([d.record(d.any()), d.set(d.string())]).try(new Set([111])).ok).toBe(false);
+    expect(d.or([d.instanceOf(Object), d.array(d.string())]).try([111]).ok).toBe(false);
+    expect(d.or([d.instanceOf(Object), d.string()]).parse({ key1: 111 })).toEqual({ key1: 111 });
+    expect(d.or([d.string().catch('aaa'), d.number()]).parse(111)).toBe(111);
+    expect(d.or([d.string().catch('aaa').optional(), d.number()]).parse(111)).toBe(111);
+  });
+
+  test('applies options that coerce the input', () => {
+    const shape = d.or([d.number().coerce(), d.string(), d.enum({ AAA: 'xxx' }).coerce()]);
+
+    expect(shape.parse('111')).toBe(111);
+    expect(shape.parse('aaa')).toBe('aaa');
+    expect(d.or([d.number(), d.enum({ AAA: 'xxx' }).coerce()]).parse('AAA')).toBe('xxx');
+    expect(d.or([d.string(), d.array(d.number()).coerce()]).parse(111)).toEqual([111]);
+  });
+
+  test('changes the input with the matching option', () => {
+    const cbMock = vi.fn(value => value.length);
+    const shape = d.or([
+      d.object({ type: d.const('aaa'), key1: d.string().convert(cbMock) }),
+      d.object({ type: d.const('bbb'), key1: d.number().optional(111) }),
+    ]);
+
+    expect(shape.parse({ type: 'aaa', key1: 'xxx' })).toEqual({ type: 'aaa', key1: 3 });
+    expect(shape.parse({ type: 'bbb' })).toEqual({ type: 'bbb', key1: 111 });
+    expect(getCodes(shape.try({ type: 'aaa', key1: 222 }))).toEqual([[CODE_TYPE_STRING, ['key1']]]);
+    expect(getCodes(shape.try({ type: 'ccc' }))).toEqual([[CODE_TYPE_UNION, undefined]]);
+    expect(cbMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('applies options one by one if several of them match the input type', () => {
+    const cbMock = vi.fn(value => value + 'x');
+    const shape = d.or([d.string().max(2), d.string().alter(cbMock).max(4), d.const('ccccc')]);
+
+    expect(shape.parse('aa')).toBe('aa');
+    expect(cbMock).not.toHaveBeenCalled();
+
+    expect(shape.parse('bbb')).toBe('bbbx');
+    expect(cbMock).toHaveBeenCalledTimes(1);
+
+    expect(shape.parse('ccccc')).toBe('ccccc');
+    expect(getCodes(shape.try('ddddd'))).toEqual([[CODE_TYPE_UNION, undefined]]);
+  });
+
+  test('applies operations of the union', () => {
+    const shape = d.or([d.string().trim(), d.number()]).refine(value => value !== 'aaa');
+
+    expect(shape.parse(' bbb')).toBe('bbb');
+    expect(getCodes(shape.try(' aaa'))).toEqual([[CODE_ANY_REFINE, undefined]]);
+  });
+
+  test('applies each option to the input', () => {
+    const shape = d.or([d.tuple([d.any().replace(111, 222), d.string()]), d.tuple([d.any(), d.number()])]);
+
+    expect(shape.parse([111, 'aaa'])).toEqual([222, 'aaa']);
+    expect(shape.parse([111, 333])).toEqual([111, 333]);
+  });
+
+  test('prefers the first option even if it changes the input', () => {
+    const shape = d.object({ key1: d.object({ key2: d.number().optional(111) }) });
+
+    expect(d.or([shape, d.any()]).parse({ key1: {} })).toEqual({ key1: { key2: 111 } });
+    expect(d.or([d.number().coerce(), d.string()]).parse('111')).toBe(111);
+    expect(d.or([d.or([d.number().coerce(), d.boolean()]), d.string()]).parse('111')).toBe(111);
+  });
+
+  test('parses nested unions', () => {
+    const shape = d.object({ key1: d.or([d.string().convert(value => parseInt(value, 10)), d.array(d.const('aaa'))]) });
+
+    expect(shape.parse({ key1: '222' })).toEqual({ key1: 222 });
+    expect(shape.parse({ key1: ['aaa', 'aaa'] })).toEqual({ key1: ['aaa', 'aaa'] });
+    expect(getCodes(shape.try({ key1: ['aaa', 'bbb'] }))).toEqual([[CODE_TYPE_CONST, ['key1', 1]]]);
+    expect(getCodes(d.array(d.or([d.const(111), d.const(222)])).try([222, 333]))).toEqual([[CODE_TYPE_UNION, [1]]]);
+    expect(getCodes(d.array(d.const(111)).try([222]))).toEqual([[CODE_TYPE_CONST, [0]]]);
+  });
+});

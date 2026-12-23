@@ -75,12 +75,19 @@ export class ReadonlyShape<BaseShape extends AnyShape>
       return result;
     }
 
-    let output = result === null ? input : result.value;
+    const output = freezeOutput(input, result === null ? input : result.value);
 
-    if (isPlainObject(output) || isArray(output)) {
-      // Don't freeze the input since it isn't owned by the shape
-      output = Object.freeze(output !== input ? output : isArray(output) ? output.slice(0) : cloneObject(output));
-    }
     return this._applyOperations(input, output, options, null);
   }
+}
+
+/**
+ * Freezes the output if it is a plain object or an array.
+ */
+export function freezeOutput(input: unknown, output: unknown): unknown {
+  if (isPlainObject(output) || isArray(output)) {
+    // Don't freeze the input since it isn't owned by the shape
+    return Object.freeze(output !== input ? output : isArray(output) ? output.slice(0) : cloneObject(output));
+  }
+  return output;
 }

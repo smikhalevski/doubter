@@ -27,9 +27,10 @@ import {
   MESSAGE_NUMBER_LTE,
   MESSAGE_NUMBER_MULTIPLE_OF,
 } from '../constants.js';
+import { addCheckOperation } from '../internal/shapes.js';
 import { NumberShape } from '../shape/NumberShape.js';
 import { IssueOptions, Message } from '../types.js';
-import { createIssue, toIssueOptions } from '../utils.js';
+import { toIssueOptions } from '../utils.js';
 
 export interface MultipleOfOptions extends IssueOptions {
   /**
@@ -218,27 +219,11 @@ declare module '../core.js' {
 }
 
 NumberShape.prototype.finite = function (issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (isFinite(value)) {
-        return null;
-      }
-      return [createIssue(CODE_NUMBER_FINITE, value, MESSAGE_NUMBER_FINITE, param, options, issueOptions)];
-    },
-    { type: CODE_NUMBER_FINITE }
-  );
+  return addCheckOperation(this, CODE_NUMBER_FINITE, MESSAGE_NUMBER_FINITE, undefined, issueOptions, isFinite);
 };
 
 NumberShape.prototype.int = function (issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (Number.isInteger(value)) {
-        return null;
-      }
-      return [createIssue(CODE_NUMBER_INT, value, MESSAGE_NUMBER_INT, param, options, issueOptions)];
-    },
-    { type: CODE_NUMBER_INT }
-  );
+  return addCheckOperation(this, CODE_NUMBER_INT, MESSAGE_NUMBER_INT, undefined, issueOptions, Number.isInteger);
 };
 
 NumberShape.prototype.positive = function (issueOptions) {
@@ -261,67 +246,29 @@ NumberShape.prototype.between = function (minValue, maxValue, issueOptions) {
   return this.gte(minValue, issueOptions).lte(maxValue, issueOptions);
 };
 
-NumberShape.prototype.gt = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value > param) {
-        return null;
-      }
-      return [createIssue(CODE_NUMBER_GT, value, MESSAGE_NUMBER_GT, param, options, issueOptions)];
-    },
-    { type: CODE_NUMBER_GT, param: value }
-  );
+NumberShape.prototype.gt = function (param, issueOptions) {
+  return addCheckOperation(this, CODE_NUMBER_GT, MESSAGE_NUMBER_GT, param, issueOptions, value => value > param);
 };
 
-NumberShape.prototype.lt = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value < param) {
-        return null;
-      }
-      return [createIssue(CODE_NUMBER_LT, value, MESSAGE_NUMBER_LT, param, options, issueOptions)];
-    },
-    { type: CODE_NUMBER_LT, param: value }
-  );
+NumberShape.prototype.lt = function (param, issueOptions) {
+  return addCheckOperation(this, CODE_NUMBER_LT, MESSAGE_NUMBER_LT, param, issueOptions, value => value < param);
 };
 
-NumberShape.prototype.gte = NumberShape.prototype.min = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value >= param) {
-        return null;
-      }
-      return [createIssue(CODE_NUMBER_GTE, value, MESSAGE_NUMBER_GTE, param, options, issueOptions)];
-    },
-    { type: CODE_NUMBER_GTE, param: value }
-  );
+NumberShape.prototype.gte = NumberShape.prototype.min = function (param, issueOptions) {
+  return addCheckOperation(this, CODE_NUMBER_GTE, MESSAGE_NUMBER_GTE, param, issueOptions, value => value >= param);
 };
 
-NumberShape.prototype.lte = NumberShape.prototype.max = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value <= param) {
-        return null;
-      }
-      return [createIssue(CODE_NUMBER_LTE, value, MESSAGE_NUMBER_LTE, param, options, issueOptions)];
-    },
-    { type: CODE_NUMBER_LTE, param: value }
-  );
+NumberShape.prototype.lte = NumberShape.prototype.max = function (param, issueOptions) {
+  return addCheckOperation(this, CODE_NUMBER_LTE, MESSAGE_NUMBER_LTE, param, issueOptions, value => value <= param);
 };
 
-NumberShape.prototype.multipleOf = function (divisor, issueOptions) {
+NumberShape.prototype.multipleOf = function (param, issueOptions) {
   const { precision } = toIssueOptions(issueOptions);
 
   const epsilon = precision !== undefined ? 10 ** -precision : 0;
 
-  return this.addOperation(
-    (value, param, options) => {
-      if (epsilon === 0 ? value % param === 0 : Math.abs(Math.round(value / param) - value / param) <= epsilon) {
-        return null;
-      }
-      return [createIssue(CODE_NUMBER_MULTIPLE_OF, value, MESSAGE_NUMBER_MULTIPLE_OF, param, options, issueOptions)];
-    },
-    { type: CODE_NUMBER_MULTIPLE_OF, param: divisor }
+  return addCheckOperation(this, CODE_NUMBER_MULTIPLE_OF, MESSAGE_NUMBER_MULTIPLE_OF, param, issueOptions, value =>
+    epsilon === 0 ? value % param === 0 : Math.abs(Math.round(value / param) - value / param) <= epsilon
   );
 };
 

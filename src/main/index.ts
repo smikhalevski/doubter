@@ -8,12 +8,12 @@
  * @module core
  */
 
+import './plugin/aot.js';
 import './plugin/array-essentials.js';
 import './plugin/bigint-essentials.js';
 import './plugin/date-essentials.js';
 import './plugin/number-essentials.js';
 import './plugin/object-essentials.js';
-import './plugin/object-eval.js';
 import './plugin/set-essentials.js';
 import './plugin/standard-schema.js';
 import './plugin/string-essentials.js';

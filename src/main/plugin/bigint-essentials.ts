@@ -23,9 +23,9 @@ import {
   MESSAGE_BIGINT_MIN,
   MESSAGE_BIGINT_MULTIPLE_OF,
 } from '../constants.js';
+import { addCheckOperation } from '../internal/shapes.js';
 import { BigIntShape } from '../shape/BigIntShape.js';
 import { IssueOptions, Message } from '../types.js';
-import { createIssue } from '../utils.js';
 
 declare module '../core.js' {
   export interface BigIntShape {
@@ -163,62 +163,39 @@ BigIntShape.prototype.between = function (minValue, maxValue, issueOptions) {
 };
 
 BigIntShape.prototype.gt = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value > param) {
-        return null;
-      }
-      return [createIssue(CODE_BIGINT_GT, value, MESSAGE_BIGINT_GT, param, options, issueOptions)];
-    },
-    { type: CODE_BIGINT_GT, param: BigInt(value) }
-  );
+  const param = BigInt(value);
+
+  return addCheckOperation(this, CODE_BIGINT_GT, MESSAGE_BIGINT_GT, param, issueOptions, value => value > param);
 };
 
 BigIntShape.prototype.lt = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value < param) {
-        return null;
-      }
-      return [createIssue(CODE_BIGINT_LT, value, MESSAGE_BIGINT_LT, param, options, issueOptions)];
-    },
-    { type: CODE_BIGINT_LT, param: BigInt(value) }
-  );
+  const param = BigInt(value);
+
+  return addCheckOperation(this, CODE_BIGINT_LT, MESSAGE_BIGINT_LT, param, issueOptions, value => value < param);
 };
 
 BigIntShape.prototype.min = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value >= param) {
-        return null;
-      }
-      return [createIssue(CODE_BIGINT_MIN, value, MESSAGE_BIGINT_MIN, param, options, issueOptions)];
-    },
-    { type: CODE_BIGINT_MIN, param: BigInt(value) }
-  );
+  const param = BigInt(value);
+
+  return addCheckOperation(this, CODE_BIGINT_MIN, MESSAGE_BIGINT_MIN, param, issueOptions, value => value >= param);
 };
 
 BigIntShape.prototype.max = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value <= param) {
-        return null;
-      }
-      return [createIssue(CODE_BIGINT_MAX, value, MESSAGE_BIGINT_MAX, param, options, issueOptions)];
-    },
-    { type: CODE_BIGINT_MAX, param: BigInt(value) }
-  );
+  const param = BigInt(value);
+
+  return addCheckOperation(this, CODE_BIGINT_MAX, MESSAGE_BIGINT_MAX, param, issueOptions, value => value <= param);
 };
 
 BigIntShape.prototype.multipleOf = function (divisor, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      // Division by zero throws a RangeError
-      if (param !== 0n && value % param === 0n) {
-        return null;
-      }
-      return [createIssue(CODE_BIGINT_MULTIPLE_OF, value, MESSAGE_BIGINT_MULTIPLE_OF, param, options, issueOptions)];
-    },
-    { type: CODE_BIGINT_MULTIPLE_OF, param: BigInt(divisor) }
+  const param = BigInt(divisor);
+
+  return addCheckOperation(
+    this,
+    CODE_BIGINT_MULTIPLE_OF,
+    MESSAGE_BIGINT_MULTIPLE_OF,
+    param,
+    issueOptions,
+    // Division by zero throws a RangeError
+    value => param !== 0n && value % param === 0n
   );
 };

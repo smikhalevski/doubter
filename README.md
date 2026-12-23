@@ -2179,11 +2179,11 @@ The bundle size depends on what you import:
 | Import                                                                                                                                                | Minified and gzipped |
 | :---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------: |
 | `import { string } from 'doubter/core'`                                                                                                               |               4.1 kB |
-| `import { object, string, number } from 'doubter/core'`                                                                                               |               6.5 kB |
-| `import { object, string, number } from 'doubter/core'`<br>`import 'doubter/plugin/string-essentials'`<br>`import 'doubter/plugin/number-essentials'` |               7.4 kB |
-| `import * as d from 'doubter/core'`, all exports are used                                                                                             |              12.5 kB |
-| `import { string } from 'doubter'`                                                                                                                    |              10.4 kB |
-| `import * as d from 'doubter'`, all exports are used                                                                                                  |              14.7 kB |
+| `import { object, string, number } from 'doubter/core'`                                                                                               |               6.7 kB |
+| `import { object, string, number } from 'doubter/core'`<br>`import 'doubter/plugin/string-essentials'`<br>`import 'doubter/plugin/number-essentials'` |               7.5 kB |
+| `import * as d from 'doubter/core'`, all exports are used                                                                                             |              12.6 kB |
+| `import { string } from 'doubter'`                                                                                                                    |              15.4 kB |
+| `import * as d from 'doubter'`, all exports are used                                                                                                  |              17.9 kB |
 
 `doubter` always includes all built-in plugins, so import `doubter/core` to get the smallest bundle.
 
@@ -2276,10 +2276,10 @@ The bundle size depends on what you import:
 
   Enables [Standard Schema](https://github.com/standard-schema/standard-schema#readme) API for all shapes.
 
-- [**plugin/object-eval**](https://smikhalevski.github.io/doubter/modules/plugin_object-eval.html)
+- [**plugin/aot**](https://smikhalevski.github.io/doubter/modules/plugin_aot.html)
 
-  If `new Function` calls are allowed by the environment, this plugin compiles internal methods of the `ObjectShape`
-  to boost performance.
+  If `new Function` calls are allowed by the environment, this plugin compiles shapes to boost performance. Async shapes
+  aren't compiled.
 
 ## Recommended plugins
 
@@ -2593,7 +2593,7 @@ The table below compares Doubter with [Zod](https://zod.dev) 4.6 and [Valita](ht
 <tr><td>Tree-shakeable                                                              </td><th>🟢</th><th>🟢</th><th>🟢</th></tr>
 <tr><td><a href="https://github.com/standard-schema/standard-schema#readme">Standard Schema</a></td><th>🟢</th><th>🟢</th><th>🟢</th></tr>
 <tr><td><a href="#recommended-plugins">String formats</a>                           </td><th>&ensp;🌕 <sup>7</sup></th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#built-in-plugins">Compiled shapes</a>                             </td><th>&ensp;🌕 <sup>8</sup></th><th>🟢</th><th>🔴</th></tr>
+<tr><td><a href="#built-in-plugins">Compiled shapes</a>                             </td><th>🟢</th><th>🟢</th><th>🔴</th></tr>
 <tr><td>JSON Schema conversion                                                      </td><th>🔴</th><th>🟢</th><th>🔴</th></tr>
 <tr><td><a href="#localization">Built-in translations</a>                           </td><th>🔴</th><th>🟢</th><th>🔴</th></tr>
 
@@ -2621,9 +2621,6 @@ The table below compares Doubter with [Zod](https://zod.dev) 4.6 and [Valita](ht
 
 7. Doubter has a built-in [URL check](#url). Other formats are available in
    [@doubter/plugin-string-format](https://github.com/smikhalevski/doubter-plugin-string-format#readme).
-
-8. Doubter compiles only object shapes, see [plugin/object-eval](#built-in-plugins). Zod can
-   [compile most schemas](https://zod.dev/compile).
 
 # `any`
 

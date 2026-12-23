@@ -12,9 +12,9 @@
  */
 
 import { CODE_DATE_MAX, CODE_DATE_MIN, MESSAGE_DATE_MAX, MESSAGE_DATE_MIN } from '../constants.js';
+import { addCheckOperation } from '../internal/shapes.js';
 import { DateShape } from '../shape/DateShape.js';
 import { IssueOptions, Message } from '../types.js';
-import { createIssue } from '../utils.js';
 
 declare module '../core.js' {
   export interface DateShape {
@@ -83,26 +83,28 @@ declare module '../core.js' {
 }
 
 DateShape.prototype.min = DateShape.prototype.after = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.getTime() >= param.getTime()) {
-        return null;
-      }
-      return [createIssue(CODE_DATE_MIN, value, MESSAGE_DATE_MIN, param, options, issueOptions)];
-    },
-    { type: CODE_DATE_MIN, param: new Date(value) }
+  const param = new Date(value);
+
+  return addCheckOperation(
+    this,
+    CODE_DATE_MIN,
+    MESSAGE_DATE_MIN,
+    param,
+    issueOptions,
+    value => value.getTime() >= param.getTime()
   );
 };
 
 DateShape.prototype.max = DateShape.prototype.before = function (value, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.getTime() <= param.getTime()) {
-        return null;
-      }
-      return [createIssue(CODE_DATE_MAX, value, MESSAGE_DATE_MAX, param, options, issueOptions)];
-    },
-    { type: CODE_DATE_MAX, param: new Date(value) }
+  const param = new Date(value);
+
+  return addCheckOperation(
+    this,
+    CODE_DATE_MAX,
+    MESSAGE_DATE_MAX,
+    param,
+    issueOptions,
+    value => value.getTime() <= param.getTime()
   );
 };
 

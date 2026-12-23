@@ -1,6 +1,17 @@
 import { ERROR_SYNC_UNSUPPORTED } from '../constants.js';
-import type { AnyShape, DeepPartialProtocol, DeepPartialShape, Shape } from '../shape/Shape.js';
-import { CheckResult, Issue, Ok, Operation, ParseOptions, Result } from '../types.js';
+import type { AnyShape, DeepPartialProtocol, DeepPartialShape, InferOutput, Shape } from '../shape/Shape.js';
+import {
+  CheckResult,
+  Issue,
+  IssueOptions,
+  Message,
+  Ok,
+  Operation,
+  OperationCallback,
+  ParseOptions,
+  Result,
+} from '../types.js';
+import { createIssue } from '../utils.js';
 import { ValidationError } from '../ValidationError.js';
 import { isArray, isEqual, isObjectLike } from './lang.js';
 
@@ -91,13 +102,17 @@ export function applyShape<T>(
  */
 export function unshiftIssuesPath(issues: Issue[], key: unknown): void {
   for (let i = 0; i < issues.length; ++i) {
-    const issue = issues[i];
+    const { path } = issues[i];
 
-    if (isArray(issue.path)) {
-      issue.path.unshift(key);
-    } else {
-      issue.path = [key];
+    if (!isArray(path)) {
+      issues[i].path = [key];
+      continue;
     }
+    // Faster than path.unshift(key)
+    for (let j = path.length; j > 0; --j) {
+      path[j] = path[j - 1];
+    }
+    path[0] = key;
   }
 }
 
@@ -136,6 +151,48 @@ export function captureIssues(error: unknown): Issue[] {
 export function copyOperations<S extends Shape>(baseShape: Shape, shape: S): S {
   shape.operations = baseShape.operations;
   return shape;
+}
+
+/**
+ * The operation that raises an issue if the output doesn't conform the predicate.
+ */
+export class CheckOperation implements Operation {
+  readonly isAsync = false;
+  readonly tolerance = 'auto';
+
+  constructor(
+    readonly type: string,
+    readonly param: unknown,
+    readonly callback: OperationCallback<Result>,
+    /**
+     * Returns `true` if the output is valid, so the operation can be skipped. Must not have side effects.
+     */
+    readonly predicate: (value: any) => boolean
+  ) {}
+}
+
+/**
+ * Adds {@link CheckOperation} to the shape.
+ *
+ * @param shape The shape to which the operation is added.
+ * @param code The type of the operation, and the code of the issue.
+ * @param message The default issue message.
+ * @param param The param of the operation and the issue.
+ * @param issueOptions The issue options or the issue message.
+ * @param predicate Returns `true` if the output is valid. Must not have side effects.
+ */
+export function addCheckOperation<S extends Shape>(
+  shape: S,
+  code: string,
+  message: Message,
+  param: unknown,
+  issueOptions: IssueOptions | Message | undefined,
+  predicate: (value: InferOutput<S>) => boolean
+): S {
+  const callback: OperationCallback<Result> = (value, param, options) =>
+    predicate(value) ? null : [createIssue(code, value, message, param, options, issueOptions)];
+
+  return shape['_addOperation'](new CheckOperation(code, param, callback, predicate));
 }
 
 /**

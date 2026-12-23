@@ -19,6 +19,7 @@ import {
   MESSAGE_ARRAY_MAX,
   MESSAGE_ARRAY_MIN,
 } from '../constants.js';
+import { addCheckOperation } from '../internal/shapes.js';
 import { ArrayShape } from '../shape/ArrayShape.js';
 import { AnyShape, Shape } from '../shape/Shape.js';
 import { IssueOptions, Message } from '../types.js';
@@ -86,27 +87,25 @@ ArrayShape.prototype.length = function (length, issueOptions) {
   return this.min(length, issueOptions).max(length, issueOptions);
 };
 
-ArrayShape.prototype.min = function (length, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.length >= param) {
-        return null;
-      }
-      return [createIssue(CODE_ARRAY_MIN, value, MESSAGE_ARRAY_MIN, param, options, issueOptions)];
-    },
-    { type: CODE_ARRAY_MIN, param: length }
+ArrayShape.prototype.min = function (param, issueOptions) {
+  return addCheckOperation(
+    this,
+    CODE_ARRAY_MIN,
+    MESSAGE_ARRAY_MIN,
+    param,
+    issueOptions,
+    value => value.length >= param
   );
 };
 
-ArrayShape.prototype.max = function (length, issueOptions) {
-  return this.addOperation(
-    (value, param, options) => {
-      if (value.length <= param) {
-        return null;
-      }
-      return [createIssue(CODE_ARRAY_MAX, value, MESSAGE_ARRAY_MAX, param, options, issueOptions)];
-    },
-    { type: CODE_ARRAY_MAX, param: length }
+ArrayShape.prototype.max = function (param, issueOptions) {
+  return addCheckOperation(
+    this,
+    CODE_ARRAY_MAX,
+    MESSAGE_ARRAY_MAX,
+    param,
+    issueOptions,
+    value => value.length <= param
   );
 };
 
@@ -114,20 +113,14 @@ ArrayShape.prototype.nonEmpty = function (issueOptions) {
   return this.min(1, issueOptions);
 };
 
-ArrayShape.prototype.includes = function (value, issueOptions) {
-  if (!(value instanceof Shape)) {
-    return this.addOperation(
-      (value, param, options) => {
-        if (value.includes(param)) {
-          return null;
-        }
-        return [createIssue(CODE_ARRAY_INCLUDES, value, MESSAGE_ARRAY_INCLUDES, param, options, issueOptions)];
-      },
-      { type: CODE_ARRAY_INCLUDES, param: value }
+ArrayShape.prototype.includes = function (param, issueOptions) {
+  if (!(param instanceof Shape)) {
+    return addCheckOperation(this, CODE_ARRAY_INCLUDES, MESSAGE_ARRAY_INCLUDES, param, issueOptions, value =>
+      value.includes(param)
     );
   }
 
-  if (value.isAsync) {
+  if (param.isAsync) {
     return this.addAsyncOperation(
       async (value, param, options) => {
         for (let i = 0; i < value.length; ++i) {
@@ -137,7 +130,7 @@ ArrayShape.prototype.includes = function (value, issueOptions) {
         }
         return [createIssue(CODE_ARRAY_INCLUDES, value, MESSAGE_ARRAY_INCLUDES, param, options, issueOptions)];
       },
-      { type: CODE_ARRAY_INCLUDES, param: value }
+      { type: CODE_ARRAY_INCLUDES, param }
     );
   }
 
@@ -150,6 +143,6 @@ ArrayShape.prototype.includes = function (value, issueOptions) {
       }
       return [createIssue(CODE_ARRAY_INCLUDES, value, MESSAGE_ARRAY_INCLUDES, param, options, issueOptions)];
     },
-    { type: CODE_ARRAY_INCLUDES, param: value }
+    { type: CODE_ARRAY_INCLUDES, param }
   );
 };
