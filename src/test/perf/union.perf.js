@@ -4,9 +4,12 @@ import { Ajv } from 'ajv';
 import * as myzod from 'myzod';
 import * as zod from 'zod';
 import * as doubter from '../../../lib/index.js';
+import { createInputs } from './utils.js';
 
 describe('or([string(), number(), boolean()])', () => {
-  const createTests = value => {
+  const createTests = createValue => {
+    const nextValue = createInputs(createValue);
+
     test('Ajv', () => {
       const ajv = new Ajv({ allowUnionTypes: true });
 
@@ -18,61 +21,51 @@ describe('or([string(), number(), boolean()])', () => {
 
       const validate = ajv.compile(schema);
 
-      measure(() => {
-        validate(value);
-      });
+      measure(() => validate(nextValue()));
     });
 
     test('zod', () => {
       const type = zod.union([zod.string(), zod.number(), zod.boolean()]);
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('zod aot', () => {
       const type = zod.compile(zod.union([zod.string(), zod.number(), zod.boolean()]));
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('myzod', () => {
       const type = myzod.union([myzod.string(), myzod.number(), myzod.boolean()]);
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('valita', () => {
       const type = valita.union(valita.string(), valita.number(), valita.boolean());
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('doubter', () => {
       const shape = doubter.or([doubter.string(), doubter.number(), doubter.boolean()]);
 
-      measure(() => {
-        shape.parse(value);
-      });
+      measure(() => shape.parse(nextValue()));
     });
   };
 
-  describe('"aaa"', () => createTests('aaa'));
+  describe('"aaa"', () => createTests(() => 'aaa'));
 
-  describe('111', () => createTests(111));
+  describe('111', () => createTests(() => 111));
 
-  describe('true', () => createTests(true));
+  describe('true', () => createTests(() => true));
 });
 
 describe('or([object({ foo: string() }), object({ bar: number() })])', () => {
-  const createTests = value => {
+  const createTests = createValue => {
+    const nextValue = createInputs(createValue);
+
     test('Ajv', () => {
       const ajv = new Ajv({ allowUnionTypes: true });
 
@@ -99,17 +92,13 @@ describe('or([object({ foo: string() }), object({ bar: number() })])', () => {
 
       const validate = ajv.compile(schema);
 
-      measure(() => {
-        validate(value);
-      });
+      measure(() => validate(nextValue()));
     });
 
     test('zod', () => {
       const type = zod.union([zod.object({ foo: zod.string() }).loose(), zod.object({ bar: zod.number() }).loose()]);
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('zod aot', () => {
@@ -117,9 +106,7 @@ describe('or([object({ foo: string() }), object({ bar: number() })])', () => {
         zod.union([zod.object({ foo: zod.string() }).loose(), zod.object({ bar: zod.number() }).loose()])
       );
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('myzod', () => {
@@ -128,36 +115,32 @@ describe('or([object({ foo: string() }), object({ bar: number() })])', () => {
         myzod.object({ bar: myzod.number() }, { allowUnknown: true }),
       ]);
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('valita', () => {
       const type = valita.union(valita.object({ foo: valita.string() }), valita.object({ bar: valita.number() }));
       const options = { mode: 'passthrough' };
 
-      measure(() => {
-        type.parse(value, options);
-      });
+      measure(() => type.parse(nextValue(), options));
     });
 
     test('doubter', () => {
       const shape = doubter.or([doubter.object({ foo: doubter.string() }), doubter.object({ bar: doubter.number() })]);
 
-      measure(() => {
-        shape.parse(value);
-      });
+      measure(() => shape.parse(nextValue()));
     });
   };
 
-  describe('{ foo: "aaa" }', () => createTests({ foo: 'aaa' }));
+  describe('{ foo: "aaa" }', () => createTests(() => ({ foo: 'aaa' })));
 
-  describe('{ bar: 123 }', () => createTests({ bar: 123 }));
+  describe('{ bar: 123 }', () => createTests(() => ({ bar: 123 })));
 });
 
 describe('or([object({ foo: string() }), array(number())])', () => {
-  const createTests = value => {
+  const createTests = createValue => {
+    const nextValue = createInputs(createValue);
+
     test('Ajv', () => {
       const ajv = new Ajv({ allowUnionTypes: true });
 
@@ -183,25 +166,19 @@ describe('or([object({ foo: string() }), array(number())])', () => {
 
       const validate = ajv.compile(schema);
 
-      measure(() => {
-        validate(value);
-      });
+      measure(() => validate(nextValue()));
     });
 
     test('zod', () => {
       const type = zod.union([zod.object({ foo: zod.string() }).loose(), zod.array(zod.number())]);
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('zod aot', () => {
       const type = zod.compile(zod.union([zod.object({ foo: zod.string() }).loose(), zod.array(zod.number())]));
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('myzod', () => {
@@ -210,36 +187,32 @@ describe('or([object({ foo: string() }), array(number())])', () => {
         myzod.array(myzod.number()),
       ]);
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('valita', () => {
       const type = valita.union(valita.object({ foo: valita.string() }), valita.array(valita.number()));
       const options = { mode: 'passthrough' };
 
-      measure(() => {
-        type.parse(value, options);
-      });
+      measure(() => type.parse(nextValue(), options));
     });
 
     test('doubter', () => {
       const shape = doubter.or([doubter.object({ foo: doubter.string() }), doubter.array(doubter.number())]);
 
-      measure(() => {
-        shape.parse(value);
-      });
+      measure(() => shape.parse(nextValue()));
     });
   };
 
-  describe('{ foo: "aaa" }', () => createTests({ foo: 'aaa' }));
+  describe('{ foo: "aaa" }', () => createTests(() => ({ foo: 'aaa' })));
 
-  describe('[123]', () => createTests([123]));
+  describe('[123]', () => createTests(() => [123]));
 });
 
 describe('or([object({ type: const("foo") }), object({ type: const("bar") })])', () => {
-  const createTests = value => {
+  const createTests = createValue => {
+    const nextValue = createInputs(createValue);
+
     test('Ajv', () => {
       const ajv = new Ajv({ allowUnionTypes: true });
 
@@ -266,9 +239,7 @@ describe('or([object({ type: const("foo") }), object({ type: const("bar") })])',
 
       const validate = ajv.compile(schema);
 
-      measure(() => {
-        validate(value);
-      });
+      measure(() => validate(nextValue()));
     });
 
     test('zod', () => {
@@ -277,9 +248,7 @@ describe('or([object({ type: const("foo") }), object({ type: const("bar") })])',
         zod.object({ type: zod.literal('bar') }).loose(),
       ]);
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('zod aot', () => {
@@ -290,9 +259,7 @@ describe('or([object({ type: const("foo") }), object({ type: const("bar") })])',
         ])
       );
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('myzod', () => {
@@ -301,9 +268,7 @@ describe('or([object({ type: const("foo") }), object({ type: const("bar") })])',
         myzod.object({ type: myzod.literal('bar') }, { allowUnknown: true }),
       ]);
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('valita', () => {
@@ -314,9 +279,7 @@ describe('or([object({ type: const("foo") }), object({ type: const("bar") })])',
 
       const options = { mode: 'passthrough' };
 
-      measure(() => {
-        type.parse(value, options);
-      });
+      measure(() => type.parse(nextValue(), options));
     });
 
     test('doubter', () => {
@@ -325,13 +288,11 @@ describe('or([object({ type: const("foo") }), object({ type: const("bar") })])',
         doubter.object({ type: doubter.const('bar') }),
       ]);
 
-      measure(() => {
-        shape.parse(value);
-      });
+      measure(() => shape.parse(nextValue()));
     });
   };
 
-  describe('{ type: "foo" }', () => createTests({ type: 'foo' }));
+  describe('{ type: "foo" }', () => createTests(() => ({ type: 'foo' })));
 
-  describe('{ type: "bar" }', () => createTests({ type: 'bar' }));
+  describe('{ type: "bar" }', () => createTests(() => ({ type: 'bar' })));
 });

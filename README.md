@@ -23,13 +23,13 @@
 
 Runtime validation and transformation library.
 
+- [The fastest validation library.](#performance)
 - TypeScript first.
 - Sync and async validation and transformation flows.
 - [Circular object references support.](#circular-object-references)
 - Collect all validation issues, or [exit early](#early-return).
 - [Runtime type introspection.](#introspection)
 - [Human-oriented type coercion.](#type-coercion)
-- [High performance and low memory consumption.](#performance)
 - Zero dependencies.
 - [Pluggable architecture.](#plugins)
 - Compatible with [Standard Schema](https://github.com/standard-schema/standard-schema#readme).
@@ -2462,16 +2462,21 @@ This is sufficient to enable type inference and runtime support for `deepPartial
 
 # Performance
 
-The chart below showcases the performance comparison of Doubter and its peers, in terms of millions of operations per
-second (greater is better).
+The chart below shows how fast Doubter and its peers parse a valid input, in millions of operations per second (greater
+is better).
 
-<p align="center"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/perf-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="./assets/perf-light.svg" />
-  <img alt="Performance comparison chart" src="./assets/perf-light.svg" />
-</picture></p>
+🔵&ensp;_Loose validation_ ignores unknown object keys.<br>
+🔴&ensp;_Strict validation_ raises an issue if an object has unknown keys.
 
-Tests were conducted using [TooFast](https://github.com/smikhalevski/toofast#readme) on Apple M1 with Node.js v23.11.1.
+<p align="center">
+  <img alt="Performance comparison chart" src="./assets/perf.svg" />
+</p>
+
+Zod AOT is Zod with schemas compiled ahead of time by [`z.compile`](https://zod.dev/compile). Compiled schemas parse
+invalid inputs with the regular Zod parser, so both have similar failure results.
+
+Tests were conducted using [TooFast](https://github.com/smikhalevski/toofast#readme) on Apple M1 Max with Node.js v26.11.1.
+In failure tests, each library collects all issues of an invalid input.
 
 To reproduce [the performance test suite](./src/test/perf/overall.perf.js) results, clone this repo and run:
 
@@ -2481,122 +2486,136 @@ npm run build
 npm run perf -- 'overall*'
 ```
 
-<details>
-<summary>Detailed results</summary>
-<pre><table>
-<tr><th colspan="3">Success path</th></tr>
+## Detailed results
 
-<tr><td colspan="3">🔵 <i>Loose validation</i></td></tr>
-<tr><td>doubter   </td><td align="right"> 8.4 MHz ± 0.58%</td><td align="right"> 64.2 B  ± 0.04%</td> 
-<tr><td>valita    </td><td align="right"> 4.4 MHz ± 0.14%</td><td align="right">176.0 B  ± 0.02%</td> 
-<tr><td>myzod     </td><td align="right"> 3.1 MHz ± 0.4% </td><td align="right">487.8 B  ± 0.03%</td> 
-<tr><td>zod       </td><td align="right"> 2.5 MHz ± 0.38%</td><td align="right">  1.4 kB ± 0.01%</td> 
-<tr><td>valibot   </td><td align="right"> 1.5 MHz ± 0.3% </td><td align="right">  1.1 kB ± 0.01%</td>
+Speed is in millions of operations per second (greater is better). Memory is the number of bytes allocated by an operation
+(less is better). The margin of error is at most 6%.
 
-<tr><td colspan="3">🔴 <i>Strict validation</i></td></tr>
-<tr><td>doubter   </td><td align="right"> 4.4 MHz ± 0.38%</td><td align="right">173.9 B  ± 0.04%</td> 
-<tr><td>valita    </td><td align="right"> 4.2 MHz ± 0.1% </td><td align="right"> 79.3 B  ± 0.13%</td> 
-<tr><td>myzod     </td><td align="right"> 3.6 MHz ± 0.2% </td><td align="right">231.1 B  ± 0.02%</td> 
-<tr><td>zod       </td><td align="right"> 2.9 MHz ± 0.6% </td><td align="right">  1.2 kB ± 0.01%</td> 
-<tr><td>valibot   </td><td align="right"> 1.5 MHz ± 0.27%</td><td align="right">  1.3 kB ± 0.01%</td>
+<table>
+<tr><th align="left">Name</th><th nowrap align="right">Speed, MHz</th><th nowrap align="right">Memory, B</th></tr>
+<tr><th nowrap colspan="3"><br>Success path</th></tr>
 
-<tr><th colspan="3"><br>Failure path</th></tr>
+<tr><td nowrap colspan="3">🔵 <i>Loose validation</i></td></tr>
+<tr><td>Doubter</td><td align="right">104.59</td><td align="right">0</td></tr>
+<tr><td>Ajv</td><td align="right">51.63</td><td align="right">55</td></tr>
+<tr><td nowrap>Zod AOT</td><td align="right">17.33</td><td align="right">167</td></tr>
+<tr><td>Valita</td><td align="right">6.24</td><td align="right">0</td></tr>
+<tr><td>Zod</td><td align="right">4.89</td><td nowrap align="right">1&thinsp;040</td></tr>
+<tr><td>myzod</td><td align="right">3.55</td><td align="right">371</td></tr>
+<tr><td>Valibot</td><td align="right">2.84</td><td nowrap align="right">1&thinsp;030</td></tr>
 
-<tr><td colspan="3">🔵 <i>Loose validation</i></td></tr>
-<tr><td>doubter  </td><td align="right">  4.3 MHz ± 0.52%</td><td align="right">  1.2 kB ± 0.01%</td> 
-<tr><td>valita   </td><td align="right">  2.1 MHz ± 0.28%</td><td align="right">  1.4 kB ± 0.01%</td> 
-<tr><td>myzod    </td><td align="right"> 72.4 kHz ± 0.1% </td><td align="right">  3.1 kB ± 0.02%</td> 
-<tr><td>zod      </td><td align="right"> 75.4 kHz ± 0.93%</td><td align="right"> 10.6 kB ± 0.19%</td> 
-<tr><td>valibot  </td><td align="right">952.0 kHz ± 0.25%</td><td align="right">  3.3 kB ± 0.01%</td>
+<tr><td nowrap colspan="3">🔴 <i>Strict validation</i></td></tr>
+<tr><td>Doubter</td><td align="right">56.01</td><td align="right">0</td></tr>
+<tr><td>Ajv</td><td align="right">34.76</td><td align="right">55</td></tr>
+<tr><td nowrap>Zod AOT</td><td align="right">25.53</td><td align="right">167</td></tr>
+<tr><td>Valita</td><td align="right">6.19</td><td align="right">0</td></tr>
+<tr><td>Zod</td><td align="right">4.09</td><td nowrap align="right">1&thinsp;040</td></tr>
+<tr><td>myzod</td><td align="right">3.38</td><td align="right">243</td></tr>
+<tr><td>Valibot</td><td align="right">2.76</td><td nowrap align="right">1&thinsp;030</td></tr>
 
-<tr><td colspan="3">🔴 <i>Strict validation</i></td></tr>
-<tr><td>doubter  </td><td align="right">  3.0 MHz ± 0.42%</td><td align="right">  1.2 kB ± 0.01%</td> 
-<tr><td>valita   </td><td align="right">  2.0 MHz ± 0.54%</td><td align="right">  1.5 kB ± 0%</td>    
-<tr><td>myzod    </td><td align="right"> 65.8 kHz ± 0.1% </td><td align="right">  3.0 kB ± 0.01%</td> 
-<tr><td>zod      </td><td align="right"> 77.8 kHz ± 0.97%</td><td align="right"> 10.4 kB ± 0.2%</td>  
-<tr><td>valibot  </td><td align="right">902.3 kHz ± 0.25%</td><td align="right">  3.3 kB ± 0.01%</td>
+<tr><th nowrap colspan="3"><br>Failure path</th></tr>
 
-<tr><th colspan="3"><br>Average path (Success + Failure) / 2</th></tr>
+<tr><td nowrap colspan="3">🔵 <i>Loose validation</i></td></tr>
+<tr><td>Ajv</td><td align="right">20.46</td><td align="right">587</td></tr>
+<tr><td>Doubter</td><td align="right">8.49</td><td align="right">883</td></tr>
+<tr><td>Valita</td><td align="right">3.99</td><td nowrap align="right">1&thinsp;350</td></tr>
+<tr><td>Valibot</td><td align="right">1.60</td><td nowrap align="right">3&thinsp;170</td></tr>
+<tr><td>Zod</td><td align="right">1.30</td><td nowrap align="right">3&thinsp;660</td></tr>
+<tr><td nowrap>Zod AOT</td><td align="right">1.28</td><td nowrap align="right">3&thinsp;720</td></tr>
+<tr><td>myzod</td><td align="right">0.05</td><td nowrap align="right">10&thinsp;650</td></tr>
 
-<tr><td colspan="3">🔵 <i>Loose validation</i></td></tr>
-<tr><td>doubter  </td><td align="right">  5.1 MHz ± 0.37%</td><td align="right">639.9 B  ± 0.05%</td> 
-<tr><td>valita   </td><td align="right">  2.9 MHz ± 0.16%</td><td align="right">684.7 B  ± 0.08%</td> 
-<tr><td>myzod    </td><td align="right">610.2 kHz ± 0.32%</td><td align="right">545.3 B  ± 0.12%</td> 
-<tr><td>zod      </td><td align="right">483.5 kHz ± 0.99%</td><td align="right">  2.6 kB ± 0.16%</td> 
-<tr><td>valibot  </td><td align="right">  1.1 MHz ± 0.18%</td><td align="right">  2.2 kB ± 0.04%</td>
+<tr><td nowrap colspan="3">🔴 <i>Strict validation</i></td></tr>
+<tr><td>Ajv</td><td align="right">17.48</td><td align="right">587</td></tr>
+<tr><td>Doubter</td><td align="right">6.57</td><td align="right">883</td></tr>
+<tr><td>Valita</td><td align="right">3.96</td><td nowrap align="right">1&thinsp;350</td></tr>
+<tr><td>Valibot</td><td align="right">1.67</td><td nowrap align="right">3&thinsp;180</td></tr>
+<tr><td nowrap>Zod AOT</td><td align="right">1.38</td><td nowrap align="right">3&thinsp;720</td></tr>
+<tr><td>Zod</td><td align="right">1.35</td><td nowrap align="right">3&thinsp;680</td></tr>
+<tr><td>myzod</td><td align="right">0.05</td><td nowrap align="right">10&thinsp;550</td></tr>
 
-<tr><td colspan="3">🔴 <i>Strict validation</i></td></tr>
-<tr><td>doubter   </td><td align="right">  3.2 MHz ± 0.39%</td><td align="right">727.1 B  ± 0.05%</td> 
-<tr><td>valita    </td><td align="right">  2.7 MHz ± 0.2% </td><td align="right">804.1 B  ± 0.06%</td> 
-<tr><td>myzod     </td><td align="right">455.3 kHz ± 0.32%</td><td align="right">498.8 B  ± 0.15%</td> 
-<tr><td>zod       </td><td align="right">502.8 kHz ± 1.06%</td><td align="right">  2.3 kB ± 0.18%</td> 
-<tr><td>valibot   </td><td align="right">  1.1 MHz ± 0.25%</td><td align="right">  2.2 kB ± 0.04%</td> 
-</table></pre>
-</details>
+<tr><th nowrap colspan="3"><br>Mixed path (50% success, 50% failure)</th></tr>
+
+<tr><td nowrap colspan="3">🔵 <i>Loose validation</i></td></tr>
+<tr><td>Ajv</td><td align="right">28.07</td><td align="right">323</td></tr>
+<tr><td>Doubter</td><td align="right">15.58</td><td align="right">444</td></tr>
+<tr><td>Valita</td><td align="right">4.65</td><td align="right">676</td></tr>
+<tr><td nowrap>Zod AOT</td><td align="right">2.32</td><td nowrap align="right">1&thinsp;960</td></tr>
+<tr><td>Zod</td><td align="right">2.03</td><td nowrap align="right">2&thinsp;390</td></tr>
+<tr><td>Valibot</td><td align="right">1.95</td><td nowrap align="right">2&thinsp;190</td></tr>
+<tr><td>myzod</td><td align="right">0.09</td><td nowrap align="right">5&thinsp;500</td></tr>
+
+<tr><td nowrap colspan="3">🔴 <i>Strict validation</i></td></tr>
+<tr><td>Ajv</td><td align="right">22.49</td><td align="right">323</td></tr>
+<tr><td>Doubter</td><td align="right">11.33</td><td align="right">444</td></tr>
+<tr><td>Valita</td><td align="right">4.52</td><td align="right">676</td></tr>
+<tr><td nowrap>Zod AOT</td><td align="right">2.46</td><td nowrap align="right">1&thinsp;970</td></tr>
+<tr><td>Zod</td><td align="right">2.09</td><td nowrap align="right">2&thinsp;370</td></tr>
+<tr><td>Valibot</td><td align="right">1.99</td><td nowrap align="right">2&thinsp;190</td></tr>
+<tr><td>myzod</td><td align="right">0.09</td><td nowrap align="right">5&thinsp;380</td></tr>
+</table>
 
 # Comparison with peers
 
-The table below compares Doubter with [Zod](https://zod.dev) 4.6, [Valibot](https://valibot.dev) 1.6,
-[Valita](https://github.com/badrap/valita) 0.5, and [Ajv](https://ajv.js.org) 8.20. Ajv schemas are written in JSON Schema.
+The table below compares Doubter with its peers. Ajv schemas are written in JSON Schema.
 
 🟢&ensp;Supported &emsp; 🌕&ensp;Partially supported &emsp; 🔴&ensp;Not supported
 
 <table>
 <thead>
-<tr><th></th><th width="80">Doubter</th><th width="80">Zod</th><th width="80">Valibot</th><th width="80">Valita</th><th width="80">Ajv</th></tr>
+<tr><th></th><th width="100">Doubter</th><td nowrap align="center" width="100"><b><a href="https://zod.dev">Zod</a></b> 4.6</td><td nowrap align="center" width="100"><b><a href="https://valibot.dev">Valibot</a></b> 1.6</td><td nowrap align="center" width="100"><b><a href="https://github.com/badrap/valita">Valita</a></b> 0.5</td><td nowrap align="center" width="100"><b><a href="https://ajv.js.org">Ajv</a></b> 8.20</td></tr>
 </thead>
 <tbody>
 
-<tr><td colspan="6"><br><b>Shapes and parsing</b></td></tr>
-<tr><td><a href="#static-type-inference">Static type inference</a>                  </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>&ensp;🌕 <sup>1</sup></th></tr>
-<tr><td><a href="#early-return">Early return</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>2</sup></th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#validation-errors">Custom issue codes</a>                         </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#replace-allow-and-deny-a-value">Replace/allow/deny</a>            </td><th>🟢</th><th>🔴</th><th>&ensp;🌕 <sup>3</sup></th><th>🔴</th><th>&ensp;🌕 <sup>3</sup></th></tr>
-<tr><td><a href="#exclude-a-shape">Exclude/not</a>                                  </td><th>🟢</th><th>&ensp;🌕 <sup>3</sup></th><th>&ensp;🌕 <sup>3</sup></th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#discriminated-unions">Discriminated unions</a>                    </td><th>🟢</th><th>&ensp;🌕 <sup>4</sup></th><th>&ensp;🌕 <sup>4</sup></th><th>🟢</th><th>&ensp;🌕 <sup>4</sup></th></tr>
-<tr><td>Exclusive unions                                                            </td><th>🔴</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#introspection">Introspection at runtime</a>                       </td><th>🟢</th><th>&ensp;🌕 <sup>5</sup></th><th>&ensp;🌕 <sup>5</sup></th><th>&ensp;🌕 <sup>5</sup></th><th>&ensp;🌕 <sup>5</sup></th></tr>
+<tr><td nowrap colspan="6"><br><b>Shapes and parsing</b></td></tr>
+<tr><td nowrap><a href="#static-type-inference">Static type inference</a>                  </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>1</sup></th></tr>
+<tr><td nowrap><a href="#early-return">Early return</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>2</sup></th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#validation-errors">Custom issue codes</a>                         </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#replace-allow-and-deny-a-value">Replace/allow/deny</a>            </td><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>3</sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>3</sup></th></tr>
+<tr><td><a href="#exclude-a-shape">Exclude/not</a>                                  </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>3</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>3</sup></th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#discriminated-unions">Discriminated unions</a>                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>4</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>4</sup></th><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>4</sup></th></tr>
+<tr><td nowrap>Exclusive unions                                                            </td><th>🔴</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#introspection">Introspection at runtime</a>                       </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>5</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>5</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>5</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>5</sup></th></tr>
 <tr><td><a href="#annotations-and-metadata">Annotations/metadata</a>                </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#making-objects-partial-and-required">Partial objects</a>          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#deep-partial">Deep partial</a>                                    </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#circular-object-references">Circular objects</a>                  </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#nested-shapes">Derive sub-shapes</a>                              </td><th>🟢</th><th>&ensp;🌕 <sup>6</sup></th><th>&ensp;🌕 <sup>6</sup></th><th>&ensp;🌕 <sup>6</sup></th><th>&ensp;🌕 <sup>6</sup></th></tr>
-<tr><td><a href="#key-relationships">Object key relationships</a>                   </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#parsing-context">Parsing context</a>                              </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#fallback-value">Fallback value</a>                                </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#function-fn">Function signatures</a>                              </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td>Template literals                                                           </td><th>🔴</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
-<tr><td>Bidirectional conversions                                                   </td><th>🔴</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
+<tr><td nowrap><a href="#making-objects-partial-and-required">Partial objects</a>          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
+<tr><td nowrap><a href="#deep-partial">Deep partial</a>                                    </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
+<tr><td nowrap><a href="#circular-object-references">Circular objects</a>                  </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
+<tr><td nowrap><a href="#nested-shapes">Derive sub-shapes</a>                              </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>6</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>6</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>6</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>6</sup></th></tr>
+<tr><td nowrap><a href="#key-relationships">Object key relationships</a>                   </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#parsing-context">Parsing context</a>                              </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#fallback-value">Fallback value</a>                                </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th></tr>
+<tr><td nowrap><a href="#function-fn">Function signatures</a>                              </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th></tr>
+<tr><td nowrap>Template literals                                                           </td><th>🔴</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
+<tr><td nowrap>Bidirectional conversions                                                   </td><th>🔴</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
 
-<tr><td colspan="6"><br><b>Async flow</b></td></tr>
-<tr><td><a href="#async-shapes">Async shapes</a>                                    </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#refinements">Async refinements</a>                                </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#async-conversions">Async conversions</a>                          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
-<tr><td><a href="#checks">Async checks</a>                                          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#alterations">Async alterations</a>                                </td><th>🟢</th><th>🔴</th><th>🟢</th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
-<tr><td><a href="#async-shapes">Check that shape is async</a>                       </td><th>🟢</th><th>🔴</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap colspan="6"><br><b>Async flow</b></td></tr>
+<tr><td nowrap><a href="#async-shapes">Async shapes</a>                                    </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#refinements">Async refinements</a>                                </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#async-conversions">Async conversions</a>                          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
+<tr><td nowrap><a href="#checks">Async checks</a>                                          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#alterations">Async alterations</a>                                </td><th>🟢</th><th>🔴</th><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
+<tr><td nowrap><a href="#async-shapes">Check that shape is async</a>                       </td><th>🟢</th><th>🔴</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
 
-<tr><td colspan="6"><br><b>Type coercion</b></td></tr>
-<tr><td><a href="#coerce-to-a-string">String</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>8</sup></th><th>&ensp;🌕 <sup>8</sup></th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
-<tr><td><a href="#coerce-to-a-number">Number</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>8</sup></th><th>&ensp;🌕 <sup>8</sup></th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
-<tr><td><a href="#coerce-to-a-boolean">Boolean</a>                                  </td><th>🟢</th><th>&ensp;🌕 <sup>8</sup></th><th>&ensp;🌕 <sup>8</sup></th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
-<tr><td><a href="#coerce-to-a-bigint">BigInt</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>8</sup></th><th>&ensp;🌕 <sup>8</sup></th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-date">Date</a>                                        </td><th>🟢</th><th>&ensp;🌕 <sup>8</sup></th><th>&ensp;🌕 <sup>8</sup></th><th>🔴</th><th>🔴</th></tr>
+<tr><td nowrap colspan="6"><br><b>Type coercion</b></td></tr>
+<tr><td><a href="#coerce-to-a-string">String</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#coerce-to-a-number">Number</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#coerce-to-a-boolean">Boolean</a>                                  </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#coerce-to-a-bigint">BigInt</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#coerce-to-a-date">Date</a>                                        </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th>🔴</th><th>🔴</th></tr>
 <tr><td><a href="#coerce-to-a-set">Set</a>                                          </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
 <tr><td><a href="#coerce-to-a-map">Map</a>                                          </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-an-array">Array</a>                                     </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#coerce-to-an-array">Array</a>                                     </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
 <tr><td><a href="#coerce-to-a-promise">Promise</a>                                  </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
 <tr><td><a href="#coerce-to-an-enum">Enum</a>                                       </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-const">Const</a>                                      </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#coerce-to-a-const">Const</a>                                      </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
 
 <tr><td colspan="6"><br><b>Other</b></td></tr>
 <tr><td><a href="#plugins">Plugin-centric</a>                                       </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
 <tr><td>Tree-shakeable                                                              </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="https://github.com/standard-schema/standard-schema#readme">Standard Schema</a></td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#recommended-plugins">String formats</a>                           </td><th>&ensp;🌕 <sup>9</sup></th><th>🟢</th><th>🟢</th><th>🔴</th><th>&ensp;🌕 <sup>10</sup></th></tr>
-<tr><td><a href="#built-in-plugins">Compiled shapes</a>                             </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
-<tr><td>JSON Schema conversion                                                      </td><th>🔴</th><th>🟢</th><th>&ensp;🌕 <sup>10</sup></th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#localization">Built-in translations</a>                           </td><th>🔴</th><th>🟢</th><th>&ensp;🌕 <sup>10</sup></th><th>🔴</th><th>&ensp;🌕 <sup>10</sup></th></tr>
+<tr><td nowrap><a href="https://github.com/standard-schema/standard-schema#readme">Standard Schema</a></td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
+<tr><td nowrap><a href="#recommended-plugins">String formats</a>                           </td><th nowrap><sup>&numsp;</sup> 🌕 <sup>9</sup></th><th>🟢</th><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th></tr>
+<tr><td nowrap><a href="#built-in-plugins">Compiled shapes</a>                             </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap>JSON Schema conversion                                                      </td><th>🔴</th><th>🟢</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#localization">Built-in translations</a>                           </td><th>🔴</th><th>🟢</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th><th>🔴</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th></tr>
 
 </tbody>
 </table>

@@ -2,12 +2,14 @@ import { describe, measure, test } from 'toofast';
 import { Ajv } from 'ajv';
 import * as zod from 'zod';
 import * as doubter from '../../../lib/index.js';
+import { createInputs } from './utils.js';
 
 describe('set(number())', () => {
-  const value = new Set([111, 222]);
-  const ajvValue = Array.from(value);
+  const nextValue = createInputs(() => new Set([111, 222]));
+  // Ajv cannot validate a Set
+  const nextArray = createInputs(() => [111, 222]);
 
-  test('Ajv', () => {
+  test('Ajv (array of unique items)', () => {
     const ajv = new Ajv();
 
     const schema = {
@@ -22,32 +24,24 @@ describe('set(number())', () => {
 
     const validate = ajv.compile(schema);
 
-    measure(() => {
-      validate(ajvValue);
-    });
+    measure(() => validate(nextArray()));
   });
 
   test('zod', () => {
     const type = zod.set(zod.number());
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('zod aot', () => {
     const type = zod.compile(zod.set(zod.number()));
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('doubter', () => {
     const shape = doubter.set(doubter.number());
 
-    measure(() => {
-      shape.parse(value);
-    });
+    measure(() => shape.parse(nextValue()));
   });
 });

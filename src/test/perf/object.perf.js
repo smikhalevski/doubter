@@ -4,12 +4,13 @@ import { Ajv } from 'ajv';
 import * as myzod from 'myzod';
 import * as zod from 'zod';
 import * as doubter from '../../../lib/index.js';
+import { createInputs } from './utils.js';
 
 describe('object({ foo: string(), bar: number() })', () => {
-  const value = {
+  const nextValue = createInputs(() => ({
     foo: 'aaa',
     bar: 111,
-  };
+  }));
 
   test('Ajv', () => {
     const ajv = new Ajv();
@@ -26,9 +27,7 @@ describe('object({ foo: string(), bar: number() })', () => {
 
     const validate = ajv.compile(schema);
 
-    measure(() => {
-      validate(value);
-    });
+    measure(() => validate(nextValue()));
   });
 
   test('doubter', () => {
@@ -37,9 +36,7 @@ describe('object({ foo: string(), bar: number() })', () => {
       bar: doubter.number(),
     });
 
-    measure(() => {
-      shape.parse(value);
-    });
+    measure(() => shape.parse(nextValue()));
   });
 
   test('zod', () => {
@@ -50,9 +47,7 @@ describe('object({ foo: string(), bar: number() })', () => {
       })
       .loose();
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('zod aot', () => {
@@ -65,9 +60,7 @@ describe('object({ foo: string(), bar: number() })', () => {
         .loose()
     );
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('myzod', () => {
@@ -79,9 +72,7 @@ describe('object({ foo: string(), bar: number() })', () => {
       { allowUnknown: true }
     );
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('valita', () => {
@@ -92,17 +83,15 @@ describe('object({ foo: string(), bar: number() })', () => {
 
     const options = { mode: 'passthrough' };
 
-    measure(() => {
-      type.parse(value, options);
-    });
+    measure(() => type.parse(nextValue(), options));
   });
 });
 
 describe('object({ foo: string() }).rest(string())', () => {
-  const value = {
+  const nextValue = createInputs(() => ({
     foo: 'aaa',
     bar: 'bbb',
-  };
+  }));
 
   test('Ajv', () => {
     const ajv = new Ajv();
@@ -113,14 +102,13 @@ describe('object({ foo: string() }).rest(string())', () => {
       properties: {
         foo: { type: 'string' },
       },
+      required: ['foo'],
       additionalProperties: { type: 'string' },
     };
 
     const validate = ajv.compile(schema);
 
-    measure(() => {
-      validate(value);
-    });
+    measure(() => validate(nextValue()));
   });
 
   test('zod', () => {
@@ -130,9 +118,7 @@ describe('object({ foo: string() }).rest(string())', () => {
       })
       .catchall(zod.string());
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('zod aot', () => {
@@ -144,9 +130,7 @@ describe('object({ foo: string() }).rest(string())', () => {
         .catchall(zod.string())
     );
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('valita', () => {
@@ -156,9 +140,7 @@ describe('object({ foo: string() }).rest(string())', () => {
       })
       .rest(valita.string());
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('doubter', () => {
@@ -168,17 +150,15 @@ describe('object({ foo: string() }).rest(string())', () => {
       })
       .rest(doubter.string());
 
-    measure(() => {
-      shape.parse(value);
-    });
+    measure(() => shape.parse(nextValue()));
   });
 });
 
 describe('object({ foo: string(), bar: number() }).exact()', () => {
-  const value = {
+  const nextValue = createInputs(() => ({
     foo: 'aaa',
     bar: 111,
-  };
+  }));
 
   test('Ajv', () => {
     const ajv = new Ajv();
@@ -190,14 +170,13 @@ describe('object({ foo: string(), bar: number() }).exact()', () => {
         foo: { type: 'string' },
         bar: { type: 'number' },
       },
+      required: ['foo', 'bar'],
       additionalProperties: false,
     };
 
     const validate = ajv.compile(schema);
 
-    measure(() => {
-      validate(value);
-    });
+    measure(() => validate(nextValue()));
   });
 
   test('zod', () => {
@@ -208,9 +187,7 @@ describe('object({ foo: string(), bar: number() }).exact()', () => {
       })
       .strict();
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('zod aot', () => {
@@ -223,9 +200,7 @@ describe('object({ foo: string(), bar: number() }).exact()', () => {
         .strict()
     );
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('myzod', () => {
@@ -234,9 +209,7 @@ describe('object({ foo: string(), bar: number() }).exact()', () => {
       bar: myzod.number(),
     });
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('valita', () => {
@@ -245,9 +218,7 @@ describe('object({ foo: string(), bar: number() }).exact()', () => {
       bar: valita.number(),
     });
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('doubter', () => {
@@ -258,8 +229,6 @@ describe('object({ foo: string(), bar: number() }).exact()', () => {
       })
       .exact();
 
-    measure(() => {
-      shape.parse(value);
-    });
+    measure(() => shape.parse(nextValue()));
   });
 });

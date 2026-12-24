@@ -4,9 +4,10 @@ import { Ajv } from 'ajv';
 import * as myzod from 'myzod';
 import * as zod from 'zod';
 import * as doubter from '../../../lib/index.js';
+import { createInputs } from './utils.js';
 
 describe('record(string(), number())', () => {
-  const value = { a: 1, b: 2, c: 3 };
+  const nextValue = createInputs(() => ({ a: 1, b: 2, c: 3 }));
 
   test('Ajv', () => {
     const validate = new Ajv().compile({
@@ -16,48 +17,36 @@ describe('record(string(), number())', () => {
       additionalProperties: { type: 'number' },
     });
 
-    measure(() => {
-      validate(value);
-    });
+    measure(() => validate(nextValue()));
   });
 
   test('zod', () => {
     const type = zod.record(zod.string(), zod.number());
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('zod aot', () => {
     const type = zod.compile(zod.record(zod.string(), zod.number()));
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('myzod', () => {
     const type = myzod.record(myzod.number());
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('valita', () => {
     const type = valita.record(valita.number());
 
-    measure(() => {
-      type.parse(value);
-    });
+    measure(() => type.parse(nextValue()));
   });
 
   test('doubter', () => {
     const shape = doubter.record(doubter.string(), doubter.number());
 
-    measure(() => {
-      shape.parse(value);
-    });
+    measure(() => shape.parse(nextValue()));
   });
 });

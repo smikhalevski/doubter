@@ -1,8 +1,9 @@
 import { describe, measure, test } from 'toofast';
 import { inspect } from '../../../lib/utils.js';
+import { createInputs } from './utils.js';
 
 describe('inspect', () => {
-  const value = {
+  const nextValue = createInputs(() => ({
     a1: [1, 2, 3],
     a2: 'foo',
     a3: false,
@@ -10,17 +11,13 @@ describe('inspect', () => {
       a41: 'bar',
       a42: 3.1415,
     },
-  };
+  }));
 
   test('inspect(…)', () => {
-    measure(() => {
-      inspect(value);
-    });
+    measure(() => inspect(nextValue()));
   });
 
   test('JSON.stringify(…)', () => {
-    measure(() => {
-      JSON.stringify(value);
-    });
+    measure(() => JSON.stringify(nextValue()));
   });
 });

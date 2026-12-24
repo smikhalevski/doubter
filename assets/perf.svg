@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="448" viewBox="0 0 720 448" role="img" aria-labelledby="title">
+<title id="title">Millions of valid inputs parsed per second</title>
+<style>
+  svg { font: 16px Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  text { fill: #1f2328; }
+  .grid { stroke: #d8dee4; }
+  .axis { fill: none; stroke: #1f2328; }
+  .loose { fill: #4285f4; }
+  .strict { fill: #ea4335; }
+  .name { font-weight: 700; }
+  .value { font-size: 13px; }
+  .end { text-anchor: end; }
+  .middle { text-anchor: middle; }
+
+  @media (prefers-color-scheme: dark) {
+    text { fill: #f0f6fc; }
+    .grid { stroke: #30363d; }
+    .axis { stroke: #f0f6fc; }
+  }
+</style>
+
+<text class="middle" x="130" y="406">0</text>
+<path class="grid" d="M221.67 4V382"/>
+<text class="middle" x="221.67" y="406">20</text>
+<path class="grid" d="M313.33 4V382"/>
+<text class="middle" x="313.33" y="406">40</text>
+<path class="grid" d="M405 4V382"/>
+<text class="middle" x="405" y="406">60</text>
+<path class="grid" d="M496.67 4V382"/>
+<text class="middle" x="496.67" y="406">80</text>
+<path class="grid" d="M588.33 4V382"/>
+<text class="middle" x="588.33" y="406">100</text>
+<path class="grid" d="M680 4V382"/>
+<text class="middle" x="680" y="406">120</text>
+<text class="middle" x="405" y="436">Millions of operations per second</text>
+
+<text class="end" x="120" y="40"><tspan class="name">Doubter</tspan> 5.3.0</text>
+<path class="loose" d="M130 14h475.37q4 0 4 4v11q0 4 -4 4h-475.37z"/>
+<text class="value" x="615.37" y="28">104.6</text>
+<path class="strict" d="M130 35h252.71q4 0 4 4v11q0 4 -4 4h-252.71z"/>
+<text class="value" x="392.71" y="49">56.0</text>
+
+<text class="end" x="120" y="92"><tspan class="name">Ajv</tspan> 8.20.0</text>
+<path class="loose" d="M130 66h232.64q4 0 4 4v11q0 4 -4 4h-232.64z"/>
+<text class="value" x="372.64" y="80">51.6</text>
+<path class="strict" d="M130 87h155.32q4 0 4 4v11q0 4 -4 4h-155.32z"/>
+<text class="value" x="295.32" y="101">34.8</text>
+
+<text class="end" x="120" y="144"><tspan class="name">Zod AOT</tspan> 4.6.7</text>
+<path class="loose" d="M130 118h75.43q4 0 4 4v11q0 4 -4 4h-75.43z"/>
+<text class="value" x="215.43" y="132">17.3</text>
+<path class="strict" d="M130 139h113.01q4 0 4 4v11q0 4 -4 4h-113.01z"/>
+<text class="value" x="253.01" y="153">25.5</text>
+
+<text class="end" x="120" y="196"><tspan class="name">Valita</tspan> 0.5.6</text>
+<path class="loose" d="M130 170h24.6q4 0 4 4v11q0 4 -4 4h-24.6z"/>
+<text class="value" x="164.6" y="184">6.2</text>
+<path class="strict" d="M130 191h24.37q4 0 4 4v11q0 4 -4 4h-24.37z"/>
+<text class="value" x="164.37" y="205">6.2</text>
+
+<text class="end" x="120" y="248"><tspan class="name">Zod</tspan> 4.6.7</text>
+<path class="loose" d="M130 222h18.41q4 0 4 4v11q0 4 -4 4h-18.41z"/>
+<text class="value" x="158.41" y="236">4.9</text>
+<path class="strict" d="M130 243h14.75q4 0 4 4v11q0 4 -4 4h-14.75z"/>
+<text class="value" x="154.75" y="257">4.1</text>
+
+<text class="end" x="120" y="300"><tspan class="name">myzod</tspan> 1.12.1</text>
+<path class="loose" d="M130 274h12.27q4 0 4 4v11q0 4 -4 4h-12.27z"/>
+<text class="value" x="152.27" y="288">3.6</text>
+<path class="strict" d="M130 295h11.49q4 0 4 4v11q0 4 -4 4h-11.49z"/>
+<text class="value" x="151.49" y="309">3.4</text>
+
+<text class="end" x="120" y="352"><tspan class="name">Valibot</tspan> 1.6.0</text>
+<path class="loose" d="M130 326h9.02q4 0 4 4v11q0 4 -4 4h-9.02z"/>
+<text class="value" x="149.02" y="340">2.8</text>
+<path class="strict" d="M130 347h8.65q4 0 4 4v11q0 4 -4 4h-8.65z"/>
+<text class="value" x="148.65" y="361">2.8</text>
+
+<path class="axis" d="M130 4V382H680"/>
+</svg>

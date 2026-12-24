@@ -5,10 +5,12 @@ import * as myzod from 'myzod';
 import * as valibot from 'valibot';
 import * as zod from 'zod';
 import * as doubter from '../../../lib/index.js';
+import { createInputs } from './utils.js';
 
 describe('Overall', () => {
+  // All libraries report every issue: Ajv and myzod stop at the first one by default
   const createOverallTests = (isSuccessMeasureEnabled, isFailureMeasureEnabled) => {
-    const validValue = {
+    const nextValidValue = createInputs(() => ({
       a1: [1, 2, 3],
       a2: 'foo',
       a3: false,
@@ -16,9 +18,9 @@ describe('Overall', () => {
         a41: 'bar',
         a42: 3.1415,
       },
-    };
+    }));
 
-    const invalidValue = {
+    const nextInvalidValue = createInputs(() => ({
       a1: [1, 2, '3'],
       a2: 0xf00,
       a3: false,
@@ -26,7 +28,7 @@ describe('Overall', () => {
         a41: 'bar',
         a42: '3.1415',
       },
-    };
+    }));
 
     describe('Loose validation', () => {
       test('doubter', () => {
@@ -41,20 +43,16 @@ describe('Overall', () => {
         });
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            shape.parse(validValue);
-          });
+          measure(() => shape.parse(nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            shape.try(invalidValue);
-          });
+          measure(() => shape.try(nextInvalidValue()));
         }
       });
 
       test('Ajv', () => {
-        const ajv = new Ajv();
+        const ajv = new Ajv({ allErrors: true });
 
         const schema = {
           $id: 'test',
@@ -93,15 +91,11 @@ describe('Overall', () => {
         const validate = ajv.compile(schema);
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            validate(validValue);
-          });
+          measure(() => validate(nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            validate(invalidValue);
-          });
+          measure(() => validate(nextInvalidValue()));
         }
       });
 
@@ -121,15 +115,11 @@ describe('Overall', () => {
           .loose();
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            type.parse(validValue);
-          });
+          measure(() => type.parse(nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            type.safeParse(invalidValue);
-          });
+          measure(() => type.safeParse(nextInvalidValue()));
         }
       });
 
@@ -151,15 +141,11 @@ describe('Overall', () => {
         );
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            type.parse(validValue);
-          });
+          measure(() => type.parse(nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            type.safeParse(invalidValue);
-          });
+          measure(() => type.safeParse(nextInvalidValue()));
         }
       });
 
@@ -174,22 +160,18 @@ describe('Overall', () => {
                 a41: myzod.enum(['foo', 'bar']),
                 a42: myzod.number(),
               },
-              { allowUnknown: true }
+              { allowUnknown: true, collectErrors: true }
             ),
           },
-          { allowUnknown: true }
+          { allowUnknown: true, collectErrors: true }
         );
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            type.parse(validValue);
-          });
+          measure(() => type.parse(nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            type.try(invalidValue);
-          });
+          measure(() => type.try(nextInvalidValue()));
         }
       });
 
@@ -207,15 +189,11 @@ describe('Overall', () => {
         const options = { mode: 'passthrough' };
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            type.parse(validValue, options);
-          });
+          measure(() => type.parse(nextValidValue(), options));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            type.try(invalidValue, options).issues;
-          });
+          measure(() => type.try(nextInvalidValue(), options).issues);
         }
       });
 
@@ -231,15 +209,11 @@ describe('Overall', () => {
         });
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            valibot.parse(schema, validValue);
-          });
+          measure(() => valibot.parse(schema, nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            valibot.safeParse(schema, invalidValue);
-          });
+          measure(() => valibot.safeParse(schema, nextInvalidValue()));
         }
       });
     });
@@ -261,20 +235,16 @@ describe('Overall', () => {
           .exact();
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            shape.parse(validValue);
-          });
+          measure(() => shape.parse(nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            shape.try(invalidValue);
-          });
+          measure(() => shape.try(nextInvalidValue()));
         }
       });
 
       test('Ajv', () => {
-        const ajv = new Ajv();
+        const ajv = new Ajv({ allErrors: true });
 
         const schema = {
           $id: 'test',
@@ -315,15 +285,11 @@ describe('Overall', () => {
         const validate = ajv.compile(schema);
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            validate(validValue);
-          });
+          measure(() => validate(nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            validate(invalidValue);
-          });
+          measure(() => validate(nextInvalidValue()));
         }
       });
 
@@ -343,15 +309,11 @@ describe('Overall', () => {
           .strict();
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            type.parse(validValue);
-          });
+          measure(() => type.parse(nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            type.safeParse(invalidValue);
-          });
+          measure(() => type.safeParse(nextInvalidValue()));
         }
       });
 
@@ -373,39 +335,37 @@ describe('Overall', () => {
         );
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            type.parse(validValue);
-          });
+          measure(() => type.parse(nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            type.safeParse(invalidValue);
-          });
+          measure(() => type.safeParse(nextInvalidValue()));
         }
       });
 
       test('myzod', () => {
-        const type = myzod.object({
-          a1: myzod.array(myzod.number().withPredicate(Number.isInteger)),
-          a2: myzod.string().min(3),
-          a3: myzod.boolean(),
-          a4: myzod.object({
-            a41: myzod.enum(['foo', 'bar']),
-            a42: myzod.number(),
-          }),
-        });
+        const type = myzod.object(
+          {
+            a1: myzod.array(myzod.number().withPredicate(Number.isInteger)),
+            a2: myzod.string().min(3),
+            a3: myzod.boolean(),
+            a4: myzod.object(
+              {
+                a41: myzod.enum(['foo', 'bar']),
+                a42: myzod.number(),
+              },
+              { collectErrors: true }
+            ),
+          },
+          { collectErrors: true }
+        );
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            type.parse(validValue);
-          });
+          measure(() => type.parse(nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            type.try(invalidValue);
-          });
+          measure(() => type.try(nextInvalidValue()));
         }
       });
 
@@ -421,15 +381,11 @@ describe('Overall', () => {
         });
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            type.parse(validValue);
-          });
+          measure(() => type.parse(nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            type.try(invalidValue).issues;
-          });
+          measure(() => type.try(nextInvalidValue()).issues);
         }
       });
 
@@ -445,21 +401,17 @@ describe('Overall', () => {
         });
 
         if (isSuccessMeasureEnabled) {
-          measure(() => {
-            valibot.parse(schema, validValue);
-          });
+          measure(() => valibot.parse(schema, nextValidValue()));
         }
 
         if (isFailureMeasureEnabled) {
-          measure(() => {
-            valibot.safeParse(schema, invalidValue);
-          });
+          measure(() => valibot.safeParse(schema, nextInvalidValue()));
         }
       });
     });
   };
 
-  describe('Average path', () => createOverallTests(true, true));
+  describe('Mixed path (50% success, 50% failure)', () => createOverallTests(true, true));
 
   describe('Success path', () => createOverallTests(true, false));
 
@@ -467,7 +419,7 @@ describe('Overall', () => {
 });
 
 describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
-  const value = {
+  const nextValue = createInputs(() => ({
     a1: 1,
     a2: -1,
     a3: Number.MAX_VALUE,
@@ -479,7 +431,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
       a72: 1,
       a73: false,
     },
-  };
+  }));
 
   describe('Loose validation', () => {
     test('Ajv', () => {
@@ -529,9 +481,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
 
       const validate = ajv.compile(schema);
 
-      measure(() => {
-        validate(value);
-      });
+      measure(() => validate(nextValue()));
     });
 
     test('zod', () => {
@@ -553,9 +503,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
         })
         .loose();
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('zod aot', () => {
@@ -579,9 +527,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
           .loose()
       );
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('myzod', () => {
@@ -605,9 +551,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
         { allowUnknown: true }
       );
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('valita', () => {
@@ -627,9 +571,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
 
       const options = { mode: 'passthrough' };
 
-      measure(() => {
-        type.parse(value, options);
-      });
+      measure(() => type.parse(nextValue(), options));
     });
 
     test('valibot', () => {
@@ -647,9 +589,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
         }),
       });
 
-      measure(() => {
-        valibot.parse(schema, value);
-      });
+      measure(() => valibot.parse(schema, nextValue()));
     });
 
     test('doubter', () => {
@@ -667,9 +607,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
         }),
       });
 
-      measure(() => {
-        shape.parse(value);
-      });
+      measure(() => shape.parse(nextValue()));
     });
   });
 
@@ -723,9 +661,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
 
       const validate = ajv.compile(schema);
 
-      measure(() => {
-        validate(value);
-      });
+      measure(() => validate(nextValue()));
     });
 
     test('zod', () => {
@@ -747,9 +683,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
         })
         .strict();
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('zod aot', () => {
@@ -773,9 +707,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
           .strict()
       );
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('myzod', () => {
@@ -793,9 +725,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
         }),
       });
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('valita', () => {
@@ -813,9 +743,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
         }),
       });
 
-      measure(() => {
-        type.parse(value);
-      });
+      measure(() => type.parse(nextValue()));
     });
 
     test('valibot', () => {
@@ -833,9 +761,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
         }),
       });
 
-      measure(() => {
-        valibot.parse(schema, value);
-      });
+      measure(() => valibot.parse(schema, nextValue()));
     });
 
     test('doubter', () => {
@@ -857,9 +783,7 @@ describe('https://moltar.github.io/typescript-runtime-type-benchmarks/', () => {
         })
         .exact();
 
-      measure(() => {
-        shape.parse(value);
-      });
+      measure(() => shape.parse(nextValue()));
     });
   });
 });
