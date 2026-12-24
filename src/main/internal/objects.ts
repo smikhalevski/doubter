@@ -22,30 +22,33 @@ export const hasOwn =
   Object.hasOwn || ((obj: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(obj, key));
 
 /**
- * Shallow-clones a dictionary-like object.
- */
-export function cloneObject(dict: Record<string, any>): Record<string, any> {
-  const prototype = Object.getPrototypeOf(dict);
-
-  if (prototype === Object.prototype) {
-    return { ...dict };
-  }
-
-  const obj = Object.create(prototype);
-
-  for (const key in dict) {
-    setProperty(obj, key, dict[key]);
-  }
-  return obj;
-}
-
-/**
  * Sets the prototype of the source to the plain object.
+ *
+ * An object is updated while it is plain, otherwise an assignment may call a setter of the prototype, or fail if the
+ * prototype has a read-only property with the same key.
  */
 export function restorePrototype(source: Record<string, any>, obj: Record<string, any>): Record<string, any> {
   const prototype = Object.getPrototypeOf(source);
 
   return prototype === Object.prototype ? obj : Object.setPrototypeOf(obj, prototype);
+}
+
+/**
+ * Does the same as {@link restorePrototype} for the clone of the source that was created with the spread syntax:
+ * inherited enumerable properties of the source are added to the clone first.
+ */
+export function restoreClone(source: Record<string, any>, clone: Record<string, any>): Record<string, any> {
+  const prototype = Object.getPrototypeOf(source);
+
+  if (prototype === Object.prototype) {
+    return clone;
+  }
+  for (const key in source) {
+    if (!hasOwn(clone, key)) {
+      setProperty(clone, key, source[key]);
+    }
+  }
+  return Object.setPrototypeOf(clone, prototype);
 }
 
 /**
@@ -66,10 +69,10 @@ export function pickKeys(source: Record<string, any>, keys: readonly string[], c
 }
 
 /**
- * Shallow-clones a dictionary-like object picking only the first `count` number of keys.
+ * Returns the plain object that has only the first `count` number of keys of a dictionary-like object.
  */
 export function cloneRecord(dict: Record<string, any>, count: number): Record<string, any> {
-  const obj = Object.create(Object.getPrototypeOf(dict));
+  const obj = {};
 
   let index = 0;
 

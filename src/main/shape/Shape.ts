@@ -9,6 +9,7 @@ import {
 import { isArray, isEqual } from '../internal/lang.js';
 import {
   adaptCheckResult,
+  AlterOperation,
   captureIssues,
   composeOperations,
   defaultParseOptions,
@@ -587,16 +588,15 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
   alter(cb: OperationCallback<OutputValue, OutputValue>, options?: OperationOptions): this;
 
   alter(cb: OperationCallback<OutputValue>, options: OperationOptions = {}): Shape {
-    const { type = cb, param, tolerance } = options;
+    const { type = cb, param, tolerance = 'auto' } = options;
 
-    return this.addOperation(
-      (value, param, options) => {
-        const output = cb(value, param, options);
+    const callback: OperationCallback<Result> = (value, param, options) => {
+      const output = cb(value, param, options);
 
-        return isEqual(value, output) ? null : ok(output);
-      },
-      { type, param, tolerance }
-    );
+      return isEqual(value, output) ? null : ok(output);
+    };
+
+    return this._addOperation(new AlterOperation(type, param, tolerance, callback, cb));
   }
 
   /**

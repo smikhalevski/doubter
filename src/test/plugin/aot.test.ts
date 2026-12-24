@@ -2,11 +2,13 @@ import { describe, expect, test, vi } from 'vitest';
 import {
   CODE_ANY_REFINE,
   CODE_TYPE_ARRAY,
+  CODE_TYPE_BOOLEAN,
   CODE_TYPE_CONST,
   CODE_TYPE_NUMBER,
   CODE_TYPE_OBJECT,
   CODE_TYPE_STRING,
   CODE_TYPE_UNION,
+  ERROR_ASYNC_FUNCTION,
   ERROR_SYNC_UNSUPPORTED,
 } from '../../main/constants.js';
 import { ObjectShape, ReadonlyShape, StringShape } from '../../main/core.js';
@@ -157,6 +159,87 @@ describe('operations', () => {
     expect(shape.parse(' aa ')).toBe('aa');
     expect(getCodes(shape.try(' a '))).toEqual([['string.min', undefined]]);
     expect(cbMock).toHaveBeenCalledTimes(2);
+  });
+
+  test('alters the output of the previous alteration', () => {
+    const shape = d
+      .string()
+      .alter(value => value + 'b')
+      .alter((value, param) => value + param, { param: 'c' });
+
+    expect(shape.parse('a')).toBe('abc');
+    expect(shape.try('a')).toEqual({ ok: true, value: 'abc' });
+    expect(shape.parseOrDefault('a')).toBe('abc');
+  });
+
+  test('does not clone an object if an altered property is equal to the input property', () => {
+    const shape = d.object({ key1: d.string().toLowerCase(), key2: d.array(d.string().trim()) });
+
+    const input1 = { key1: 'aaa', key2: ['bbb'] };
+    const input2 = { key1: 'AAA', key2: [' bbb '] };
+
+    expect(shape.parse(input1)).toBe(input1);
+    expect(shape.parse(input2)).toEqual(input1);
+    expect(input2).toEqual({ key1: 'AAA', key2: [' bbb '] });
+  });
+
+  test('applies operations after an alteration has failed', () => {
+    const cbMock = vi.fn(() => false);
+
+    const shape = d
+      .string()
+      .alter(() => {
+        throw new d.ValidationError([{ code: 'aaa' }]);
+      })
+      .refine(cbMock, { code: 'bbb' });
+
+    expect(getCodes(shape.try('xxx'))).toEqual([
+      ['aaa', undefined],
+      ['bbb', undefined],
+    ]);
+    expect(cbMock).toHaveBeenCalledTimes(1);
+    expect(cbMock).toHaveBeenNthCalledWith(1, 'xxx', undefined, { isEarlyReturn: false });
+
+    expect(getCodes(shape.try('xxx', { isEarlyReturn: true }))).toEqual([['aaa', undefined]]);
+    expect(cbMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not apply operations after an alteration with the abort tolerance has failed', () => {
+    const cbMock = vi.fn(() => false);
+
+    const shape = d
+      .string()
+      .alter(
+        () => {
+          throw new d.ValidationError([{ code: 'aaa' }]);
+        },
+        { tolerance: 'abort' }
+      )
+      .refine(cbMock);
+
+    expect(getCodes(shape.try('xxx'))).toEqual([['aaa', undefined]]);
+    expect(cbMock).not.toHaveBeenCalled();
+  });
+
+  test('does not apply an alteration with the skip tolerance if there are issues', () => {
+    const cbMock = vi.fn(value => value);
+
+    const shape = d
+      .string()
+      .refine(() => false, { code: 'aaa' })
+      .alter(cbMock, { tolerance: 'skip' });
+
+    expect(getCodes(shape.try('xxx'))).toEqual([['aaa', undefined]]);
+    expect(cbMock).not.toHaveBeenCalled();
+  });
+
+  test('rethrows an error thrown by an alteration', () => {
+    const shape = d.string().alter(() => {
+      throw new Error('expected');
+    });
+
+    expect(() => shape.parse('xxx')).toThrow(new Error('expected'));
+    expect(() => shape.try('xxx')).toThrow(new Error('expected'));
   });
 
   test('applies a check to the changed value once', () => {
@@ -527,6 +610,48 @@ describe('objects', () => {
 });
 
 describe('collections', () => {
+  test('does not call accessors of the prototype when a class instance is cloned', () => {
+    const setterMock = vi.fn();
+
+    class Foo {
+      key3 = ' aaa ';
+
+      get key1() {
+        return ' bbb ';
+      }
+
+      set key1(value) {
+        setterMock(value);
+      }
+    }
+
+    const foo = Object.defineProperty(new Foo(), 'key1', { value: ' ccc ', enumerable: true });
+
+    const output1 = d.object({ key1: d.string().trim() }).parse(new Foo());
+    const output2 = d.object({ key1: d.string().trim() }).rest(d.string().trim()).parse(new Foo());
+    const output3 = d.object({ key2: d.record(d.string().trim()) }).parse({ key2: foo }).key2;
+
+    expect(output1).toBeInstanceOf(Foo);
+    expect(Object.entries(output1)).toEqual([
+      ['key3', ' aaa '],
+      ['key1', 'bbb'],
+    ]);
+
+    expect(output2).toBeInstanceOf(Foo);
+    expect(Object.entries(output2)).toEqual([
+      ['key3', 'aaa'],
+      ['key1', 'bbb'],
+    ]);
+
+    expect(output3).toBeInstanceOf(Foo);
+    expect(Object.entries(output3)).toEqual([
+      ['key3', 'aaa'],
+      ['key1', 'ccc'],
+    ]);
+
+    expect(setterMock).not.toHaveBeenCalled();
+  });
+
   test('clones a class instance only if its properties are stripped or changed', () => {
     class Foo {
       #key1 = 'aaa';
@@ -549,14 +674,14 @@ describe('collections', () => {
     ]);
   });
 
-  test('throws if the changed property is read-only', () => {
+  test('sets the changed property even if it is read-only in the prototype', () => {
     class Foo {
       get key1() {
         return ' aaa ';
       }
     }
 
-    expect(() => d.object({ key1: d.string().trim() }).parse(new Foo())).toThrow(TypeError);
+    expect(d.object({ key1: d.string().trim() }).parse(new Foo()).key1).toBe('aaa');
     expect(d.object({ key1: d.string().trim() }).strip().parse(new Foo()).key1).toBe('aaa');
   });
 
@@ -626,6 +751,71 @@ describe('collections', () => {
     ).toEqual({ key1: 'aaa', key2: 'bbb' });
   });
 
+  test('parses keys and values of a map', () => {
+    const shape = d.map(d.string(), d.number());
+    const input = new Map([
+      ['aaa', 111],
+      ['bbb', 222],
+      ['ccc', 333],
+    ]);
+
+    expect(shape.parse(input)).toBe(input);
+    expect(shape.parse(new Map())).toEqual(new Map());
+    expect(getCodes(shape.try(new Map<unknown, unknown>([...input, [444, 'ddd'], ['eee', 'fff']])))).toEqual([
+      [CODE_TYPE_STRING, [444]],
+      [CODE_TYPE_NUMBER, [444]],
+      [CODE_TYPE_NUMBER, ['eee']],
+    ]);
+  });
+
+  test('parses nested maps', () => {
+    const shape = d.object({ key1: d.map(d.string(), d.map(d.number(), d.array(d.boolean()))) });
+    const input = { key1: new Map([['aaa', new Map([[111, [true, false]]])]]) };
+
+    expect(shape.parse(input)).toBe(input);
+    expect(getCodes(shape.try({ key1: new Map([['aaa', new Map([[111, [true, 222]]])]]) }))).toEqual([
+      [CODE_TYPE_BOOLEAN, ['key1', 'aaa', 111, 1]],
+    ]);
+    expect(getCodes(shape.try({ key1: new Map([['aaa', new Map([['bbb', []]])]]) }))).toEqual([
+      [CODE_TYPE_NUMBER, ['key1', 'aaa', 'bbb']],
+    ]);
+  });
+
+  test('parses a map that is an instance of a subclass', () => {
+    class SortedMap<K, V> extends Map<K, V> {
+      *keys(): MapIterator<K> {
+        yield* Array.from(super.keys()).sort();
+      }
+
+      *values(): MapIterator<V> {
+        for (const key of this.keys()) {
+          yield this.get(key)!;
+        }
+      }
+
+      *entries(): MapIterator<[K, V]> {
+        for (const key of this.keys()) {
+          yield [key, this.get(key)!];
+        }
+      }
+
+      [Symbol.iterator]() {
+        return this.entries();
+      }
+    }
+
+    const shape = d.map(d.string(), d.number());
+    const input = new SortedMap([
+      ['bbb', 222],
+      ['aaa', 111],
+    ]);
+
+    expect(shape.parse(input)).toBe(input);
+    expect(getCodes(shape.try(new SortedMap<string, unknown>([...input, ['ccc', 'ddd']])))).toEqual([
+      [CODE_TYPE_NUMBER, ['ccc']],
+    ]);
+  });
+
   test('raises issues of invalid items', () => {
     const shape = d.string().trim();
 
@@ -641,6 +831,119 @@ describe('collections', () => {
     expect(getCodes(d.map(d.string(), d.number()).try(new Map([['aaa', 'bbb']])))).toEqual([
       [CODE_TYPE_NUMBER, ['aaa']],
     ]);
+  });
+});
+
+describe('functions', () => {
+  test('calls a function with valid arguments', () => {
+    const fnMock = vi.fn(function (this: unknown, ...args: unknown[]) {
+      return args.length;
+    });
+
+    const context = { key1: 'aaa' };
+    const fn = d.fn([d.string(), d.number()]).ensure(fnMock);
+
+    expect(fn.length).toBe(0);
+    expect(fn.call(context, 'aaa', 111)).toBe(2);
+    expect(fnMock).toHaveBeenCalledTimes(1);
+    expect(fnMock).toHaveBeenNthCalledWith(1, 'aaa', 111);
+    expect(fnMock.mock.contexts[0]).toBe(context);
+  });
+
+  test('converts arguments, this and the returned value', () => {
+    const fnMock = vi.fn(function (this: unknown, arg1: unknown, arg2: unknown) {
+      return [this, arg1, arg2] as never;
+    });
+
+    const fn = d
+      .fn([d.number().coerce(), d.string().optional('aaa')])
+      .this(d.string().coerce())
+      .return(d.tuple([d.string(), d.number(), d.string()]).readonly())
+      .ensure(fnMock);
+
+    const output = fn.call(222 as never, '111' as never, undefined);
+
+    expect(output).toEqual(['222', 111, 'aaa']);
+    expect(Object.isFrozen(output)).toBe(true);
+    expect(fnMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('raises issues for invalid arguments, this and the returned value', () => {
+    const fnMock = vi.fn((arg: number) => String(arg) as never);
+
+    const fn = d.fn([d.number()]).this(d.string()).return(d.number()).ensure(fnMock);
+
+    const getIssues = (cb: () => unknown) => {
+      try {
+        cb();
+      } catch (error) {
+        return (error as d.ValidationError).issues.map(issue => [issue.code, issue.path]);
+      }
+    };
+
+    expect(getIssues(() => fn.call('aaa', 'bbb' as never))).toEqual([[CODE_TYPE_NUMBER, ['arguments', 0]]]);
+    expect(getIssues(() => fn.call(111 as never, 222))).toEqual([[CODE_TYPE_STRING, ['this']]]);
+    expect(getIssues(() => (fn as Function).call('aaa'))).toEqual([['type.tuple', ['arguments']]]);
+    expect(getIssues(() => (fn as Function).call('aaa', 111, 222))).toEqual([['type.tuple', ['arguments']]]);
+    expect(fnMock).not.toHaveBeenCalled();
+
+    expect(getIssues(() => fn.call('aaa', 111))).toEqual([[CODE_TYPE_NUMBER, ['return']]]);
+    expect(fnMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('calls callbacks once', () => {
+    const cbMock1 = vi.fn(() => true);
+    const cbMock2 = vi.fn(() => true);
+    const cbMock3 = vi.fn(() => true);
+    const fnMock = vi.fn((arg: number) => arg + 1);
+
+    const fn1 = d.fn([d.number().refine(cbMock1)]).ensure(fnMock);
+    const fn2 = d.fn([d.number()]).this(d.any().refine(cbMock2)).return(d.number().refine(cbMock3)).ensure(fnMock);
+    const fn3 = d.fn([d.number()]).return(d.number().refine(cbMock3)).ensure(fnMock);
+
+    expect(fn1(111)).toBe(112);
+    expect(fn2(222)).toBe(223);
+    expect(fn3(333)).toBe(334);
+
+    expect(cbMock1).toHaveBeenCalledTimes(1);
+    expect(cbMock2).toHaveBeenCalledTimes(1);
+    expect(cbMock3).toHaveBeenCalledTimes(2);
+    expect(fnMock).toHaveBeenCalledTimes(3);
+  });
+
+  test('parses rest arguments', () => {
+    const fn = d.fn(d.array(d.number())).ensure((...args: number[]) => args.length);
+
+    expect(fn()).toBe(0);
+    expect(fn(111, 222, 333)).toBe(3);
+    expect(() => fn(111, 'aaa' as never)).toThrow(d.ValidationError);
+  });
+
+  test('uses parse options', () => {
+    const cbMock = vi.fn(() => true);
+    const options = { context: 111 };
+
+    d
+      .fn([d.number()])
+      .return(d.number().refine(cbMock))
+      .ensure(
+        arg => arg,
+        options
+      )(222);
+    d
+      .fn([d.number()])
+      .return(d.number().refine(cbMock))
+      .strict(options)
+      .ensure(arg => arg)(333);
+
+    expect(cbMock).toHaveBeenNthCalledWith(1, 222, undefined, options);
+    expect(cbMock).toHaveBeenNthCalledWith(2, 333, undefined, options);
+  });
+
+  test('does not ensure an async function', () => {
+    expect(() => d.fn([d.number().refineAsync(() => Promise.resolve(true))]).ensure(() => undefined)).toThrow(
+      new Error(ERROR_ASYNC_FUNCTION)
+    );
   });
 });
 

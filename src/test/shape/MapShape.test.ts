@@ -151,6 +151,18 @@ describe('MapShape', () => {
       expect(shape.parse({ length: 2 ** 32 })).toEqual(new Map([['length', 2 ** 32]]));
     });
 
+    test('coerces an object that has a length that is not a number', () => {
+      const shape = new MapShape(new Shape(), new Shape()).coerce();
+
+      expect(shape.parse({ length: null, width: 5 })).toEqual(
+        new Map<string, unknown>([
+          ['length', null],
+          ['width', 5],
+        ])
+      );
+      expect(shape.parse({ length: 0n })).toEqual(new Map([['length', 0n]]));
+    });
+
     test('coerces an array of entities', () => {
       const shape = new MapShape(new Shape(), new Shape()).coerce();
 
@@ -173,6 +185,21 @@ describe('MapShape', () => {
       expect(shape.try([['key1', 'aaa'], ['key2']])).toEqual({
         ok: false,
         issues: [{ code: CODE_TYPE_MAP, input: [['key1', 'aaa'], ['key2']], message: MESSAGE_TYPE_MAP }],
+      });
+    });
+
+    test('does not coerce an array that has a hole', () => {
+      const shape = new MapShape(new Shape(), new Shape()).coerce();
+      const input1 = [['key1', 'aaa'], , ['key2', 'bbb']];
+      const input2 = new Array(2);
+
+      expect(shape.try(input1)).toEqual({
+        ok: false,
+        issues: [{ code: CODE_TYPE_MAP, input: input1, message: MESSAGE_TYPE_MAP }],
+      });
+      expect(shape.try(input2)).toEqual({
+        ok: false,
+        issues: [{ code: CODE_TYPE_MAP, input: input2, message: MESSAGE_TYPE_MAP }],
       });
     });
 

@@ -27,11 +27,8 @@ describe('isIterableObject', () => {
     expect(isIterableObject([])).toBe(true);
     expect(isIterableObject({ [Symbol.iterator]: 111 })).toBe(true);
     expect(isIterableObject({ [Symbol.iterator]: () => null })).toBe(true);
-    expect(isIterableObject({ length: null })).toBe(true);
     expect(isIterableObject({ length: 0 })).toBe(true);
     expect(isIterableObject({ length: 1, 0: undefined })).toBe(true);
-    expect(isIterableObject({ length: '1', 0: 'aaa' })).toBe(true);
-    expect(isIterableObject({ length: { valueOf: () => 1 }, 0: 'aaa' })).toBe(true);
 
     expect(isIterableObject({ length: undefined })).toBe(false);
     expect(isIterableObject({ length: 'aaa' })).toBe(false);
@@ -44,8 +41,19 @@ describe('isIterableObject', () => {
     expect(isIterableObject({ length: 2, 1: 'aaa' })).toBe(false);
     expect(isIterableObject({ length: 0.5 })).toBe(false);
     expect(isIterableObject({ length: -1 })).toBe(false);
-    expect(isIterableObject({ length: 10n })).toBe(false);
     expect(isIterableObject({ length: Infinity })).toBe(false);
+  });
+
+  test('returns false if the length is not a number', () => {
+    expect(isIterableObject({ length: null })).toBe(false);
+    expect(isIterableObject({ length: '' })).toBe(false);
+    expect(isIterableObject({ length: false })).toBe(false);
+    expect(isIterableObject({ length: '1', 0: 'aaa' })).toBe(false);
+    expect(isIterableObject({ length: { valueOf: () => 1 }, 0: 'aaa' })).toBe(false);
+    expect(isIterableObject({ length: 0n })).toBe(false);
+    expect(isIterableObject({ length: 1n, 0: 'aaa' })).toBe(false);
+    expect(isIterableObject({ length: Object(0n) })).toBe(false);
+    expect(isIterableObject({ length: Symbol() })).toBe(false);
   });
 });
 
@@ -62,6 +70,10 @@ describe('isValidDate', () => {
     expect(isValidDate(111)).toBe(false);
     expect(isValidDate(new Date(NaN))).toBe(false);
     expect(isValidDate(new Date(111))).toBe(true);
+  });
+
+  test('returns false if an object has the prototype of a date, but it is not a date', () => {
+    expect(isValidDate(Object.create(Date.prototype))).toBe(false);
   });
 });
 

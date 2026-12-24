@@ -361,6 +361,60 @@ describe('ObjectShape', () => {
   });
 
   describe('_applyRestUnchecked', () => {
+    test('does not call accessors of the prototype when a class instance is cloned', () => {
+      const setterMock = vi.fn();
+
+      class MockClass {
+        key3 = 333;
+
+        get key1() {
+          return 111;
+        }
+
+        get key2() {
+          return 222;
+        }
+
+        set key2(value) {
+          setterMock(value);
+        }
+      }
+
+      const shape = new ObjectShape(
+        { key1: new Shape().convert(() => 'aaa'), key2: new Shape().convert(() => 'bbb') },
+        null
+      );
+      const input = new MockClass();
+      const output = shape.parse(input);
+
+      expect(output).toBeInstanceOf(MockClass);
+      expect(Object.entries(output)).toEqual([
+        ['key3', 333],
+        ['key1', 'aaa'],
+        ['key2', 'bbb'],
+      ]);
+      expect(input.key1).toBe(111);
+      expect(setterMock).not.toHaveBeenCalled();
+    });
+
+    test('adds inherited keys to the clone of the input', () => {
+      const prototype = { key1: 'aaa', key3: 'ccc' };
+      const input = Object.assign(Object.create(prototype), { key2: 'bbb' });
+
+      const shape = new ObjectShape({ key1: new StringShape(), key2: new Shape().convert(() => 111) }, null);
+
+      const output1 = shape.parse(input);
+      const output2 = shape.strip().parse(input);
+
+      expect(Object.getPrototypeOf(output1)).toBe(prototype);
+      expect({ ...output1 }).toEqual({ key1: 'aaa', key2: 111, key3: 'ccc' });
+
+      expect(Object.getPrototypeOf(output2)).toBe(prototype);
+      expect({ ...output2 }).toEqual({ key1: 'aaa', key2: 111 });
+
+      expect({ ...input }).toEqual({ key2: 'bbb' });
+    });
+
     test('checks known keys', () => {
       const valueShape1 = new MockShape();
 
@@ -457,6 +511,56 @@ describe('ObjectShape', () => {
   });
 
   describe('_applyRestChecked', () => {
+    test('does not call accessors of the prototype when a class instance is cloned', () => {
+      const setterMock = vi.fn();
+
+      class MockClass {
+        key3 = 333;
+
+        get key1() {
+          return 111;
+        }
+
+        set key1(value) {
+          setterMock(value);
+        }
+      }
+
+      const shape1 = new ObjectShape({ key1: new Shape().convert(() => 'aaa'), key3: new Shape() }, null).exact();
+      const shape2 = new ObjectShape(
+        { key1: new Shape().convert(() => 'aaa') },
+        new Shape().convert(() => 'bbb')
+      );
+
+      const output1 = shape1.parse(new MockClass());
+      const output2 = shape2.parse(new MockClass());
+
+      expect(output1).toBeInstanceOf(MockClass);
+      expect(Object.entries(output1)).toEqual([
+        ['key3', 333],
+        ['key1', 'aaa'],
+      ]);
+
+      expect(output2).toBeInstanceOf(MockClass);
+      expect(Object.entries(output2)).toEqual([
+        ['key3', 'bbb'],
+        ['key1', 'aaa'],
+      ]);
+      expect(setterMock).not.toHaveBeenCalled();
+    });
+
+    test('adds inherited keys to the clone of the input', () => {
+      const prototype = { key1: 'aaa', key3: 'ccc' };
+      const input = Object.assign(Object.create(prototype), { key2: 'bbb' });
+
+      const shape = new ObjectShape({ key2: new Shape().convert(() => 111) }, new StringShape());
+      const output = shape.parse(input);
+
+      expect(Object.getPrototypeOf(output)).toBe(prototype);
+      expect({ ...output }).toEqual({ key1: 'aaa', key2: 111, key3: 'ccc' });
+      expect({ ...input }).toEqual({ key2: 'bbb' });
+    });
+
     test('checks both known keys and indexed keys', () => {
       const valueShape1 = new MockShape();
       const valueShape2 = new MockShape();
@@ -773,6 +877,53 @@ describe('ObjectShape', () => {
   });
 
   describe('async', () => {
+    test('does not call accessors of the prototype when a class instance is cloned', async () => {
+      const setterMock = vi.fn();
+
+      class MockClass {
+        key3 = 333;
+
+        get key1() {
+          return 111;
+        }
+
+        set key1(value) {
+          setterMock(value);
+        }
+      }
+
+      const shape = new ObjectShape({ key1: new Shape().convertAsync(() => Promise.resolve('aaa')) }, null);
+      const output = await shape.parseAsync(new MockClass());
+
+      expect(output).toBeInstanceOf(MockClass);
+      expect(Object.entries(output)).toEqual([
+        ['key3', 333],
+        ['key1', 'aaa'],
+      ]);
+      expect(setterMock).not.toHaveBeenCalled();
+    });
+
+    test('adds inherited keys to the clone of the input', async () => {
+      const prototype = { key1: 'aaa', key3: 'ccc' };
+      const input = Object.assign(Object.create(prototype), { key2: 'bbb' });
+
+      const shape = new ObjectShape(
+        { key1: new StringShape(), key2: new Shape().convertAsync(() => Promise.resolve(111)) },
+        null
+      );
+
+      const output1 = await shape.parseAsync(input);
+      const output2 = await shape.strip().parseAsync(input);
+
+      expect(Object.getPrototypeOf(output1)).toBe(prototype);
+      expect({ ...output1 }).toEqual({ key1: 'aaa', key2: 111, key3: 'ccc' });
+
+      expect(Object.getPrototypeOf(output2)).toBe(prototype);
+      expect({ ...output2 }).toEqual({ key1: 'aaa', key2: 111 });
+
+      expect({ ...input }).toEqual({ key2: 'bbb' });
+    });
+
     test('raises an issue for a non-object input value', async () => {
       const shape = new ObjectShape({}, new AsyncMockShape());
 

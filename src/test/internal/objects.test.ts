@@ -1,9 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 import {
-  cloneObject,
   cloneRecord,
   hasOwn,
   pickKeys,
+  restoreClone,
   restorePrototype,
   setProperty,
 } from '../../main/internal/objects.js';
@@ -52,31 +52,6 @@ describe('hasOwn', () => {
   });
 });
 
-describe('cloneObject', () => {
-  test('clones all keys', () => {
-    const dict = { aaa: 111, bbb: 222 };
-    const obj = cloneObject(dict);
-
-    expect(dict).not.toBe(obj);
-    expect(obj).toEqual({ aaa: 111, bbb: 222 });
-  });
-
-  test('preserves prototype', () => {
-    class TestClass {
-      aaa = 111;
-    }
-
-    const dict = new TestClass();
-    dict.aaa = 222;
-
-    const obj = cloneObject(dict);
-
-    expect(dict).not.toBe(obj);
-    expect(obj).toBeInstanceOf(TestClass);
-    expect(obj.aaa).toBe(222);
-  });
-});
-
 describe('cloneRecord', () => {
   test('clones limited number of keys', () => {
     const dict = { aaa: 111, bbb: 222 };
@@ -94,19 +69,15 @@ describe('cloneRecord', () => {
     expect(obj).toEqual({});
   });
 
-  test('preserves prototype', () => {
+  test('returns a plain object', () => {
     class TestClass {
       aaa = 111;
     }
 
-    const dict = new TestClass();
-    dict.aaa = 222;
+    const obj = cloneRecord(new TestClass(), 1);
 
-    const obj = cloneRecord(dict, 1);
-
-    expect(dict).not.toBe(obj);
-    expect(obj).toBeInstanceOf(TestClass);
-    expect(obj.aaa).toBe(222);
+    expect(Object.getPrototypeOf(obj)).toBe(Object.prototype);
+    expect(obj).toStrictEqual({ aaa: 111 });
   });
 });
 
@@ -138,6 +109,79 @@ describe('restorePrototype', () => {
     expect(restorePrototype(new TestClass(), obj)).toBe(obj);
     expect(obj).toBeInstanceOf(TestClass);
     expect(Object.entries(obj)).toEqual([['aaa', 222]]);
+  });
+});
+
+describe('restoreClone', () => {
+  test('returns the clone if the source is a plain object', () => {
+    const source = { aaa: 111 };
+    const clone = { ...source };
+
+    expect(restoreClone(source, clone)).toBe(clone);
+    expect(Object.getPrototypeOf(clone)).toBe(Object.prototype);
+  });
+
+  test('sets the prototype and adds inherited keys', () => {
+    class TestClass {
+      aaa = 111;
+    }
+
+    const source = Object.assign(Object.create(new TestClass()), { bbb: 222 });
+    const clone = { ...source };
+
+    expect(restoreClone(source, clone)).toBe(clone);
+    expect(Object.getPrototypeOf(clone)).toBe(Object.getPrototypeOf(source));
+    expect(Object.entries(clone)).toEqual([
+      ['bbb', 222],
+      ['aaa', 111],
+    ]);
+  });
+
+  test('does not replace a property of the clone with an inherited property', () => {
+    const source = Object.create({ aaa: 111 });
+    const clone = { aaa: 222 };
+
+    restoreClone(source, clone);
+
+    expect(Object.entries(clone)).toEqual([['aaa', 222]]);
+  });
+
+  test('does not call a setter of the prototype', () => {
+    const setterMock = vi.fn();
+
+    const source = Object.create(
+      Object.defineProperty({}, 'aaa', { get: () => 111, set: setterMock, enumerable: true })
+    );
+    const clone = { ...source };
+
+    restoreClone(source, clone);
+
+    expect(Object.getOwnPropertyDescriptor(clone, 'aaa')).toEqual({
+      value: 111,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+    expect(setterMock).not.toHaveBeenCalled();
+  });
+
+  test('safely adds inherited __proto__', () => {
+    const source = Object.create(JSON.parse('{"__proto__":{"aaa":111}}'));
+    const clone = { ...source };
+
+    restoreClone(source, clone);
+
+    expect(Object.getPrototypeOf(clone)).toBe(Object.getPrototypeOf(source));
+    expect(Object.getOwnPropertyNames(clone)).toEqual(['__proto__']);
+  });
+
+  test('sets the null prototype', () => {
+    const source = Object.assign(Object.create(null), { aaa: 111 });
+    const clone = { ...source };
+
+    expect(restoreClone(source, clone)).toBe(clone);
+    expect(Object.getPrototypeOf(clone)).toBeNull();
+    expect(Object.entries(clone)).toEqual([['aaa', 111]]);
   });
 });
 

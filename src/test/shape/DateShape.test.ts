@@ -61,4 +61,13 @@ describe('DateShape', () => {
   test('raises an issue for an invalid date', () => {
     expect(() => new DateShape().parse(new Date(NaN))).toThrow(ValidationError);
   });
+
+  test('raises an issue if an input has the prototype of a date, but it is not a date', () => {
+    const input = Object.create(Date.prototype);
+
+    expect(new DateShape().try(input)).toEqual({
+      ok: false,
+      issues: [{ code: CODE_TYPE_DATE, input, message: MESSAGE_TYPE_DATE }],
+    });
+  });
 });

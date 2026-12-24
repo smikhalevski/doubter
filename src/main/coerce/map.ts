@@ -9,17 +9,27 @@ import { NEVER } from './never.js';
  */
 export function coerceToMapEntries(input: unknown): [unknown, unknown][] {
   if (isArray(input)) {
-    return input.every(isMapEntry) ? input : NEVER;
+    return areMapEntries(input) ? input : NEVER;
   }
 
   input = getCanonicalValue(input);
 
   if (isIterableObject(input)) {
-    return (input = Array.from(input)).every(isMapEntry) ? input : NEVER;
+    return areMapEntries((input = Array.from(input))) ? input : NEVER;
   }
   if (isObjectLike(input)) {
     return Object.entries(input);
   }
 
   return NEVER;
+}
+
+function areMapEntries(values: unknown[]): values is [unknown, unknown][] {
+  // Each index is read, since a hole isn't an entry, and Array.prototype.every skips holes
+  for (let i = 0; i < values.length; ++i) {
+    if (!isMapEntry(values[i])) {
+      return false;
+    }
+  }
+  return true;
 }

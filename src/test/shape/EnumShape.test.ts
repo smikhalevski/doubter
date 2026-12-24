@@ -37,6 +37,19 @@ describe('EnumShape', () => {
     expect(new EnumShape(StringMockEnum).inputs).toEqual([StringMockEnum.AAA, StringMockEnum.BBB]);
   });
 
+  test('creates an enum shape from a native heterogeneous enum', () => {
+    enum MockEnum {
+      AAA,
+      BBB = 'bbb',
+    }
+
+    const shape = new EnumShape(MockEnum);
+
+    expect(shape.inputs).toEqual([MockEnum.AAA, MockEnum.BBB]);
+    expect(shape.try('AAA').ok).toBe(false);
+    expect(shape.coerce().parse('AAA')).toBe(MockEnum.AAA);
+  });
+
   test('creates an enum shape from a mapping object', () => {
     const source = {
       AAA: 'aaa',
@@ -205,14 +218,21 @@ describe('getEnumValues', () => {
     expect(getEnumValues(source)).toEqual([0, 1]);
   });
 
-  test('preserves partial aliases', () => {
-    const source = {
-      0: 'AAA',
-      AAA: 0,
-      BBB: 1,
-    };
+  test('removes aliases of numeric values from a heterogeneous enum', () => {
+    enum MockEnum {
+      AAA,
+      BBB = 'bbb',
+      CCC = -1.5,
+    }
 
-    expect(getEnumValues(source)).toEqual(['AAA', 0, 1]);
+    expect(getEnumValues(MockEnum)).toEqual([0, 'bbb', -1.5]);
+  });
+
+  test('preserves keys that are not aliases', () => {
+    expect(getEnumValues({ 0: 'AAA', AAA: 1 })).toEqual(['AAA', 1]);
+    expect(getEnumValues({ 0: 'AAA', AAA: '0' })).toEqual(['AAA', '0']);
+    expect(getEnumValues({ '00': 'AAA', AAA: 0 })).toEqual(['AAA', 0]);
+    expect(getEnumValues({ AAA: 'BBB', BBB: 'AAA' })).toEqual(['BBB', 'AAA']);
   });
 
   test('returns unique values of a numeric enum that has several keys for the same value', () => {

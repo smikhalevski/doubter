@@ -155,6 +155,13 @@ describe('SetShape', () => {
       expect(shape.parse({ length: 2 ** 32 })).toEqual(new Set([{ length: 2 ** 32 }]));
     });
 
+    test('wraps an object that has a length that is not a number', () => {
+      const shape = new SetShape(new Shape()).coerce();
+
+      expect(shape.parse({ length: null, width: 5 })).toEqual(new Set([{ length: null, width: 5 }]));
+      expect(shape.parse({ length: 0n })).toEqual(new Set([{ length: 0n }]));
+    });
+
     test('does not mutate the input array', () => {
       const input = ['aaa', 'bbb'];
       const shape = new SetShape(new Shape().alter(value => value + 'ccc')).coerce();

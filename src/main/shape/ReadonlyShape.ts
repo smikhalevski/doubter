@@ -1,5 +1,5 @@
 import { isArray, isPlainObject } from '../internal/lang.js';
-import { cloneObject } from '../internal/objects.js';
+import { restorePrototype } from '../internal/objects.js';
 import { toDeepPartialShape } from '../internal/shapes.js';
 import { ParseOptions, Result } from '../types.js';
 import { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput, Shape } from './Shape.js';
@@ -87,7 +87,9 @@ export class ReadonlyShape<BaseShape extends AnyShape>
 export function freezeOutput(input: unknown, output: unknown): unknown {
   if (isPlainObject(output) || isArray(output)) {
     // Don't freeze the input since it isn't owned by the shape
-    return Object.freeze(output !== input ? output : isArray(output) ? output.slice(0) : cloneObject(output));
+    return Object.freeze(
+      output !== input ? output : isArray(output) ? output.slice(0) : restorePrototype(output, { ...output })
+    );
   }
   return output;
 }

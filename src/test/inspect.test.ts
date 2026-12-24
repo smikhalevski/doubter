@@ -17,6 +17,15 @@ describe('isUnquotedKey', () => {
     expect(isUnquotedKey('лол')).toBe(false);
   });
 
+  test('returns true if string is an array index', () => {
+    expect(isUnquotedKey('0')).toBe(true);
+    expect(isUnquotedKey('10')).toBe(true);
+    expect(isUnquotedKey('00')).toBe(false);
+    expect(isUnquotedKey('01')).toBe(false);
+    expect(isUnquotedKey('1.5')).toBe(false);
+    expect(isUnquotedKey('-1')).toBe(false);
+  });
+
   test('requires quotes for keys that contain a backtick', () => {
     expect(isUnquotedKey('`aaa')).toBe(false);
     expect(isUnquotedKey('aaa`')).toBe(false);
@@ -137,5 +146,26 @@ describe('inspect', () => {
 
   test('inspects an invalid date', () => {
     expect(inspect(new Date(NaN))).toBe('Invalid Date');
+  });
+
+  test('does not throw if a value has the prototype of a built-in object, but it is not one', () => {
+    expect(inspect(Object.create(Date.prototype))).toBe('[Exception]');
+    expect(inspect([111, Object.create(Map.prototype), Object.create(Number.prototype)])).toBe(
+      '[111, [Exception], [Exception]]'
+    );
+    expect(inspect({ aaa: Object.create(RegExp.prototype, { bbb: { value: 111 } }) })).toBe('{ aaa: [Exception] }');
+  });
+
+  test('does not throw if a getter throws', () => {
+    const value = {
+      aaa: 111,
+      bbb: {
+        get ccc(): unknown {
+          throw new Error('expected');
+        },
+      },
+    };
+
+    expect(inspect(value)).toBe('{ aaa: 111, bbb: [Exception] }');
   });
 });

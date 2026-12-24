@@ -22,7 +22,13 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
   private _cachingShapeProvider;
 
   /**
-   * The map from nonce to a stack of inputs that are being parsed.
+   * The stack of inputs that are being parsed synchronously, each input follows the nonce of its parsing process.
+   * Synchronous calls are nested, so all parsing processes share the stack.
+   */
+  private _seenInputs: unknown[] = [];
+
+  /**
+   * The map from nonce to a stack of inputs that are being parsed asynchronously.
    */
   private _seenInputsMap = new Map<number, unknown[]>();
 
@@ -125,23 +131,31 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
 
   protected _clone(): this {
     const shape = super._clone();
+    shape._seenInputs = [];
     shape._seenInputsMap = new Map();
     return shape;
   }
 
   protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<ProvidedShape> | Pointer> {
-    const seenInputs = this._getSeenInputs(nonce);
+    const seenInputs = this._seenInputs;
 
-    if (seenInputs.includes(input)) {
-      return this._applyPointer(input, options);
+    // The stack is read from its top, so it stays consistent even if an overflow of the call stack has left an entry
+    // at the bottom
+    for (let i = seenInputs.length - 1; i > 0; i -= 2) {
+      if (seenInputs[i - 1] === nonce && isEqual(seenInputs[i], input)) {
+        return this._applyPointer(input, options);
+      }
     }
+
+    seenInputs.push(nonce, input);
 
     let result;
     try {
-      seenInputs.push(input);
       result = this.providedShape['_apply'](input, options, nonce);
     } finally {
-      this._popSeenInput(seenInputs, nonce);
+      // The length isn't decreased, since it makes an engine release the memory of the array
+      seenInputs.pop();
+      seenInputs.pop();
     }
 
     if (result !== null && isArray(result)) {

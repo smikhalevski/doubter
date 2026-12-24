@@ -19,13 +19,14 @@ import { coerceToNumber } from '../coerce/number.js';
 import { coerceToString } from '../coerce/string.js';
 import { isArray, isEqual, isObject, isPlainObject, isValidDate } from '../internal/lang.js';
 import {
-  cloneObject,
   cloneRecord,
   defineReadonlyProperty,
+  restoreClone,
   restorePrototype,
   setProperty,
 } from '../internal/objects.js';
 import {
+  AlterOperation,
   captureIssues,
   CheckOperation,
   composeOperations,
@@ -40,6 +41,7 @@ import { BooleanShape } from '../shape/BooleanShape.js';
 import { ConstShape } from '../shape/ConstShape.js';
 import { DateShape } from '../shape/DateShape.js';
 import { EnumShape } from '../shape/EnumShape.js';
+import { FunctionShape, KEY_RETURN, parseValue } from '../shape/FunctionShape.js';
 import { InstanceShape } from '../shape/InstanceShape.js';
 import { IntersectionShape } from '../shape/IntersectionShape.js';
 import { MapShape } from '../shape/MapShape.js';
@@ -64,6 +66,11 @@ type Convert = (input: any) => unknown;
  * Does the same as {@link Shape._apply}.
  */
 type Apply = (input: any, options: ParseOptions, nonce: number) => Result;
+
+/**
+ * Returns the function that calls `fn` if its arguments are valid, or calls `ensuredFn` otherwise.
+ */
+type Ensure = (fn: Function, ensuredFn: Function, options: ParseOptions) => Function;
 
 /**
  * The maximum number of values that are compared one by one. If there are more values, a lookup is faster.
@@ -99,7 +106,6 @@ const earlyReturnParseOptions: ParseOptions = Object.freeze({ isEarlyReturn: tru
 const helpers = {
   addIssues,
   captureIssues,
-  cloneObject,
   cloneRecord,
   INVALID,
   isArray,
@@ -109,6 +115,7 @@ const helpers = {
   isValidDate,
   NEVER,
   nextNonce,
+  restoreClone,
   restorePrototype,
   setProperty,
   sortIssues,
@@ -156,6 +163,8 @@ const getApply = memoize(compileApply);
 
 const getHasUnknownKeys = memoize(compileHasUnknownKeys);
 
+const getEnsure = memoize(compileEnsure);
+
 try {
   // Assert code evaluation support
   new Function('');
@@ -183,6 +192,17 @@ try {
       },
     });
   }
+
+  const { ensure } = FunctionShape.prototype;
+
+  FunctionShape.prototype.ensure = function (this: FunctionShape<any, any, any>, fn: Function, options?: ParseOptions) {
+    const ensuredFn = ensure.call(this, fn as any, options);
+    const ensureFn = getEnsure(this);
+
+    return ensureFn === null
+      ? ensuredFn
+      : ensureFn(fn, ensuredFn, options || this['_parseOptions'] || defaultParseOptions);
+  } as typeof ensure;
 } catch {
   // Code evaluation isn't supported
 }
@@ -286,6 +306,65 @@ function compileMethod(shape: Shape, key: 'parse' | 'try' | 'parseOrDefault'): a
 }
 
 /**
+ * Compiles {@link FunctionShape.ensure} that doesn't create an array of arguments, or returns `null` if arguments or
+ * `this` cannot be parsed without side effects.
+ */
+function compileEnsure({ argsShape, returnShape, thisShape }: FunctionShape<any, any, any>): Ensure | null {
+  if (!is(argsShape, ArrayShape) || argsShape.operations.length !== 0 || argsShape.restShape !== null) {
+    return null;
+  }
+
+  const { headShapes } = argsShape;
+  const refs: unknown[] = [];
+
+  let source = `if (arguments.length !== ${headShapes.length}) break valid;`;
+  let argsSource = '';
+
+  if (thisShape !== null) {
+    source += createConvertSource(thisShape, 'self', 'break valid;', refs);
+  }
+
+  for (let i = 0; i < headShapes.length; ++i) {
+    source += `let arg${i} = arguments[${i}];` + createConvertSource(headShapes[i], 'arg' + i, 'break valid;', refs);
+    argsSource += ', arg' + i;
+  }
+
+  if (source.includes(UNCONVERTIBLE)) {
+    return null;
+  }
+
+  let returnSource = '';
+
+  if (returnShape !== null) {
+    // The function is called once, so if the returned value cannot be converted, it is parsed by the shape
+    const reject = `return ${toSource(parseValue, refs)}(${toSource(KEY_RETURN, refs)}, ${toSource(returnShape, refs)}, output, options);`;
+
+    returnSource = createConvertSource(returnShape, 'value', reject, refs);
+
+    if (returnSource.includes(UNCONVERTIBLE)) {
+      returnSource = reject;
+    }
+  }
+
+  return compile(
+    `function (fn, ensuredFn, options) {
+      return function () {
+        valid: {
+          let self = this;
+          ${source}
+          const output = fn.call(self${argsSource});
+          let value = output;
+          ${returnSource}
+          return value;
+        }
+        return ensuredFn.apply(this, arguments);
+      };
+    }`,
+    refs
+  );
+}
+
+/**
  * Returns the source that replaces the `value` variable with the shape output. If there are issues, they are assigned
  * to the `result` variable and the `failed` block is left.
  */
@@ -368,19 +447,32 @@ function createParseSource(shape: Shape, refs: unknown[]): string {
  * Returns the source that applies the operation to the `value` variable.
  */
 function createOperationSource(operations: readonly Operation[], index: number, refs: unknown[]): string {
-  const { callback, param, tolerance } = operations[index];
+  const operation = operations[index];
+  const argsSource = `(value, ${toSource(operation.param, refs)}, options);`;
 
   let restSource = '';
 
-  if (index < operations.length - 1 && tolerance !== 'abort') {
+  if (index < operations.length - 1 && operation.tolerance !== 'abort') {
     const applyRest = composeOperations(operations.slice(index + 1));
 
     restSource = `if (!options.isEarlyReturn) result = ${toSource(applyRest, refs)}(value, value, options, result);`;
   }
 
+  if (operation instanceof AlterOperation) {
+    // The result isn't created, and the output isn't compared with the altered output
+    return `
+      try {
+        value = ${toSource(operation.alterCallback, refs)}${argsSource}
+      } catch (error) {
+        result = captureIssues(error);
+        ${restSource}
+        break failed;
+      }`;
+  }
+
   return `
     try {
-      result = ${toSource(callback, refs)}(value, ${toSource(param, refs)}, options);
+      result = ${toSource(operation.callback, refs)}${argsSource}
     } catch (error) {
       result = captureIssues(error);
     }
@@ -483,11 +575,20 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
     const keySource = createConvertSource(shape.keyShape, name + 'Key', reject, refs);
     const source = createConvertSource(shape.valueShape, itemName, reject, refs);
 
+    // Keys and values are iterated side by side, since an engine creates an array for each entry of a map
     return isChanging(keySource, name + 'Key') || isChanging(source, itemName)
       ? UNCONVERTIBLE
       : `
         if (!(${name} instanceof Map)) ${rejectType}
-        for (const [${name}Key, ${itemName}] of ${name}) { ${keySource} ${source} }`;
+        {
+          const ${name}Values = ${name}.values();
+
+          for (const ${name}Key of ${name}.keys()) {
+            const ${itemName} = ${name}Values.next().value;
+            ${keySource}
+            ${source}
+          }
+        }`;
   }
 
   if (is(shape, RecordShape)) {
@@ -520,6 +621,7 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
           if (${name} !== ${name}Input) setProperty(${name}, ${name}Key, ${itemName});
           ++${name}Index;
         }
+        if (${name} !== ${name}Input) ${name} = restorePrototype(${name}Input, ${name});
       }`;
   }
 
@@ -805,7 +907,12 @@ function createUnknownKeySource(keys: readonly string[], refs: unknown[]): strin
 /**
  * The source that clones the input before the output is updated for the first time.
  */
-const cloneSource = `if (input === output) output = ${notPlainObjectSource} ? cloneObject(input) : { ...input };`;
+const cloneSource = 'if (input === output) output = { ...input };';
+
+/**
+ * The source that restores the prototype of the cloned input after the output was updated for the last time.
+ */
+const restoreSource = `if (input !== output && (${notPlainObjectSource})) output = restoreClone(input, output);`;
 
 /**
  * Returns the source that declares variables for the property of the input: `item0` holds the output value of the first
@@ -871,9 +978,11 @@ function createOutputSource(shape: ObjectShape<any, any>, source: string, refs: 
       setSources[i] = `if (${conditionSources[i]}) ${setSources[i]}`;
     }
   }
-  return setSources.length === 0
-    ? ''
-    : `if (${conditionSources.join(' || ')}) { ${cloneSource} ${setSources.join('')} }`;
+  const outputSource =
+    setSources.length === 0 ? '' : `if (${conditionSources.join(' || ')}) { ${cloneSource} ${setSources.join('')} }`;
+
+  // The input may also be cloned by the source that parses indexed properties
+  return outputSource + (isChanging(source + outputSource, 'output') ? restoreSource : '');
 }
 
 /**
@@ -969,7 +1078,7 @@ function compileApplyObject(shape: ObjectShape<any, any>, isOptimistic: boolean)
     if (parsedCount > 1) {
       // Issues are raised in the order of input keys
       convertSource += 'if (options.isEarlyReturn) break valid;';
-      parseSource += 'if (issues !== null) sortIssues(issues, input);';
+      parseSource += 'if (issues !== null && issues.length !== 1) sortIssues(issues, input);';
     }
   }
 

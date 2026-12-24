@@ -15,10 +15,10 @@ import { EnumShape } from './EnumShape.js';
 import { ReadonlyShape } from './ReadonlyShape.js';
 import { AllowShape, AnyShape, DeepPartialProtocol, DenyShape, OptionalDeepPartialShape, Shape } from './Shape.js';
 import {
-  cloneObject,
   defineReadonlyProperty,
   hasOwn,
   pickKeys,
+  restoreClone,
   restorePrototype,
   setProperty,
 } from '../internal/objects.js';
@@ -463,13 +463,13 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
       if (issues === null || operations.length !== 0) {
         if (input === output) {
           isStripped = isStrippable;
-          output = isStripped ? pickKeys(input, keys, i) : cloneObject(input);
+          output = isStripped ? pickKeys(input, keys, i) : { ...input };
         }
         setProperty(output, key, result.value);
       }
     }
-    if (isStripped) {
-      output = restorePrototype(input, output);
+    if (input !== output) {
+      output = isStripped ? restorePrototype(input, output) : restoreClone(input, output);
     }
     return this._applyOperations(input, output, options, issues);
   }
@@ -560,13 +560,13 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
       if (issues === null || operations.length !== 0) {
         if (input === output) {
           isStripped = keysMode === 'stripped';
-          output = isStripped ? pickKeys(input, keys, i) : cloneObject(input);
+          output = isStripped ? pickKeys(input, keys, i) : { ...input };
         }
         setProperty(output, key, result.value);
       }
     }
-    if (isStripped) {
-      output = restorePrototype(input, output);
+    if (input !== output) {
+      output = isStripped ? restorePrototype(input, output) : restoreClone(input, output);
     }
     return this._applyOperations(input, output, options, issues) as Result;
   }
@@ -619,7 +619,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
         }
         if (issues === null || operations.length !== 0) {
           if (input === output) {
-            output = cloneObject(input);
+            output = { ...input };
           }
           setProperty(output, key, result.value);
         }
@@ -671,11 +671,14 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
         }
         if (issues === null || operations.length !== 0) {
           if (input === output) {
-            output = cloneObject(input);
+            output = { ...input };
           }
           setProperty(output, key, result.value);
         }
       }
+    }
+    if (input !== output) {
+      output = restoreClone(input, output);
     }
     return this._applyOperations(input, output, options, issues) as Result;
   }

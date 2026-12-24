@@ -21,104 +21,111 @@ function inspectValue(
   space: string,
   wrapAt: number
 ): string {
-  const type = typeof value;
+  try {
+    const type = typeof value;
 
-  if (type === 'string' || value instanceof String) {
-    return JSON.stringify(value);
-  }
+    if (type === 'string' || value instanceof String) {
+      return JSON.stringify(value);
+    }
 
-  if (
-    value === null ||
-    value === undefined ||
-    type === 'number' ||
-    type === 'boolean' ||
-    value instanceof Number ||
-    value instanceof Boolean ||
-    value instanceof RegExp
-  ) {
-    return String(value);
-  }
+    if (
+      value === null ||
+      value === undefined ||
+      type === 'number' ||
+      type === 'boolean' ||
+      value instanceof Number ||
+      value instanceof Boolean ||
+      value instanceof RegExp
+    ) {
+      return String(value);
+    }
 
-  if (value instanceof Date) {
-    return isValidDate(value) ? value.toISOString() : String(value);
-  }
+    if (value instanceof Date) {
+      return isValidDate(value) ? value.toISOString() : String(value);
+    }
 
-  if (type === 'symbol' || value instanceof Symbol) {
-    return value.toString();
-  }
+    if (type === 'symbol' || value instanceof Symbol) {
+      return value.toString();
+    }
 
-  if (type === 'bigint' || value instanceof BigInt) {
-    return value + 'n';
-  }
+    if (type === 'bigint' || value instanceof BigInt) {
+      return value + 'n';
+    }
 
-  if (type === 'function') {
-    return 'ƒ ' + value.name + '()';
-  }
+    if (type === 'function') {
+      return 'ƒ ' + value.name + '()';
+    }
 
-  // Primitives don't need the map, so it is allocated only for objects
-  objectPaths ||= new Map();
+    // Primitives don't need the map, so it is allocated only for objects
+    objectPaths ||= new Map();
 
-  const path = objectPaths.get(value);
+    const path = objectPaths.get(value);
 
-  if (path !== undefined) {
-    return path;
-  }
+    if (path !== undefined) {
+      return path;
+    }
 
-  parentPath += key;
+    parentPath += key;
 
-  objectPaths.set(value, parentPath);
+    objectPaths.set(value, parentPath);
 
-  parentPath += '/';
+    parentPath += '/';
 
-  let length = depth * indent + 2;
-  let opening = '[';
-  let closing = ']';
-  let padding = '';
+    let length = depth * indent + 2;
+    let opening = '[';
+    let closing = ']';
+    let padding = '';
 
-  const chunks = [];
+    const chunks = [];
 
-  if (!isArray(value)) {
-    const constructorName = getConstructorName(value);
+    if (!isArray(value)) {
+      const constructorName = getConstructorName(value);
 
-    if (constructorName === '') {
-      length += 2;
-      opening = '{';
+      if (constructorName === '') {
+        length += 2;
+        opening = '{';
+      } else {
+        length += constructorName.length + 3;
+        opening = constructorName + ' {';
+      }
+
+      closing = '}';
+      padding = ' ';
+
+      if (value instanceof Map || value instanceof Set) {
+        value = Array.from(value);
+      }
+    }
+
+    if (isArray(value)) {
+      for (let i = 0; i < value.length; i++) {
+        const chunk = inspectValue(value[i], objectPaths, parentPath, i, depth + 1, indent, space, wrapAt);
+
+        chunks.push(chunk);
+        length += chunk.length;
+      }
     } else {
-      length += constructorName.length + 3;
-      opening = constructorName + ' {';
+      for (const key in value) {
+        const keyChunk = isUnquotedKey(key) ? key : JSON.stringify(key);
+        const chunk =
+          keyChunk +
+          ': ' +
+          inspectValue(value[key], objectPaths, parentPath, keyChunk, depth + 1, indent, space, wrapAt);
+
+        chunks.push(chunk);
+        length += chunk.length;
+      }
+
+      padding = chunks.length === 0 ? '' : ' ';
     }
 
-    closing = '}';
-    padding = ' ';
-
-    if (value instanceof Map || value instanceof Set) {
-      value = Array.from(value);
-    }
+    return length > wrapAt
+      ? opening + '\n' + chunks.join(',\n').replace(/^/gm, space) + '\n' + closing
+      : opening + padding + chunks.join(', ') + padding + closing;
+  } catch {
+    // A getter has thrown an error, or the value has the prototype of a built-in object, but it isn't one
+    return '[Exception]';
   }
-
-  if (isArray(value)) {
-    for (let i = 0; i < value.length; i++) {
-      const chunk = inspectValue(value[i], objectPaths, parentPath, i, depth + 1, indent, space, wrapAt);
-
-      chunks.push(chunk);
-      length += chunk.length;
-    }
-  } else {
-    for (const key in value) {
-      const keyChunk = isUnquotedKey(key) ? key : JSON.stringify(key);
-      const chunk =
-        keyChunk + ': ' + inspectValue(value[key], objectPaths, parentPath, keyChunk, depth + 1, indent, space, wrapAt);
-
-      chunks.push(chunk);
-      length += chunk.length;
-    }
-
-    padding = chunks.length === 0 ? '' : ' ';
-  }
-
-  return length > wrapAt
-    ? opening + '\n' + chunks.join(',\n').replace(/^/gm, space) + '\n' + closing
-    : opening + padding + chunks.join(', ') + padding + closing;
 }
 
 function getConstructorName(obj: object): string {
@@ -168,6 +175,9 @@ export function isUnquotedKey(key: string): boolean {
     while (i < keyLength && (charCode = key.charCodeAt(i)) >= 48 /*0*/ && charCode <= 57 /*9*/) {
       ++i;
     }
+  } else if (charCode === 48 /*0*/) {
+    // Zero index has no other digits
+    i = 1;
   }
 
   return i === keyLength;

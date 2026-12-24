@@ -24,17 +24,20 @@ export function isPlainObject(value: unknown): value is object {
 }
 
 export function isIterableObject(value: any): value is Iterable<any> {
-  return isObjectLike(value) && (Symbol.iterator in value || isArrayLike(value));
+  return isObjectLike(value) && (Symbol.iterator in value || isDenseArrayLike(value));
 }
 
 /**
- * Returns `true` if an object has an element at each index up to its `length`.
+ * Returns `true` if an object has a `length` that is a number, and an element at each index up to it.
  *
  * Elements are required, because an array created from an untrusted `{ length: 1e9 }` would exhaust the memory.
  */
-function isArrayLike(value: any): boolean {
+function isDenseArrayLike(value: any): boolean {
   const { length } = value;
 
+  if (typeof length !== 'number') {
+    return false;
+  }
   for (let i = 0; i < length; ++i) {
     if (!(i in value)) {
       return false;
@@ -48,7 +51,12 @@ export function isEqualOrSubclass(ctor: Function, superCtor: Function): boolean 
 }
 
 export function isValidDate(value: unknown): value is Date {
-  return value instanceof Date && (value = value.getTime()) === value;
+  try {
+    return value instanceof Date && (value = value.getTime()) === value;
+  } catch {
+    // The value has the prototype of a date, but it isn't a date
+    return false;
+  }
 }
 
 export function isMapEntry(value: unknown): value is [unknown, unknown] {

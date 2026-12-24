@@ -443,6 +443,20 @@ describe('createLookup', () => {
     expect(lookup(111)[0]).toBe(shape2);
   });
 
+  test('a type passed as an input is an object', () => {
+    const shape1 = new StringShape();
+    const shape2 = new ObjectShape({}, null);
+
+    const lookup = createLookup([shape1, shape2]);
+
+    expect(lookup(Type.STRING).length).toBe(1);
+    expect(lookup(Type.STRING)[0]).toBe(shape2);
+    expect(lookup(Type.UNKNOWN)[0]).toBe(shape2);
+
+    expect(new UnionShape([shape1, shape2]).parse(Type.UNKNOWN)).toBe(Type.UNKNOWN);
+    expect(new UnionShape([shape1, new NumberShape()]).try(Type.UNKNOWN).ok).toBe(false);
+  });
+
   test('shapes with unknown inputs are matched with any input', () => {
     const shape1 = new Shape();
     const shape2 = new NumberShape();

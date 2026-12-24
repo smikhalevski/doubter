@@ -409,6 +409,14 @@ describe('ArrayShape', () => {
       expect(shape.parse({ length: 2 ** 32 })).toEqual([{ length: 2 ** 32 }]);
     });
 
+    test('wraps an object that has a length that is not a number', () => {
+      const shape = new ArrayShape([], new Shape()).coerce();
+
+      expect(shape.parse({ length: null, width: 5 })).toEqual([{ length: null, width: 5 }]);
+      expect(shape.parse({ length: '1', 0: 'aaa' })).toEqual([{ length: '1', 0: 'aaa' }]);
+      expect(shape.parse({ length: 0n })).toEqual([{ length: 0n }]);
+    });
+
     test('coerces a String object', () => {
       const shape = new ArrayShape([], new MockShape()).coerce();
 

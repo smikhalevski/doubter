@@ -96,6 +96,30 @@ describe('RecordShape', () => {
     });
   });
 
+  test('does not call accessors of the prototype when a class instance is cloned', () => {
+    const setterMock = vi.fn();
+
+    class MockClass {
+      get key1() {
+        return 111;
+      }
+
+      set key1(value) {
+        setterMock(value);
+      }
+    }
+
+    const input = Object.defineProperty(new MockClass(), 'key1', { value: 222, enumerable: true });
+    const output = new RecordShape(
+      anyKeyShape,
+      new Shape().convert(() => 'aaa')
+    ).parse(input);
+
+    expect(output).toBeInstanceOf(MockClass);
+    expect(Object.entries(output)).toEqual([['key1', 'aaa']]);
+    expect(setterMock).not.toHaveBeenCalled();
+  });
+
   describe('at', () => {
     test('returns value shape for string and number keys', () => {
       const valueShape = new Shape();
@@ -147,6 +171,30 @@ describe('RecordShape', () => {
   });
 
   describe('async', () => {
+    test('does not call accessors of the prototype when a class instance is cloned', async () => {
+      const setterMock = vi.fn();
+
+      class MockClass {
+        get key1() {
+          return 111;
+        }
+
+        set key1(value) {
+          setterMock(value);
+        }
+      }
+
+      const input = Object.defineProperty(new MockClass(), 'key1', { value: 222, enumerable: true });
+      const output = await new RecordShape(
+        anyKeyShape,
+        new Shape().convertAsync(() => Promise.resolve('aaa'))
+      ).parseAsync(input);
+
+      expect(output).toBeInstanceOf(MockClass);
+      expect(Object.entries(output)).toEqual([['key1', 'aaa']]);
+      expect(setterMock).not.toHaveBeenCalled();
+    });
+
     test('raises an issue for a non-object input value', async () => {
       const shape = new RecordShape(anyKeyShape, new AsyncMockShape());
 

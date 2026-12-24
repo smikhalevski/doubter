@@ -2536,91 +2536,106 @@ npm run perf -- 'overall*'
 
 # Comparison with peers
 
-The table below compares Doubter with [Zod](https://zod.dev) 4.6 and [Valita](https://github.com/badrap/valita) 0.5.
+The table below compares Doubter with [Zod](https://zod.dev) 4.6, [Valibot](https://valibot.dev) 1.6,
+[Valita](https://github.com/badrap/valita) 0.5, and [Ajv](https://ajv.js.org) 8.20. Ajv schemas are written in JSON Schema.
 
 🟢&ensp;Supported &emsp; 🌕&ensp;Partially supported &emsp; 🔴&ensp;Not supported
 
 <table>
 <thead>
-<tr><th></th><th width="100">Doubter</th><th width="100">Zod</th><th width="100">Valita</th></tr>
+<tr><th></th><th width="80">Doubter</th><th width="80">Zod</th><th width="80">Valibot</th><th width="80">Valita</th><th width="80">Ajv</th></tr>
 </thead>
 <tbody>
 
-<tr><td colspan="4"><br><b>Shapes and parsing</b></td></tr>
-<tr><td><a href="#static-type-inference">Static type inference</a>                  </td><th>🟢</th><th>🟢</th><th>🟢</th></tr>
-<tr><td><a href="#early-return">Early return</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>1</sup></th><th>🔴</th></tr>
-<tr><td><a href="#validation-errors">Custom issue codes</a>                         </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#replace-allow-and-deny-a-value">Replace/allow/deny</a>            </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#exclude-a-shape">Exclude/not</a>                                  </td><th>🟢</th><th>&ensp;🌕 <sup>2</sup></th><th>🔴</th></tr>
-<tr><td><a href="#discriminated-unions">Discriminated unions</a>                    </td><th>🟢</th><th>&ensp;🌕 <sup>3</sup></th><th>🟢</th></tr>
-<tr><td>Exclusive unions                                                            </td><th>🔴</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#introspection">Introspection at runtime</a>                       </td><th>🟢</th><th>&ensp;🌕 <sup>4</sup></th><th>&ensp;🌕 <sup>4</sup></th></tr>
-<tr><td><a href="#annotations-and-metadata">Annotations/metadata</a>                </td><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#making-objects-partial-and-required">Partial objects</a>          </td><th>🟢</th><th>🟢</th><th>🟢</th></tr>
-<tr><td><a href="#deep-partial">Deep partial</a>                                    </td><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#circular-object-references">Circular objects</a>                  </td><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#nested-shapes">Derive sub-shapes</a>                              </td><th>🟢</th><th>&ensp;🌕 <sup>5</sup></th><th>&ensp;🌕 <sup>5</sup></th></tr>
-<tr><td><a href="#key-relationships">Object key relationships</a>                   </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#parsing-context">Parsing context</a>                              </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#fallback-value">Fallback value</a>                                </td><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#function-fn">Function signatures</a>                              </td><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td>Template literals                                                           </td><th>🔴</th><th>🟢</th><th>🔴</th></tr>
-<tr><td>Bidirectional conversions                                                   </td><th>🔴</th><th>🟢</th><th>🔴</th></tr>
+<tr><td colspan="6"><br><b>Shapes and parsing</b></td></tr>
+<tr><td><a href="#static-type-inference">Static type inference</a>                  </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>&ensp;🌕 <sup>1</sup></th></tr>
+<tr><td><a href="#early-return">Early return</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>2</sup></th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#validation-errors">Custom issue codes</a>                         </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#replace-allow-and-deny-a-value">Replace/allow/deny</a>            </td><th>🟢</th><th>🔴</th><th>&ensp;🌕 <sup>3</sup></th><th>🔴</th><th>&ensp;🌕 <sup>3</sup></th></tr>
+<tr><td><a href="#exclude-a-shape">Exclude/not</a>                                  </td><th>🟢</th><th>&ensp;🌕 <sup>3</sup></th><th>&ensp;🌕 <sup>3</sup></th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#discriminated-unions">Discriminated unions</a>                    </td><th>🟢</th><th>&ensp;🌕 <sup>4</sup></th><th>&ensp;🌕 <sup>4</sup></th><th>🟢</th><th>&ensp;🌕 <sup>4</sup></th></tr>
+<tr><td>Exclusive unions                                                            </td><th>🔴</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#introspection">Introspection at runtime</a>                       </td><th>🟢</th><th>&ensp;🌕 <sup>5</sup></th><th>&ensp;🌕 <sup>5</sup></th><th>&ensp;🌕 <sup>5</sup></th><th>&ensp;🌕 <sup>5</sup></th></tr>
+<tr><td><a href="#annotations-and-metadata">Annotations/metadata</a>                </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#making-objects-partial-and-required">Partial objects</a>          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
+<tr><td><a href="#deep-partial">Deep partial</a>                                    </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#circular-object-references">Circular objects</a>                  </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#nested-shapes">Derive sub-shapes</a>                              </td><th>🟢</th><th>&ensp;🌕 <sup>6</sup></th><th>&ensp;🌕 <sup>6</sup></th><th>&ensp;🌕 <sup>6</sup></th><th>&ensp;🌕 <sup>6</sup></th></tr>
+<tr><td><a href="#key-relationships">Object key relationships</a>                   </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#parsing-context">Parsing context</a>                              </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#fallback-value">Fallback value</a>                                </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#function-fn">Function signatures</a>                              </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th></tr>
+<tr><td>Template literals                                                           </td><th>🔴</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
+<tr><td>Bidirectional conversions                                                   </td><th>🔴</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
 
-<tr><td colspan="4"><br><b>Async flow</b></td></tr>
-<tr><td><a href="#async-shapes">Async shapes</a>                                    </td><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#refinements">Async refinements</a>                                </td><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#async-conversions">Async conversions</a>                          </td><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#checks">Async checks</a>                                          </td><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#alterations">Async alterations</a>                                </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#async-shapes">Check that shape is async</a>                       </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
+<tr><td colspan="6"><br><b>Async flow</b></td></tr>
+<tr><td><a href="#async-shapes">Async shapes</a>                                    </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#refinements">Async refinements</a>                                </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#async-conversions">Async conversions</a>                          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#checks">Async checks</a>                                          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#alterations">Async alterations</a>                                </td><th>🟢</th><th>🔴</th><th>🟢</th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#async-shapes">Check that shape is async</a>                       </td><th>🟢</th><th>🔴</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
 
-<tr><td colspan="4"><br><b>Type coercion</b></td></tr>
-<tr><td><a href="#coerce-to-a-string">String</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>6</sup></th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-number">Number</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>6</sup></th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-boolean">Boolean</a>                                  </td><th>🟢</th><th>&ensp;🌕 <sup>6</sup></th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-bigint">BigInt</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>6</sup></th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-date">Date</a>                                        </td><th>🟢</th><th>&ensp;🌕 <sup>6</sup></th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-set">Set</a>                                          </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-map">Map</a>                                          </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-an-array">Array</a>                                     </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-promise">Promise</a>                                  </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-an-enum">Enum</a>                                       </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-const">Const</a>                                      </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
+<tr><td colspan="6"><br><b>Type coercion</b></td></tr>
+<tr><td><a href="#coerce-to-a-string">String</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>8</sup></th><th>&ensp;🌕 <sup>8</sup></th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#coerce-to-a-number">Number</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>8</sup></th><th>&ensp;🌕 <sup>8</sup></th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#coerce-to-a-boolean">Boolean</a>                                  </td><th>🟢</th><th>&ensp;🌕 <sup>8</sup></th><th>&ensp;🌕 <sup>8</sup></th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#coerce-to-a-bigint">BigInt</a>                                    </td><th>🟢</th><th>&ensp;🌕 <sup>8</sup></th><th>&ensp;🌕 <sup>8</sup></th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#coerce-to-a-date">Date</a>                                        </td><th>🟢</th><th>&ensp;🌕 <sup>8</sup></th><th>&ensp;🌕 <sup>8</sup></th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#coerce-to-a-set">Set</a>                                          </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#coerce-to-a-map">Map</a>                                          </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#coerce-to-an-array">Array</a>                                     </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#coerce-to-a-promise">Promise</a>                                  </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#coerce-to-an-enum">Enum</a>                                       </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#coerce-to-a-const">Const</a>                                      </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>&ensp;🌕 <sup>7</sup></th></tr>
 
-<tr><td colspan="4"><br><b>Other</b></td></tr>
-<tr><td><a href="#plugins">Plugin-centric</a>                                       </td><th>🟢</th><th>🔴</th><th>🔴</th></tr>
-<tr><td>Tree-shakeable                                                              </td><th>🟢</th><th>🟢</th><th>🟢</th></tr>
-<tr><td><a href="https://github.com/standard-schema/standard-schema#readme">Standard Schema</a></td><th>🟢</th><th>🟢</th><th>🟢</th></tr>
-<tr><td><a href="#recommended-plugins">String formats</a>                           </td><th>&ensp;🌕 <sup>7</sup></th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#built-in-plugins">Compiled shapes</a>                             </td><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td>JSON Schema conversion                                                      </td><th>🔴</th><th>🟢</th><th>🔴</th></tr>
-<tr><td><a href="#localization">Built-in translations</a>                           </td><th>🔴</th><th>🟢</th><th>🔴</th></tr>
+<tr><td colspan="6"><br><b>Other</b></td></tr>
+<tr><td><a href="#plugins">Plugin-centric</a>                                       </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td>Tree-shakeable                                                              </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
+<tr><td><a href="https://github.com/standard-schema/standard-schema#readme">Standard Schema</a></td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
+<tr><td><a href="#recommended-plugins">String formats</a>                           </td><th>&ensp;🌕 <sup>9</sup></th><th>🟢</th><th>🟢</th><th>🔴</th><th>&ensp;🌕 <sup>10</sup></th></tr>
+<tr><td><a href="#built-in-plugins">Compiled shapes</a>                             </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td>JSON Schema conversion                                                      </td><th>🔴</th><th>🟢</th><th>&ensp;🌕 <sup>10</sup></th><th>🔴</th><th>🟢</th></tr>
+<tr><td><a href="#localization">Built-in translations</a>                           </td><th>🔴</th><th>🟢</th><th>&ensp;🌕 <sup>10</sup></th><th>🔴</th><th>&ensp;🌕 <sup>10</sup></th></tr>
 
 </tbody>
 </table>
 
-1. Zod can stop after a failed refinement marked with [`abort`](https://zod.dev/api#abort), and `validate` stops at the
+1. Ajv can [check that a schema matches a type](https://ajv.js.org/guide/typescript.html), but infers types only from
+   JSON Type Definition schemas.
+
+2. Zod can stop after a failed refinement marked with [`abort`](https://zod.dev/api#abort), and `validate` stops at the
    first failure but returns only a boolean. Doubter can stop at the first issue of any shape and return this issue.
 
-2. Zod can only [exclude values from an enum](https://zod.dev/api#exclude). Doubter can exclude any shape from any other
-   shape.
+3. Zod can only [exclude values from an enum](https://zod.dev/api#exclude), and Valibot can only
+   [reject values](https://valibot.dev/api/notValue/) such as strings and numbers. Ajv can reject any value or schema with
+   `not`, but cannot replace a value. Doubter can exclude any shape from any other shape, and replace any value.
 
-3. Zod requires a separate [`z.discriminatedUnion`](https://zod.dev/api#discriminated-unions) with an explicit
-   discriminator key. Doubter uses `d.union` for all unions, and
-   [detects the discriminator key](#discriminated-unions) automatically.
+4. Zod requires a separate [`z.discriminatedUnion`](https://zod.dev/api#discriminated-unions), Valibot requires
+   [`v.variant`](https://valibot.dev/api/variant/), and Ajv requires the
+   [`discriminator`](https://ajv.js.org/json-schema.html#discriminator) keyword, all with an explicit discriminator key.
+   Doubter uses `d.union` for all unions, and [detects the discriminator key](#discriminated-unions) automatically.
 
-4. Zod and Valita expose the structure of a schema, but not
+5. Other libraries expose the structure of a schema, but not
    [the list of input types and values that it accepts](#introspection).
 
-5. Zod and Valita expose object properties and union members. Doubter can also
-   [get a sub-shape at a key](#nested-shapes) of any composite shape, including unions and intersections.
+6. Zod, Valibot and Valita expose object properties and union members, and Ajv can get a sub-schema by its path in the
+   schema. Doubter can also [get a sub-shape at a key](#nested-shapes) of any composite shape, including unions and
+   intersections.
 
-6. Zod [coerces values](https://zod.dev/api#coercion) with built-in constructors, so `null` becomes `"null"` and
-   `"false"` becomes `true`. Doubter [coerces](#type-coercion) `null` to an empty string and `"false"` to `false`.
+7. Ajv [changes the input in place](https://ajv.js.org/guide/modifying-data.html), so it can convert object properties and
+   array items, but not the root value. Constants are coerced only if `type` is also set.
 
-7. Doubter has a built-in [URL check](#url). Other formats are available in
+8. [Zod](https://zod.dev/api#coercion) and [Valibot](https://valibot.dev/api/toString/) coerce values with built-in
+   constructors, so `null` becomes `"null"` and `"false"` becomes `true`. Doubter [coerces](#type-coercion)
+   `null` to an empty string and `"false"` to `false`.
+
+9. Doubter has a built-in [URL check](#url). Other formats are available in
    [@doubter/plugin-string-format](https://github.com/smikhalevski/doubter-plugin-string-format#readme).
+
+10. Available in separate packages: [@valibot/to-json-schema](https://www.npmjs.com/package/@valibot/to-json-schema),
+    [@valibot/i18n](https://www.npmjs.com/package/@valibot/i18n),
+    [ajv-formats](https://www.npmjs.com/package/ajv-formats), and [ajv-i18n](https://www.npmjs.com/package/ajv-i18n).
 
 # `any`
 
@@ -2728,8 +2743,8 @@ shape.parse('Rose');
 ```
 
 > [!NOTE]\
-> An object is array-like if it has an element at each index up to its `length`. So an untrusted `{ length: 1e9 }` is
-> wrapped, and not converted to a huge array.
+> An array-like object is converted only if its `length` is a number, and it has an element at each index up to it. So
+> an untrusted `{ length: 1e9 }` is wrapped, and not converted to a huge array.
 
 # `bigint`
 

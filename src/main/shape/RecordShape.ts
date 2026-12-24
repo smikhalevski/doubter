@@ -1,6 +1,6 @@
 import { CODE_TYPE_OBJECT, MESSAGE_TYPE_OBJECT } from '../constants.js';
 import { isArray, isObject } from '../internal/lang.js';
-import { cloneRecord, setProperty } from '../internal/objects.js';
+import { cloneRecord, restorePrototype, setProperty } from '../internal/objects.js';
 import { concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
 import { Type } from '../Type.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
@@ -145,6 +145,9 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
         setProperty(output, key, value);
       }
     }
+    if (input !== output) {
+      output = restorePrototype(input, output);
+    }
     return this._applyOperations(input, output, options, issues) as Result;
   }
 
@@ -218,6 +221,9 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
         }
         setProperty(output, key, value);
       }
+    }
+    if (input !== output) {
+      output = restorePrototype(input, output);
     }
     return this._applyOperations(input, output, options, issues);
   }

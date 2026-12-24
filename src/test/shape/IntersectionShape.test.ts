@@ -293,6 +293,11 @@ describe('mergeValues', () => {
     test('returns NEVER if dates do not have the same time', () => {
       expect(mergeValues(new Date(111), new Date(222))).toBe(NEVER);
     });
+
+    test('returns NEVER if objects have the prototype of a date, but they are not dates', () => {
+      expect(mergeValues(Object.create(Date.prototype), Object.create(Date.prototype))).toBe(NEVER);
+      expect(mergeValues(new Date(111), Object.create(Date.prototype))).toBe(NEVER);
+    });
   });
 
   describe('Object', () => {

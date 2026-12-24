@@ -192,7 +192,7 @@ describe('LazyShape', () => {
       const shape: LazyShape<any, any> = new LazyShape(() => shape, identity);
 
       expect(shape.parse(111)).toBe(111);
-      expect(shape['_seenInputsMap'].size).toBe(0);
+      expect(shape['_seenInputs']).toEqual([]);
     });
 
     test('parses cyclic shapes', () => {
@@ -202,7 +202,7 @@ describe('LazyShape', () => {
       input.key1 = input;
 
       expect(shape.parse(input)).toBe(input);
-      expect(shape['_seenInputsMap'].size).toBe(0);
+      expect(shape['_seenInputs']).toEqual([]);
     });
 
     test('shows issues only for the first input value', () => {
@@ -245,8 +245,8 @@ describe('LazyShape', () => {
       input.key1 = input;
 
       expect(() => shape.parse(input)).toThrow('expected');
-      expect(shape['_seenInputsMap'].size).toBe(0);
-      expect(shape.providedShape.propShapes.key1['_seenInputsMap'].size).toBe(0);
+      expect(shape['_seenInputs']).toEqual([]);
+      expect(shape.providedShape.propShapes.key1['_seenInputs']).toEqual([]);
     });
 
     test('nested parse invocations are separated by nonce', () => {
@@ -268,6 +268,61 @@ describe('LazyShape', () => {
       expect(cbMock).toHaveBeenCalledTimes(2);
       expect(cbMock).toHaveBeenNthCalledWith(1, 111, undefined, { isEarlyReturn: false });
       expect(cbMock).toHaveBeenNthCalledWith(2, 111, undefined, { isEarlyReturn: false });
+    });
+
+    test('detects circular references after the call stack has overflowed', () => {
+      const shape: LazyShape<any, any> = new LazyShape(
+        () => new ObjectShape({ key1: shape.optional() }, null),
+        () => 'circular'
+      );
+
+      let deepInput = {};
+
+      for (let i = 0; i < 100_000; ++i) {
+        deepInput = { key1: deepInput };
+      }
+
+      expect(() => shape.parse(deepInput)).toThrow(RangeError);
+
+      const input: any = {};
+      input.key1 = { key1: input };
+
+      expect(shape.parse(input)).toEqual({ key1: { key1: 'circular' } });
+      expect(shape.parse({ key1: {} })).toEqual({ key1: {} });
+    });
+
+    test('the input of a nested parse call is not a circular reference', () => {
+      const pointerProviderMock = vi.fn(() => 'circular');
+
+      let isNested = false;
+
+      const shape: LazyShape<any, any> = new LazyShape(
+        () =>
+          new ObjectShape({ key1: new NumberShape() }, null).check(value => {
+            if (!isNested) {
+              isNested = true;
+              shape.parse(value);
+            }
+            return null;
+          }),
+        pointerProviderMock
+      );
+
+      const input = { key1: 111 };
+
+      expect(shape.parse(input)).toBe(input);
+      expect(pointerProviderMock).not.toHaveBeenCalled();
+      expect(shape['_seenInputs']).toEqual([]);
+    });
+
+    test('detects a primitive that is converted to a value that contains it', () => {
+      const shape: LazyShape<any, any> = new LazyShape(
+        () => new Shape().convert(value => [value]).to(new ArrayShape([], shape)),
+        () => 'circular'
+      );
+
+      expect(shape.parse(111)).toEqual(['circular']);
+      expect(shape.parse(NaN)).toEqual(['circular']);
     });
 
     test('detects a circular reference that follows a sibling', () => {

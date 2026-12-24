@@ -210,7 +210,12 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
 
   if (objectShapes.length !== shapes.length) {
     // Mixed shape types in the union
-    return input => buckets[Type.of(input).name];
+    return input => {
+      const type = Type.of(input);
+
+      // A type that is passed as an input is an object
+      return buckets[type === input ? 'object' : type.name];
+    };
   }
   if (objectShapes.length > 1 && (discriminator = getDiscriminator(objectShapes)) !== null) {
     // Discriminated object union

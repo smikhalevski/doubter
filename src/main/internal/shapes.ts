@@ -8,6 +8,7 @@ import {
   Ok,
   Operation,
   OperationCallback,
+  OperationTolerance,
   ParseOptions,
   Result,
 } from '../types.js';
@@ -102,12 +103,25 @@ export function applyShape<T>(
  */
 export function unshiftIssuesPath(issues: Issue[], key: unknown): void {
   for (let i = 0; i < issues.length; ++i) {
-    const { path } = issues[i];
+    const issue = issues[i];
+    const { path } = issue;
 
     if (!isArray(path)) {
-      issues[i].path = [key];
+      issue.path = [key];
       continue;
     }
+
+    if (path.length === 1) {
+      // A new array is faster for a short path: an engine reserves the memory for 16 more elements when one is added
+      issue.path = [key, path[0]];
+      continue;
+    }
+
+    if (path.length === 2) {
+      issue.path = [key, path[0], path[1]];
+      continue;
+    }
+
     // Faster than path.unshift(key)
     for (let j = path.length; j > 0; --j) {
       path[j] = path[j - 1];
@@ -168,6 +182,24 @@ export class CheckOperation implements Operation {
      * Returns `true` if the output is valid, so the operation can be skipped. Must not have side effects.
      */
     readonly predicate: (value: any) => boolean
+  ) {}
+}
+
+/**
+ * The operation that replaces the output with the value returned by the alteration callback.
+ */
+export class AlterOperation implements Operation {
+  readonly isAsync = false;
+
+  constructor(
+    readonly type: unknown,
+    readonly param: unknown,
+    readonly tolerance: OperationTolerance,
+    readonly callback: OperationCallback<Result>,
+    /**
+     * Returns the altered output.
+     */
+    readonly alterCallback: OperationCallback
   ) {}
 }
 

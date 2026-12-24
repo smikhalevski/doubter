@@ -20,7 +20,8 @@ const functionInputs: readonly unknown[] = Object.freeze([Type.FUNCTION]);
 
 const KEY_THIS = 'this';
 const KEY_ARGS = 'arguments';
-const KEY_RETURN = 'return';
+
+export const KEY_RETURN = 'return';
 
 // prettier-ignore
 type InferOrDefault<
@@ -309,7 +310,10 @@ export class FunctionShape<
   }
 }
 
-function parseValue(key: string, shape: AnyShape, input: unknown, options: ParseOptions): unknown {
+/**
+ * Returns the shape output, or throws a {@link ValidationError} with issues that have the key in their paths.
+ */
+export function parseValue(key: string, shape: AnyShape, input: unknown, options: ParseOptions): unknown {
   const result = shape.try(input, options);
 
   if (result.ok) {

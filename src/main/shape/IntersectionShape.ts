@@ -1,6 +1,6 @@
 import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_INTERSECTION, MESSAGE_TYPE_INTERSECTION } from '../constants.js';
-import { isArray, isEqual } from '../internal/lang.js';
+import { isArray, isEqual, isValidDate } from '../internal/lang.js';
 import { hasOwn, setProperty } from '../internal/objects.js';
 import { areAsyncShapes, concatIssues, toDeepPartialShape } from '../internal/shapes.js';
 import { distributeTypes } from '../internal/types.js';
@@ -201,7 +201,7 @@ export function mergeValues(a: any, b: any): any {
     return output;
   }
 
-  if (type === Type.DATE && a.getTime() === b.getTime()) {
+  if (type === Type.DATE && isValidDate(a) && isValidDate(b) && a.getTime() === b.getTime()) {
     return a;
   }
   return NEVER;

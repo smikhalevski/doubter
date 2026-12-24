@@ -98,33 +98,26 @@ export class EnumShape<Value> extends Shape<Value> {
 }
 
 /**
- * Returns unique values of the enum. Source must contain key-value and value-key mapping to be considered a native
- * enum.
+ * Returns unique values of the enum. Keys of a native enum that map a numeric value to its name are excluded.
+ *
+ * @param source The array of values, a native enum, or a mapping object.
  */
 export function getEnumValues(source: Record<string, any>): any[] {
   if (isArray(source)) {
     return unique(source);
   }
 
-  const values = new Set<number>();
+  const values = [];
 
   for (const key in source) {
-    const a = source[key];
-    const b = source[a];
+    const value = source[key];
 
-    // Several keys may have the same value, but the value is mapped only to the last of these keys
-    const isEnumEntry =
-      source[b] === a &&
-      ((typeof a === 'string' && typeof b === 'number') || (typeof a === 'number' && typeof b === 'string'));
-
-    if (!isEnumEntry) {
-      return unique(Object.values(source));
-    }
-    if (typeof a === 'number') {
-      values.add(a);
+    // A native enum maps a numeric value back to its name: { AAA: 0, 0: 'AAA' }
+    if (typeof value !== 'string' || typeof source[value] !== 'number' || String(source[value]) !== key) {
+      values.push(value);
     }
   }
-  return Array.from(values);
+  return unique(values);
 }
 
 function coerceToEnum<Value>(
