@@ -496,6 +496,7 @@ describe('ObjectShape', () => {
         ok: true,
         value: Object.defineProperty({}, '__proto__', { value: 111, enumerable: true }),
       });
+
       expect(result.value).not.toBe(input);
       expect(result.value.hasOwnProperty('__proto__')).toBe(true);
     });

@@ -492,6 +492,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
         if (cb(value, param, options)) {
           return null;
         }
+
         return [createIssue(code, value, MESSAGE_ANY_REFINE, cb, options, issueOptions)];
       },
       { type, param, tolerance }
@@ -539,6 +540,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
           if (result) {
             return null;
           }
+
           return [createIssue(code, value, MESSAGE_ANY_REFINE, cb, options, issueOptions)];
         }),
       { type, param, tolerance }
@@ -1084,23 +1086,21 @@ Object.defineProperties(Shape.prototype, {
     configurable: true,
 
     get(this: Shape) {
-      return defineReadonlyProperty<Shape['try']>(
-        this,
-        'try',
-        this.isAsync
-          ? throwSyncUnsupported
-          : (input, options) => {
-              const result = this._apply(input, options || defaultParseOptions, nextNonce());
+      if (this.isAsync) {
+        return defineReadonlyProperty<Shape['try']>(this, 'try', throwSyncUnsupported);
+      }
 
-              if (result === null) {
-                return ok(input);
-              }
-              if (isArray(result)) {
-                return { ok: false, issues: result };
-              }
-              return result;
-            }
-      );
+      return defineReadonlyProperty<Shape['try']>(this, 'try', (input, options) => {
+        const result = this._apply(input, options || defaultParseOptions, nextNonce());
+
+        if (result === null) {
+          return ok(input);
+        }
+        if (isArray(result)) {
+          return { ok: false, issues: result };
+        }
+        return result;
+      });
     },
   },
 
@@ -1126,23 +1126,21 @@ Object.defineProperties(Shape.prototype, {
     configurable: true,
 
     get(this: Shape) {
-      return defineReadonlyProperty<Shape['parse']>(
-        this,
-        'parse',
-        this.isAsync
-          ? throwSyncUnsupported
-          : (input, options) => {
-              const result = this._apply(input, options || defaultParseOptions, nextNonce());
+      if (this.isAsync) {
+        return defineReadonlyProperty<Shape['parse']>(this, 'parse', throwSyncUnsupported);
+      }
 
-              if (result === null) {
-                return input;
-              }
-              if (isArray(result)) {
-                throw new ValidationError(result);
-              }
-              return result.value;
-            }
-      );
+      return defineReadonlyProperty<Shape['parse']>(this, 'parse', (input, options) => {
+        const result = this._apply(input, options || defaultParseOptions, nextNonce());
+
+        if (result === null) {
+          return input;
+        }
+        if (isArray(result)) {
+          throw new ValidationError(result);
+        }
+        return result.value;
+      });
     },
   },
 
@@ -1168,22 +1166,24 @@ Object.defineProperties(Shape.prototype, {
     configurable: true,
 
     get(this: Shape) {
+      if (this.isAsync) {
+        return defineReadonlyProperty(this, 'parseOrDefault', throwSyncUnsupported);
+      }
+
       return defineReadonlyProperty(
         this,
         'parseOrDefault',
-        this.isAsync
-          ? throwSyncUnsupported
-          : (input: unknown, defaultValue?: unknown, options?: ParseOptions) => {
-              const result = this._apply(input, options || earlyReturnParseOptions, nextNonce());
+        (input: unknown, defaultValue?: unknown, options?: ParseOptions) => {
+          const result = this._apply(input, options || earlyReturnParseOptions, nextNonce());
 
-              if (result === null) {
-                return input;
-              }
-              if (isArray(result)) {
-                return defaultValue;
-              }
-              return result.value;
-            }
+          if (result === null) {
+            return input;
+          }
+          if (isArray(result)) {
+            return defaultValue;
+          }
+          return result.value;
+        }
       );
     },
   },
@@ -1251,6 +1251,7 @@ export class ConvertShape<ConvertedValue> extends Shape<any, ConvertedValue> {
     } catch (error) {
       return captureIssues(error);
     }
+
     return this._applyOperations(input, output, options, null) as Result;
   }
 
@@ -1266,6 +1267,7 @@ export class ConvertShape<ConvertedValue> extends Shape<any, ConvertedValue> {
     } catch (error) {
       return captureIssues(error);
     }
+
     return this._applyOperations(input, output, options, null);
   }
 }
@@ -1322,6 +1324,7 @@ export class PipeShape<InputShape extends AnyShape, OutputShape extends AnyShape
       if (isArray(result)) {
         return result;
       }
+
       output = result.value;
     }
 
@@ -1331,8 +1334,10 @@ export class PipeShape<InputShape extends AnyShape, OutputShape extends AnyShape
       if (isArray(result)) {
         return result;
       }
+
       output = result.value;
     }
+
     return this._applyOperations(input, output, options, null) as Result;
   }
 
@@ -1357,6 +1362,7 @@ export class PipeShape<InputShape extends AnyShape, OutputShape extends AnyShape
       if (isArray(result)) {
         return result;
       }
+
       output = result.value;
     }
 
@@ -1368,8 +1374,10 @@ export class PipeShape<InputShape extends AnyShape, OutputShape extends AnyShape
       if (isArray(result)) {
         return result;
       }
+
       output = result.value;
     }
+
     return this._applyOperations(input, output, options, null);
   }
 }
@@ -1439,6 +1447,7 @@ export class ReplaceShape<BaseShape extends AnyShape, InputValue, OutputValue>
     if (result !== null && isArray(result)) {
       return result;
     }
+
     return this._applyOperations(input, result === null ? input : result.value, options, null) as Result;
   }
 
@@ -1451,9 +1460,14 @@ export class ReplaceShape<BaseShape extends AnyShape, InputValue, OutputValue>
       // Only operations are async, or the base shape isn't applied
       return super._applyAsync(input, options, nonce);
     }
-    return this.baseShape['_applyAsync'](input, options, nonce).then(result =>
-      isArray(result) ? result : this._applyOperations(input, result === null ? input : result.value, options, null)
-    );
+
+    return this.baseShape['_applyAsync'](input, options, nonce).then(result => {
+      if (isArray(result)) {
+        return result;
+      }
+
+      return this._applyOperations(input, result === null ? input : result.value, options, null);
+    });
   }
 }
 
@@ -1549,6 +1563,7 @@ export class DenyShape<BaseShape extends AnyShape, DeniedValue>
     if (isEqual(output, deniedValue)) {
       return [createIssue(CODE_ANY_DENY, input, MESSAGE_ANY_DENY, deniedValue, options, this._options)];
     }
+
     return this._applyOperations(input, output, options, null);
   }
 }
@@ -1616,6 +1631,7 @@ export class CatchShape<BaseShape extends AnyShape, FallbackValue>
       // Only operations are async
       return super._applyAsync(input, options, nonce);
     }
+
     return this.baseShape['_applyAsync'](input, options, nonce).then(result =>
       this._applyFallback(input, result, options)
     );
@@ -1638,6 +1654,7 @@ export class CatchShape<BaseShape extends AnyShape, FallbackValue>
     } else if (result !== null) {
       output = result.value;
     }
+
     return this._applyOperations(input, output, options, null);
   }
 }
@@ -1713,6 +1730,7 @@ export class ExcludeShape<BaseShape extends AnyShape, ExcludedShape extends AnyS
     if (!isArray(excludedShape['_apply'](output, options, nonce))) {
       return [createIssue(CODE_ANY_EXCLUDE, input, MESSAGE_ANY_EXCLUDE, excludedShape, options, this._options)];
     }
+
     return this._applyOperations(input, output, options, null) as Result;
   }
 
@@ -1745,6 +1763,7 @@ export class ExcludeShape<BaseShape extends AnyShape, ExcludedShape extends AnyS
     if (!isArray(excludedResult)) {
       return [createIssue(CODE_ANY_EXCLUDE, input, MESSAGE_ANY_EXCLUDE, excludedShape, options, this._options)];
     }
+
     return this._applyOperations(input, output, options, null);
   }
 }

@@ -229,12 +229,15 @@ export class FunctionShape<
 
     return function (this: any, ...args: any) {
       return new Promise(resolve => {
-        const fnValue =
-          thisShape === null
-            ? applyFunction(this, args)
-            : applyShape(thisShape, this, parseOptions, nextNonce(), result =>
-                applyFunction(getResultValue(KEY_THIS, result, this), args)
-              );
+        let fnValue;
+
+        if (thisShape === null) {
+          fnValue = applyFunction(this, args);
+        } else {
+          fnValue = applyShape(thisShape, this, parseOptions, nextNonce(), result =>
+            applyFunction(getResultValue(KEY_THIS, result, this), args)
+          );
+        }
 
         if (returnShape === null) {
           resolve(fnValue);
@@ -265,6 +268,7 @@ export class FunctionShape<
     if (typeof input !== 'function') {
       return [createIssue(CODE_TYPE_FUNCTION, input, MESSAGE_TYPE_FUNCTION, undefined, options, this._options)];
     }
+
     return this._applyStrict(input, this._applyOperations(input, input, options, null) as Result);
   }
 
@@ -283,6 +287,7 @@ export class FunctionShape<
     if (typeof input !== 'function') {
       return this._apply(input, options, nonce);
     }
+
     return this._applyStrict(input, await this._applyOperations(input, input, options, null));
   }
 
@@ -321,6 +326,7 @@ export function parseValue(key: string, shape: AnyShape, input: unknown, options
   if (result.ok) {
     return result.value;
   }
+
   unshiftIssuesPath(result.issues, key);
   throw new ValidationError(result.issues);
 }
@@ -329,9 +335,11 @@ function getResultValue(key: string, result: Result, input: unknown): unknown {
   if (result === null) {
     return input;
   }
+
   if (isArray(result)) {
     unshiftIssuesPath(result, key);
     throw new ValidationError(result);
   }
+
   return result.value;
 }

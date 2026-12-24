@@ -90,10 +90,14 @@ export class SetShape<ValueShape extends AnyShape>
   protected _apply(input: any, options: ParseOptions, nonce: number): Result<Set<InferOutput<ValueShape>>> {
     const { valueShape, operations } = this;
 
-    const values = input instanceof Set ? input : this.isCoercing ? coerceToSet(input) : null;
+    let values = input;
 
-    if (values === null) {
-      return [createIssue(CODE_TYPE_SET, input, MESSAGE_TYPE_SET, undefined, options, this._options)];
+    if (!(input instanceof Set)) {
+      if (!this.isCoercing) {
+        return [createIssue(CODE_TYPE_SET, input, MESSAGE_TYPE_SET, undefined, options, this._options)];
+      }
+
+      values = coerceToSet(input);
     }
 
     // Allocated only if some values were changed
@@ -109,15 +113,18 @@ export class SetShape<ValueShape extends AnyShape>
       if (result === null) {
         continue;
       }
+
       if (isArray(result)) {
         unshiftIssuesPath(result, index);
 
         if (options.isEarlyReturn) {
           return result;
         }
+
         issues = concatIssues(issues, result);
         continue;
       }
+
       if (issues === null || operations.length !== 0) {
         outputValues ||= Array.from(values);
         outputValues[index] = result.value;
@@ -141,10 +148,14 @@ export class SetShape<ValueShape extends AnyShape>
 
     const { valueShape, operations } = this;
 
-    const values = input instanceof Set ? input : this.isCoercing ? coerceToSet(input) : null;
+    let values = input;
 
-    if (values === null) {
-      return [createIssue(CODE_TYPE_SET, input, MESSAGE_TYPE_SET, undefined, options, this._options)];
+    if (!(input instanceof Set)) {
+      if (!this.isCoercing) {
+        return [createIssue(CODE_TYPE_SET, input, MESSAGE_TYPE_SET, undefined, options, this._options)];
+      }
+
+      values = coerceToSet(input);
     }
 
     const outputValues = Array.from(values);
@@ -159,20 +170,24 @@ export class SetShape<ValueShape extends AnyShape>
       if (result === null) {
         continue;
       }
+
       if (isArray(result)) {
         unshiftIssuesPath(result, i);
 
         if (options.isEarlyReturn) {
           return result;
         }
+
         issues = concatIssues(issues, result);
         continue;
       }
+
       if (issues === null || operations.length !== 0) {
         isChanged = true;
         outputValues[i] = result.value;
       }
     }
+
     return this._applyOperations(input, isChanged ? new Set(outputValues) : values, options, issues);
   }
 }

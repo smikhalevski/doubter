@@ -112,6 +112,7 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
             if (options.isEarlyReturn) {
               return keyResult;
             }
+
             issues = concatIssues(issues, keyResult);
           } else {
             isChanged = true;
@@ -129,6 +130,7 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
           if (options.isEarlyReturn) {
             return valueResult;
           }
+
           issues = concatIssues(issues, valueResult);
         } else {
           isChanged = true;
@@ -140,12 +142,15 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
         if (input === output) {
           output = cloneRecord(input, index);
         }
+
         setProperty(output, key, value);
       }
     }
+
     if (input !== output) {
       output = restorePrototype(input, output);
     }
+
     return this._applyOperations(input, output, options, issues) as Result;
   }
 
@@ -158,6 +163,7 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
       // Only operations are async
       return this._apply(input, options, nonce);
     }
+
     if (!isObject(input)) {
       return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)];
     }
@@ -187,6 +193,7 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
             if (options.isEarlyReturn) {
               return keyResult;
             }
+
             issues = concatIssues(issues, keyResult);
           } else {
             isChanged = true;
@@ -206,6 +213,7 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
           if (options.isEarlyReturn) {
             return valueResult;
           }
+
           issues = concatIssues(issues, valueResult);
         } else {
           isChanged = true;
@@ -217,12 +225,15 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
         if (input === output) {
           output = cloneRecord(input, index);
         }
+
         setProperty(output, key, value);
       }
     }
+
     if (input !== output) {
       output = restorePrototype(input, output);
     }
+
     return this._applyOperations(input, output, options, issues);
   }
 }

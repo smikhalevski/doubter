@@ -81,6 +81,7 @@ describe('Cookbook', () => {
       if (valueShape === null) {
         throw new Error('Unknown key: ' + key);
       }
+
       localStorage.setItem(key, JSON.stringify(valueShape.parse(value)));
     }
 

@@ -30,5 +30,6 @@ export function promise(
   if (valueShape instanceof Shape) {
     return new PromiseShape(valueShape, options);
   }
+
   return new PromiseShape(null, valueShape);
 }

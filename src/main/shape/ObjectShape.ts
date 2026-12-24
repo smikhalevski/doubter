@@ -362,9 +362,11 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
     if (!isObject(input)) {
       return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)];
     }
+
     if (this.keysMode === 'exact' || this.restShape !== null) {
       return this._applyRestChecked(input, options, nonce);
     }
+
     return this._applyRestUnchecked(input, options, nonce);
   }
 
@@ -398,13 +400,16 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
         if (index !== undefined) {
           seenBitmask = toggleBit(seenBitmask, index);
         }
+
         if (index !== undefined || restShape !== null) {
           parsedKeys.push(key);
           continue;
         }
+
         if (keysMode === 'preserved') {
           continue;
         }
+
         unknownKeys.push(key);
 
         if (options.isEarlyReturn) {
@@ -448,26 +453,32 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
       if (result === null) {
         continue;
       }
+
       if (isArray(result)) {
         unshiftIssuesPath(result, key);
 
         if (options.isEarlyReturn) {
           return result;
         }
+
         issues = concatIssues(issues, result);
         continue;
       }
+
       if (issues === null || operations.length !== 0) {
         if (input === output) {
           isStripped = isStrippable;
           output = isStripped ? pickKeys(input, keys, i) : { ...input };
         }
+
         setProperty(output, key, result.value);
       }
     }
+
     if (input !== output) {
       output = isStripped ? restorePrototype(input, output) : restoreClone(input, output);
     }
+
     return this._applyOperations(input, output, options, issues);
   }
 
@@ -482,6 +493,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
         return true;
       }
     }
+
     return false;
   }
 
@@ -515,6 +527,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
         setProperty(propShapes, keys[i], shape);
       }
     }
+
     return this._derive(propShapes, restShape);
   }
 
@@ -545,26 +558,32 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
       if (result === null) {
         continue;
       }
+
       if (isArray(result)) {
         unshiftIssuesPath(result, key);
 
         if (options.isEarlyReturn) {
           return result;
         }
+
         issues = concatIssues(issues, result);
         continue;
       }
+
       if (issues === null || operations.length !== 0) {
         if (input === output) {
           isStripped = keysMode === 'stripped';
           output = isStripped ? pickKeys(input, keys, i) : { ...input };
         }
+
         setProperty(output, key, result.value);
       }
     }
+
     if (input !== output) {
       output = isStripped ? restorePrototype(input, output) : restoreClone(input, output);
     }
+
     return this._applyOperations(input, output, options, issues) as Result;
   }
 
@@ -605,21 +624,26 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
         if (result === null) {
           continue;
         }
+
         if (isArray(result)) {
           unshiftIssuesPath(result, key);
 
           if (options.isEarlyReturn) {
             return result;
           }
+
           issues = concatIssues(issues, result);
           continue;
         }
+
         if (issues === null || operations.length !== 0) {
           if (input === output) {
             output = { ...input };
           }
+
           setProperty(output, key, result.value);
         }
+
         continue;
       }
 
@@ -629,6 +653,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
       } else {
         unknownKeys.push(key);
       }
+
       if (options.isEarlyReturn) {
         break;
       }
@@ -657,26 +682,32 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
         if (result === null) {
           continue;
         }
+
         if (isArray(result)) {
           unshiftIssuesPath(result, key);
 
           if (options.isEarlyReturn) {
             return result;
           }
+
           issues = concatIssues(issues, result);
           continue;
         }
+
         if (issues === null || operations.length !== 0) {
           if (input === output) {
             output = { ...input };
           }
+
           setProperty(output, key, result.value);
         }
       }
     }
+
     if (input !== output) {
       output = restoreClone(input, output);
     }
+
     return this._applyOperations(input, output, options, issues) as Result;
   }
 }

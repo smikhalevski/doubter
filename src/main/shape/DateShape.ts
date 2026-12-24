@@ -55,6 +55,7 @@ export class DateShape extends Shape<Date> {
     if (!isValidDate(input) && (!this.isCoercing || (output = coerceToDate(input)) === NEVER)) {
       return [createIssue(CODE_TYPE_DATE, input, MESSAGE_TYPE_DATE, undefined, options, this._options)];
     }
+
     return this._applyOperations(input, output, options, null) as Result;
   }
 }

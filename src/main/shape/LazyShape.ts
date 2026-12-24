@@ -66,6 +66,7 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
       if (providedShape !== null) {
         return providedShape;
       }
+
       if (isResolving) {
         // The provider has tried to access the shape that it must provide
         throw new Error(ERROR_SHAPE_EXPECTED);
@@ -79,9 +80,11 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
       } finally {
         isResolving = false;
       }
+
       if (!(shape instanceof Shape)) {
         throw new Error(ERROR_SHAPE_EXPECTED);
       }
+
       return (providedShape = shape);
     };
   }
@@ -161,6 +164,7 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
     if (result !== null && isArray(result)) {
       return result;
     }
+
     return this._applyOperations(input, result === null ? input : result.value, options, null) as Result;
   }
 
@@ -191,6 +195,7 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
     if (isArray(result)) {
       return result;
     }
+
     return this._applyOperations(input, result === null ? input : result.value, options, null);
   }
 
@@ -201,6 +206,7 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
       seenInputs = [];
       this._seenInputsMap.set(nonce, seenInputs);
     }
+
     return seenInputs;
   }
 
@@ -222,6 +228,7 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
     } catch (error) {
       return captureIssues(error);
     }
+
     return isEqual(input, output) ? null : ok(output);
   }
 }

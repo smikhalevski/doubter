@@ -73,6 +73,7 @@ export class NumberShape extends Shape<number> {
     ) {
       return [createIssue(CODE_TYPE_NUMBER, input, MESSAGE_TYPE_NUMBER, undefined, options, this._options)];
     }
+
     return this._applyOperations(input, output, options, null) as Result;
   }
 }

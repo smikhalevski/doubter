@@ -113,9 +113,9 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
   ): Result<Map<InferOutput<KeyShape>, InferOutput<ValueShape>>> {
     const { keyShape, valueShape, operations } = this;
 
-    const entries = input instanceof Map ? input : this.isCoercing ? coerceToMapEntries(input) : NEVER;
+    let entries = input;
 
-    if (entries === NEVER) {
+    if (!(input instanceof Map) && (!this.isCoercing || (entries = coerceToMapEntries(input)) === NEVER)) {
       return [createIssue(CODE_TYPE_MAP, input, MESSAGE_TYPE_MAP, undefined, options, this._options)];
     }
 
@@ -140,6 +140,7 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
           if (options.isEarlyReturn) {
             return keyResult;
           }
+
           issues = concatIssues(issues, keyResult);
         } else {
           isChanged = true;
@@ -156,6 +157,7 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
           if (options.isEarlyReturn) {
             return valueResult;
           }
+
           issues = concatIssues(issues, valueResult);
         } else {
           isChanged = true;
@@ -186,9 +188,9 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
 
     const { keyShape, valueShape, operations } = this;
 
-    const entries = input instanceof Map ? input : this.isCoercing ? coerceToMapEntries(input) : NEVER;
+    let entries = input;
 
-    if (entries === NEVER) {
+    if (!(input instanceof Map) && (!this.isCoercing || (entries = coerceToMapEntries(input)) === NEVER)) {
       return [createIssue(CODE_TYPE_MAP, input, MESSAGE_TYPE_MAP, undefined, options, this._options)];
     }
 
@@ -213,6 +215,7 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
           if (options.isEarlyReturn) {
             return keyResult;
           }
+
           issues = concatIssues(issues, keyResult);
         } else {
           isChanged = true;
@@ -231,6 +234,7 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
           if (options.isEarlyReturn) {
             return valueResult;
           }
+
           issues = concatIssues(issues, valueResult);
         } else {
           isChanged = true;
@@ -243,6 +247,7 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
         outputEntries[i] = [key, value];
       }
     }
+
     return this._applyOperations(input, isOutputChanged ? new Map(outputEntries) : input, options, issues);
   }
 }

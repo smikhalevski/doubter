@@ -18,6 +18,7 @@ describe('length', () => {
       ok: false,
       issues: [{ code: CODE_STRING_MIN, input: 'a', param: 2, message: 'Must have the minimum length of 2' }],
     });
+
     expect(new StringShape().length(2).try('aaa')).toEqual({
       ok: false,
       issues: [{ code: CODE_STRING_MAX, input: 'aaa', param: 2, message: 'Must have the maximum length of 2' }],

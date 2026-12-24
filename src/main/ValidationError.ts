@@ -39,6 +39,7 @@ Object.defineProperty(ValidationError.prototype, 'message', {
     if (Object.isExtensible(this)) {
       this.message = message;
     }
+
     return message;
   },
 

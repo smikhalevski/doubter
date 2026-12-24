@@ -119,9 +119,11 @@ function inspectValue(
       padding = chunks.length === 0 ? '' : ' ';
     }
 
-    return length > wrapAt
-      ? opening + '\n' + chunks.join(',\n').replace(/^/gm, space) + '\n' + closing
-      : opening + padding + chunks.join(', ') + padding + closing;
+    if (length > wrapAt) {
+      return opening + '\n' + chunks.join(',\n').replace(/^/gm, space) + '\n' + closing;
+    }
+
+    return opening + padding + chunks.join(', ') + padding + closing;
   } catch {
     // A getter has thrown an error, or the value has the prototype of a built-in object, but it isn't one
     return '[Exception]';
@@ -134,6 +136,7 @@ function getConstructorName(obj: object): string {
   if (prototype === null || typeof prototype.constructor !== 'function' || prototype.constructor === Object) {
     return '';
   }
+
   return prototype.constructor.name;
 }
 
@@ -158,6 +161,7 @@ export function isUnquotedKey(key: string): boolean {
   ) {
     // Identifier
     i = 1;
+
     while (
       i < keyLength &&
       ((charCode = key.charCodeAt(i)) === 36 /*$*/ ||

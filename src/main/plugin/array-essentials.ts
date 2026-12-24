@@ -128,6 +128,7 @@ ArrayShape.prototype.includes = function (param, issueOptions) {
             return null;
           }
         }
+
         return [createIssue(CODE_ARRAY_INCLUDES, value, MESSAGE_ARRAY_INCLUDES, param, options, issueOptions)];
       },
       { type: CODE_ARRAY_INCLUDES, param }
@@ -141,6 +142,7 @@ ArrayShape.prototype.includes = function (param, issueOptions) {
           return null;
         }
       }
+
       return [createIssue(CODE_ARRAY_INCLUDES, value, MESSAGE_ARRAY_INCLUDES, param, options, issueOptions)];
     },
     { type: CODE_ARRAY_INCLUDES, param }

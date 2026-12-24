@@ -39,5 +39,6 @@ export function record(
   if (valueShape instanceof Shape) {
     return new RecordShape(keyShape, valueShape, options);
   }
+
   return new RecordShape(anyKeyShape, keyShape, options);
 }

@@ -162,6 +162,7 @@ describe('restoreClone', () => {
       enumerable: true,
       configurable: true,
     });
+
     expect(setterMock).not.toHaveBeenCalled();
   });
 

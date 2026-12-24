@@ -31,5 +31,6 @@ export function array(
   if (restShape instanceof Shape) {
     return new ArrayShape([], restShape, options);
   }
+
   return new ArrayShape([], any(), restShape);
 }

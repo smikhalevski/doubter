@@ -45,9 +45,11 @@ export function function_(argsShape?: Shape | AnyShape[] | IssueOptions | Messag
   if (isArray(argsShape)) {
     argsShape = new ArrayShape(argsShape, null);
   }
+
   if (!(argsShape instanceof Shape)) {
     options = argsShape;
     argsShape = new ArrayShape([], null);
   }
+
   return new FunctionShape(argsShape as Shape, null, null, options);
 }

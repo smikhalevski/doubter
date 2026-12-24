@@ -42,6 +42,7 @@ describe('LazyShape', () => {
       ok: false,
       issues: [{ code: 'xxx' }],
     });
+
     expect(cbMock).toHaveBeenCalledTimes(1);
     expect(cbMock).toHaveBeenNthCalledWith(1, 111, undefined, { isEarlyReturn: false });
   });
@@ -303,6 +304,7 @@ describe('LazyShape', () => {
               isNested = true;
               shape.parse(value);
             }
+
             return null;
           }),
         pointerProviderMock

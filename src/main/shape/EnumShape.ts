@@ -75,12 +75,15 @@ export class EnumShape<Value> extends Shape<Value> {
     if (!this.isCoercing || inputs.length === 0) {
       return inputs;
     }
+
     if (!isArray(this.source)) {
       inputs.push(...Object.keys(this.source));
     }
+
     for (let i = 0; i < this.values.length; ++i) {
       inputs.push(...getConstCoercibleInputs(this.values[i]));
     }
+
     return unique(inputs.concat(Type.ARRAY));
   }
 
@@ -93,6 +96,7 @@ export class EnumShape<Value> extends Shape<Value> {
     ) {
       return [createIssue(CODE_TYPE_ENUM, input, MESSAGE_TYPE_ENUM, this.values, options, this._options)];
     }
+
     return this._applyOperations(input, output, options, null) as Result;
   }
 }
@@ -117,6 +121,7 @@ export function getEnumValues(source: Record<string, any>): any[] {
       values.push(value);
     }
   }
+
   return unique(values);
 }
 
@@ -129,6 +134,7 @@ function coerceToEnum<Value>(
   if (isArray(input) && input.length === 1 && valueSet.has((input = input[0]))) {
     return input;
   }
+
   if (!isArray(source) && typeof (input = getCanonicalValue(input)) === 'string' && hasOwn(source, input)) {
     const value = (source as Record<string, Value>)[input];
 
@@ -143,5 +149,6 @@ function coerceToEnum<Value>(
       return values[i];
     }
   }
+
   return NEVER;
 }

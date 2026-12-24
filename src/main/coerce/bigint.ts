@@ -26,6 +26,7 @@ export function coerceToBigInt(input: unknown): bigint {
   if (isArray(input) && input.length === 1 && typeof (input = input[0]) === 'bigint') {
     return input;
   }
+
   if (input === null || input === undefined) {
     return BigInt(0);
   }

@@ -28,9 +28,11 @@ export function coerceToNumber(input: unknown): number {
     // The most common input is checked first
     return (input = +input) === input ? (input as number) : NEVER;
   }
+
   if (isArray(input) && input.length === 1 && typeof (input = input[0]) === 'number') {
     return input === input ? input : NEVER;
   }
+
   if (input === null || input === undefined) {
     return 0;
   }
@@ -43,8 +45,10 @@ export function coerceToNumber(input: unknown): number {
   ) {
     return input as number;
   }
+
   if (typeof input === 'bigint' && input >= Number.MIN_SAFE_INTEGER && input <= Number.MAX_SAFE_INTEGER) {
     return Number(input);
   }
+
   return NEVER;
 }

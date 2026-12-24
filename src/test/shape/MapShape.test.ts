@@ -115,6 +115,7 @@ describe('MapShape', () => {
         ['key2', 'BBB'],
       ]),
     });
+
     expect(result.value).not.toBe(input);
   });
 
@@ -197,6 +198,7 @@ describe('MapShape', () => {
         ok: false,
         issues: [{ code: CODE_TYPE_MAP, input: input1, message: MESSAGE_TYPE_MAP }],
       });
+
       expect(shape.try(input2)).toEqual({
         ok: false,
         issues: [{ code: CODE_TYPE_MAP, input: input2, message: MESSAGE_TYPE_MAP }],
@@ -440,6 +442,7 @@ describe('MapShape', () => {
           ['key2', 'BBB'],
         ]),
       });
+
       expect((await result).value).not.toBe(input);
     });
 

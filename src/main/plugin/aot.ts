@@ -239,9 +239,11 @@ try {
     const ensuredFn = ensure.call(this, fn as any, options);
     const compiledEnsure = getEnsure(this);
 
-    return compiledEnsure === null
-      ? ensuredFn
-      : compiledEnsure(fn, ensuredFn, options || this['_parseOptions'] || defaultParseOptions);
+    if (compiledEnsure === null) {
+      return ensuredFn;
+    }
+
+    return compiledEnsure(fn, ensuredFn, options || this['_parseOptions'] || defaultParseOptions);
   } as typeof ensure;
 } catch {
   // Shapes aren't compiled
@@ -257,6 +259,7 @@ function memoize<S extends Shape, T>(cb: (shape: S) => T): (shape: S) => T {
       value = cb(shape);
       cache.set(shape, value);
     }
+
     return value;
   };
 }
@@ -290,6 +293,7 @@ function toSource(value: unknown, refs: unknown[]): string {
   if (typeof value === 'boolean' || value === null || value === undefined) {
     return String(value);
   }
+
   const index = refs.indexOf(value);
 
   return 'ref' + (index === -1 ? refs.push(value) - 1 : index);
@@ -429,6 +433,7 @@ function createParseSource(shape: Shape, refs: unknown[]): string {
     if (isAppliedAs(shape, PipeShape)) {
       return createParseSource(shape.inputShape, refs) + createParseSource(shape.outputShape, refs);
     }
+
     if (isAppliedAs(shape, ReplaceShape)) {
       return `
         if (${createEqualConditionSource('value', shape.inputValue, refs)}) {
@@ -437,6 +442,7 @@ function createParseSource(shape: Shape, refs: unknown[]): string {
           ${createParseSource(shape.baseShape, refs)}
         }`;
     }
+
     if (isAppliedAs(shape, ConvertShape)) {
       return `
         try {
@@ -446,6 +452,7 @@ function createParseSource(shape: Shape, refs: unknown[]): string {
           break failed;
         }`;
     }
+
     if (isAppliedAs(shape, ReadonlyShape)) {
       return `{
         const input = value;
@@ -476,6 +483,7 @@ function createParseSource(shape: Shape, refs: unknown[]): string {
       source += `if (!${toSource(operation.predicate, refs)}(value)) break checked;`;
       continue;
     }
+
     // The input cannot be parsed from scratch after a user callback is called, so it raises issues from here on
     source += createOperationSource(operations, i, refs);
     isPure = false;
@@ -571,11 +579,13 @@ function createConvertSource(shape: Shape, name: string, reject: string, refs: u
   for (let i = 0; i < operations.length; ++i) {
     const operation = operations[i];
 
-    source +=
-      operation instanceof CheckOperation
-        ? `if (!${toSource(operation.predicate, refs)}(${name})) ${reject}`
-        : UNCONVERTIBLE;
+    if (operation instanceof CheckOperation) {
+      source += `if (!${toSource(operation.predicate, refs)}(${name})) ${reject}`;
+    } else {
+      source += UNCONVERTIBLE;
+    }
   }
+
   return source;
 }
 
@@ -593,9 +603,11 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
   if (conditionSource !== null) {
     const coerce = isCoercing(shape) && getValueType(shape)?.coerce;
 
-    return `if (!(${conditionSource})) ${
-      coerce ? `if ((${name} = ${toSource(coerce, refs)}(${name})) === NEVER) ${reject}` : rejectType
-    }`;
+    if (coerce) {
+      return `if (!(${conditionSource})) if ((${name} = ${toSource(coerce, refs)}(${name})) === NEVER) ${reject}`;
+    }
+
+    return `if (!(${conditionSource})) ${rejectType}`;
   }
 
   if (isAppliedAs(shape, ObjectShape) || isAppliedAs(shape, UnionShape) || isAppliedAs(shape, CatchShape)) {
@@ -606,9 +618,10 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
     }
 
     const callSource = `${toSource(convert, refs)}(${name})`;
+    const outputSource = isConstant ? callSource : `(${name} = ${callSource})`;
 
     return `
-      if (${isConstant ? callSource : `(${name} = ${callSource})`} === INVALID) ${isExact ? reject : reject + INEXACT}`;
+      if (${outputSource} === INVALID) ${isExact ? reject : reject + INEXACT}`;
   }
 
   if (isAppliedAs(shape, ArrayShape)) {
@@ -629,29 +642,33 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
   if (isAppliedAs(shape, SetShape)) {
     const source = createConvertSource(shape.valueShape, itemName, reject, refs);
 
-    return isChanging(source, itemName)
-      ? UNCONVERTIBLE
-      : `if (!(${name} instanceof Set)) ${rejectType} for (const ${itemName} of ${name}) { ${source} }`;
+    if (isChanging(source, itemName)) {
+      return UNCONVERTIBLE;
+    }
+
+    return `if (!(${name} instanceof Set)) ${rejectType} for (const ${itemName} of ${name}) { ${source} }`;
   }
 
   if (isAppliedAs(shape, MapShape)) {
     const keyConvertSource = createConvertSource(shape.keyShape, keyName, reject, refs);
     const source = createConvertSource(shape.valueShape, itemName, reject, refs);
 
-    // Keys and values are iterated side by side, since an engine creates an array for each entry of a map
-    return isChanging(keyConvertSource, keyName) || isChanging(source, itemName)
-      ? UNCONVERTIBLE
-      : `
-        if (!(${name} instanceof Map)) ${rejectType}
-        {
-          const ${name}Values = ${name}.values();
+    if (isChanging(keyConvertSource, keyName) || isChanging(source, itemName)) {
+      return UNCONVERTIBLE;
+    }
 
-          for (const ${keyName} of ${name}.keys()) {
-            const ${itemName} = ${name}Values.next().value;
-            ${keyConvertSource}
-            ${source}
-          }
-        }`;
+    // Keys and values are iterated side by side, since an engine creates an array for each entry of a map
+    return `
+      if (!(${name} instanceof Map)) ${rejectType}
+      {
+        const ${name}Values = ${name}.values();
+
+        for (const ${keyName} of ${name}.keys()) {
+          const ${itemName} = ${name}Values.next().value;
+          ${keyConvertSource}
+          ${source}
+        }
+      }`;
   }
 
   if (isAppliedAs(shape, RecordShape)) {
@@ -662,11 +679,13 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
     if (isChanging(keyConvertSource, keyName)) {
       return UNCONVERTIBLE;
     }
+
     if (!isChanging(source, itemName)) {
       return `
         if (!isObject(${name})) ${reject}
         for (const ${keyName} in ${name}) { const ${itemName} = ${name}[${keyName}]; ${keyConvertSource} ${source} }`;
     }
+
     return `
       if (!isObject(${name})) ${reject}
       {
@@ -696,6 +715,7 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
     for (let i = 0; i < shapes.length; ++i) {
       source += createConvertSource(shapes[i], name, reject, refs);
     }
+
     return isChanging(source, name) ? UNCONVERTIBLE : source;
   }
 
@@ -738,9 +758,11 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
  * @param source The source that updates the variable.
  */
 function createVariableSource(name: string, inputSource: string, source: string): string {
-  return isChanging(source, name)
-    ? `const ${name}Input = ${inputSource}; let ${name} = ${name}Input; ${source}`
-    : `const ${name} = ${inputSource}; ${source}`;
+  if (isChanging(source, name)) {
+    return `const ${name}Input = ${inputSource}; let ${name} = ${name}Input; ${source}`;
+  }
+
+  return `const ${name} = ${inputSource}; ${source}`;
 }
 
 /**
@@ -772,12 +794,14 @@ function createItemsSource(
 ): string {
   const source = headShapes.map((itemShape: Shape, index: number) => cb(itemShape, String(index))).join('');
 
-  return restShape === null
-    ? source
-    : `
-      ${source}
-      for (let ${name}Index = ${headShapes.length}; ${name}Index < ${name}.length; ++${name}Index)
-        ${cb(restShape, name + 'Index')}`;
+  if (restShape === null) {
+    return source;
+  }
+
+  return `
+    ${source}
+    for (let ${name}Index = ${headShapes.length}; ${name}Index < ${name}.length; ++${name}Index)
+      ${cb(restShape, name + 'Index')}`;
 }
 
 /**
@@ -790,25 +814,33 @@ function createConditionSource(shape: Shape, name: string, refs: unknown[]): str
   if (valueType !== undefined) {
     return valueType.createConditionSource(name);
   }
+
   if (isAppliedAs(shape, ConstShape)) {
     return createEqualConditionSource(name, shape.value, refs);
   }
+
   if (isAppliedAs(shape, EnumShape)) {
     const { values } = shape;
 
-    return values.length > MAX_COMPARISON_COUNT
-      ? `${toSource(shape['_valueSet'], refs)}.has(${name})`
-      : values.map(value => createEqualConditionSource(name, value, refs)).join(' || ') || 'false';
+    if (values.length > MAX_COMPARISON_COUNT) {
+      return `${toSource(shape['_valueSet'], refs)}.has(${name})`;
+    }
+
+    return values.map(value => createEqualConditionSource(name, value, refs)).join(' || ') || 'false';
   }
+
   if (isAppliedAs(shape, UnionShape)) {
-    const sources = shape.shapes.map((optionShape: Shape) =>
-      optionShape.operations.length !== 0 || isCoercing(optionShape)
-        ? null
-        : createConditionSource(optionShape, name, refs)
-    );
+    const sources = shape.shapes.map((optionShape: Shape) => {
+      if (optionShape.operations.length !== 0 || isCoercing(optionShape)) {
+        return null;
+      }
+
+      return createConditionSource(optionShape, name, refs);
+    });
 
     return sources.includes(null) ? null : sources.join(' || ') || 'false';
   }
+
   return null;
 }
 
@@ -823,6 +855,7 @@ function acceptsOnlyInputs(shape: Shape): boolean {
   if (isAppliedAs(shape, PipeShape)) {
     return acceptsOnlyInputs(shape.inputShape);
   }
+
   // The type that is checked with a condition accepts nothing but the inputs of the shape
   return isAppliedAs(shape, ArrayShape) || createConditionSource(shape, '', []) !== null;
 }
@@ -859,9 +892,11 @@ function createChangedConditionSource(name: string): string {
  * Returns the condition that is `true` if the `key` variable holds an unknown key.
  */
 function createUnknownKeyConditionSource(keys: readonly string[], refs: unknown[]): string {
-  return keys.length > MAX_COMPARISON_COUNT
-    ? `!${toSource(new Set(keys), refs)}.has(key)`
-    : keys.map(key => `key !== ${toStringSource(key)}`).join(' && ') || 'true';
+  if (keys.length > MAX_COMPARISON_COUNT) {
+    return `!${toSource(new Set(keys), refs)}.has(key)`;
+  }
+
+  return keys.map(key => `key !== ${toStringSource(key)}`).join(' && ') || 'true';
 }
 
 /**
@@ -880,13 +915,13 @@ function compileConversion(shape: ObjectShape<any, any> | UnionShape<any> | Catc
     source = createCatchConvertSource(shape, refs);
   }
 
-  return {
-    convert: source.includes(UNCONVERTIBLE)
-      ? null
-      : compile(`function (input) { let output = input; ${source} return output; }`, refs),
-    isConstant: !isChanging(source, 'output'),
-    isExact: !source.includes(INEXACT),
-  };
+  let convert = null;
+
+  if (!source.includes(UNCONVERTIBLE)) {
+    convert = compile(`function (input) { let output = input; ${source} return output; }`, refs);
+  }
+
+  return { convert, isConstant: !isChanging(source, 'output'), isExact: !source.includes(INEXACT) };
 }
 
 /**
@@ -919,6 +954,7 @@ function createObjectConvertSource(shape: ObjectShape<any, any>, refs: unknown[]
   } else if (keysMode === 'exact') {
     source += `if (${toSource(getHasUnknownKeys(shape), refs)}(input)) ${reject}`;
   }
+
   return source + createOutputSource(shape, source, refs);
 }
 
@@ -967,6 +1003,7 @@ function createUnionConvertSource(shape: UnionShape<any>, refs: unknown[]): stri
       }
       ${isChanging(optionSource, 'output') ? 'output = input;' : ''}`;
   }
+
   return source + 'return INVALID;';
 }
 
@@ -1063,12 +1100,14 @@ function createOutputSource(shape: ObjectShape<any, any>, source: string, refs: 
 
     return `if (${conditionSources.join(' || ')}) { ${createStrippedOutputSource(shape)} }`;
   }
+
   if (setSources.length > 1) {
     // The input is cloned in one place, since an engine doesn't inline large functions
     for (let i = 0; i < setSources.length; ++i) {
       setSources[i] = `if (${conditionSources[i]}) ${setSources[i]}`;
     }
   }
+
   const outputSource =
     setSources.length === 0 ? '' : `if (${conditionSources.join(' || ')}) { ${cloneSource} ${setSources.join('')} }`;
 
@@ -1094,6 +1133,7 @@ function createStrippedOutputSource({ keys, operations, valueShapes }: ObjectSha
       conditionSource += (conditionSource && ' && ') + 'has' + i;
       setSource += `if (has${i}) `;
     }
+
     // Computed keys are slow, so only the key that would set the prototype is computed
     literalSource += `${keys[i] === '__proto__' ? '["__proto__"]' : keySource}: item${i},`;
     setSource += createSetPropertySource(keys[i], 'item' + i);
@@ -1110,9 +1150,11 @@ function createStrippedOutputSource({ keys, operations, valueShapes }: ObjectSha
  * Returns the source that sets the property of the `output` variable, prevents prototype pollution.
  */
 function createSetPropertySource(key: string, valueSource: string): string {
-  return key === '__proto__'
-    ? `setProperty(output, "__proto__", ${valueSource});`
-    : `output[${toStringSource(key)}] = ${valueSource};`;
+  if (key === '__proto__') {
+    return `setProperty(output, "__proto__", ${valueSource});`;
+  }
+
+  return `output[${toStringSource(key)}] = ${valueSource};`;
 }
 
 /**
@@ -1157,6 +1199,7 @@ function compileApplyObject(shape: ObjectShape<any, any>, isOptimistic: boolean)
       convertSource += createVariableSource(name, `input[${keySource}]`, source);
       continue;
     }
+
     parseSource += createVariableSource(
       name,
       `input[${keySource}]`,
@@ -1168,6 +1211,7 @@ function compileApplyObject(shape: ObjectShape<any, any>, isOptimistic: boolean)
   if (isOptimistic) {
     convertSource += 'if (isArray(input)) break valid;';
   }
+
   if (keysMode === 'exact') {
     convertSource += `if (${toSource(getHasUnknownKeys(shape), refs)}(input)) break valid;`;
 
@@ -1205,6 +1249,7 @@ function compileApplyObject(shape: ObjectShape<any, any>, isOptimistic: boolean)
  */
 function compileApplyArray(shape: ArrayShape<any, any>): Apply {
   const refs: unknown[] = [];
+
   const source = createItemsSource(shape, 'input', (itemShape, keySource) =>
     createItemSource(
       'item',
@@ -1295,6 +1340,7 @@ function createReturnSource(shape: Shape, outputSource: string, refs: unknown[])
   if (shape.operations.length !== 0) {
     return outputSource + `return ${toSource(shape, refs)}._applyOperations(input, output, options, issues);`;
   }
+
   return `
     if (issues !== null) return issues;
     ${outputSource}
@@ -1323,9 +1369,11 @@ function sortIssues(issues: Issue[], input: object): void {
       if (issue.path![0] !== key) {
         continue;
       }
+
       for (let j = i; j > index; --j) {
         issues[j] = issues[j - 1];
       }
+
       issues[index++] = issue;
     }
   }

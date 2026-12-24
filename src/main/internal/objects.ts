@@ -12,6 +12,7 @@ export function setProperty<T>(obj: any, key: PropertyKey, value: T): T {
   } else {
     obj[key] = value;
   }
+
   return value;
 }
 
@@ -43,11 +44,13 @@ export function restoreClone(source: Record<string, any>, clone: Record<string, 
   if (prototype === Object.prototype) {
     return clone;
   }
+
   for (const key in source) {
     if (!hasOwn(clone, key)) {
       setProperty(clone, key, source[key]);
     }
   }
+
   return Object.setPrototypeOf(clone, prototype);
 }
 
@@ -65,6 +68,7 @@ export function pickKeys(source: Record<string, any>, keys: readonly string[], c
       setProperty(obj, key, value);
     }
   }
+
   return obj;
 }
 
@@ -80,8 +84,10 @@ export function cloneRecord(source: Record<string, any>, count: number): Record<
     if (index >= count) {
       break;
     }
+
     setProperty(obj, key, source[key]);
     ++index;
   }
+
   return obj;
 }

@@ -58,6 +58,7 @@ export class UnionShape<Shapes extends readonly AnyShape[]>
         shapes.push(valueShape);
       }
     }
+
     if (shapes.length === 0) {
       return null;
     }
@@ -98,15 +99,18 @@ export class UnionShape<Shapes extends readonly AnyShape[]>
       if (result === null || !isArray(result)) {
         return this._applyOperations(input, result === null ? input : result.value, options, null) as Result;
       }
+
       if (shapesLength === 1) {
         return result;
       }
+
       if (issueGroups === null) {
         issueGroups = [result];
       } else {
         issueGroups.push(result);
       }
     }
+
     return [this._createUnionIssue(input, issueGroups, options)];
   }
 
@@ -134,15 +138,18 @@ export class UnionShape<Shapes extends readonly AnyShape[]>
       if (result === null || !isArray(result)) {
         return this._applyOperations(input, result === null ? input : result.value, options, null);
       }
+
       if (shapesLength === 1) {
         return result;
       }
+
       if (issueGroups === null) {
         issueGroups = [result];
       } else {
         issueGroups.push(result);
       }
     }
+
     return [this._createUnionIssue(input, issueGroups, options)];
   }
 
@@ -171,6 +178,7 @@ export interface Discriminator {
 
 export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
   const emptyArray: AnyShape[] = [];
+
   const buckets: { [type: string]: AnyShape[] } = {
     object: emptyArray,
     array: emptyArray,
@@ -217,10 +225,12 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
       return buckets[type === input ? 'object' : type.name];
     };
   }
+
   if (objectShapes.length > 1 && (discriminator = getDiscriminator(objectShapes)) !== null) {
     // Discriminated object union
     return createDiscriminatorLookup(objectShapes, discriminator);
   }
+
   // Non-discriminated object union
   return input => (isObject(input) ? objectShapes : emptyArray);
 }
@@ -248,15 +258,18 @@ export function createDiscriminatorLookup(shapes: ObjectShapeLike[], discriminat
       shapeValues = null;
       break;
     }
+
     shapeValues.push(values[0]);
   }
 
   if (shapeValues !== null) {
     return input => {
       let index;
+
       if (isObject(input) && (index = shapeValues!.indexOf(input[key])) !== -1) {
         return shapeGroups[index];
       }
+
       return emptyArray;
     };
   }
@@ -271,6 +284,7 @@ export function createDiscriminatorLookup(shapes: ObjectShapeLike[], discriminat
         }
       }
     }
+
     return emptyArray;
   };
 }
@@ -301,16 +315,21 @@ export function getDiscriminator(shapes: ObjectShapeLike[]): Discriminator | nul
         // No such known key in an object, or not a literal
         continue next;
       }
+
       for (let k = 0; k < inputs.length; ++k) {
         if (seenValues.has(inputs[k])) {
           // Non-unique value
           continue next;
         }
+
         seenValues.add(inputs[k]);
       }
+
       valueGroups[j] = inputs;
     }
+
     return { key, valueGroups };
   }
+
   return null;
 }

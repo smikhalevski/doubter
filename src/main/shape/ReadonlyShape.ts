@@ -64,6 +64,7 @@ export class ReadonlyShape<BaseShape extends AnyShape>
       // Only operations are async
       return this._apply(input, options, nonce);
     }
+
     return this._applyFreeze(input, await this.baseShape['_applyAsync'](input, options, nonce), options);
   }
 
@@ -85,11 +86,14 @@ export class ReadonlyShape<BaseShape extends AnyShape>
  * Freezes the output if it is a plain object or an array.
  */
 export function freezeOutput(input: unknown, output: unknown): unknown {
-  if (isPlainObject(output) || isArray(output)) {
-    // Don't freeze the input since it isn't owned by the shape
-    return Object.freeze(
-      output !== input ? output : isArray(output) ? output.slice(0) : restorePrototype(output, { ...output })
-    );
+  if (!isPlainObject(output) && !isArray(output)) {
+    return output;
   }
-  return output;
+
+  if (output === input) {
+    // Don't freeze the input since it isn't owned by the shape
+    output = isArray(output) ? output.slice(0) : restorePrototype(output, { ...output });
+  }
+
+  return Object.freeze(output);
 }

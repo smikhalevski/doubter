@@ -64,6 +64,7 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
         shapes.push(valueShape);
       }
     }
+
     if (shapes.length === 0) {
       return null;
     }
@@ -98,9 +99,11 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
         if (options.isEarlyReturn) {
           return result;
         }
+
         issues = concatIssues(issues, result);
         continue;
       }
+
       if (issues !== null) {
         // The output isn't used if there are issues
         continue;
@@ -112,6 +115,7 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
         output = i === 0 ? shapeOutput : mergeValues(output, shapeOutput);
       }
     }
+
     return issues === null ? (this._applyMergedOutput(input, output, options) as Result) : issues;
   }
 
@@ -140,9 +144,11 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
         if (options.isEarlyReturn) {
           return result;
         }
+
         issues = concatIssues(issues, result);
         continue;
       }
+
       if (issues !== null) {
         // The output isn't used if there are issues
         continue;
@@ -154,6 +160,7 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
         output = i === 0 ? shapeOutput : mergeValues(output, shapeOutput);
       }
     }
+
     return issues === null ? this._applyMergedOutput(input, output, options) : issues;
   }
 
@@ -164,6 +171,7 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
     if (output === NEVER) {
       return [createIssue(CODE_TYPE_INTERSECTION, input, MESSAGE_TYPE_INTERSECTION, undefined, options, this._options)];
     }
+
     return this._applyOperations(input, output, options, null);
   }
 }
@@ -191,8 +199,10 @@ export function mergeValues(a: any, b: any): any {
       if (value === NEVER) {
         return NEVER;
       }
+
       setProperty(output, key, value);
     }
+
     return output;
   }
 
@@ -208,11 +218,13 @@ export function mergeValues(a: any, b: any): any {
         return NEVER;
       }
     }
+
     return output;
   }
 
   if (type === Type.DATE && isValidDate(a) && isValidDate(b) && a.getTime() === b.getTime()) {
     return a;
   }
+
   return NEVER;
 }

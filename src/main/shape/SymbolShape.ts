@@ -34,6 +34,7 @@ export class SymbolShape extends Shape<symbol> {
     if (typeof input !== 'symbol') {
       return [createIssue(CODE_TYPE_SYMBOL, input, MESSAGE_TYPE_SYMBOL, undefined, options, this._options)];
     }
+
     return this._applyOperations(input, input, options, null) as Result;
   }
 }

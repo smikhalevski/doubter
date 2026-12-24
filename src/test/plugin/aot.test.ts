@@ -415,6 +415,7 @@ describe('wrappers', () => {
     ).toEqual({
       key1: { key2: 111 },
     });
+
     expect(d.or([d.object({ key1: shape }), d.object({ key1: d.any() })]).parse({ key1: '111' })).toEqual({
       key1: 111,
     });

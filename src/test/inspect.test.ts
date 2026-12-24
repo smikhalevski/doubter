@@ -131,6 +131,7 @@ describe('inspect', () => {
     class TestClass {
       aaa = 111;
     }
+
     expect(inspect(new TestClass())).toBe('TestClass { aaa: 111 }');
   });
 

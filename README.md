@@ -677,6 +677,7 @@ const checkRegex: d.OperationCallback = (value, param) => {
   if (param.test(value)) {
     return null;
   }
+
   return [{ message: 'Must match ' + param }];
 };
 
@@ -719,6 +720,7 @@ const shape5 = d.number().addOperation(value => {
   if (value < 32) {
     throw new d.ValidationError([{ code: 'too_small' }]);
   }
+
   return null;
 });
 
@@ -747,6 +749,7 @@ const checkUser: d.OperationCallback = user => {
   if (user.age < user.yearsOfExperience) {
     return [{ code: 'invalid_age' }];
   }
+
   return null;
 };
 
@@ -839,6 +842,7 @@ const shape = d.string().addAsyncOperation(async value => {
   if (await doAsyncCheck(value)) {
     return null;
   }
+
   return [{ code: 'kaputs' }];
 });
 
@@ -919,6 +923,7 @@ d.array(d.string()).check(values => {
   if (new Set(values).size !== values.length) {
     issues.push({ code: 'not_unique' });
   }
+
   return issues;
 });
 ```
@@ -1078,6 +1083,7 @@ function toNumber(input: string): number {
   if (isNaN(output)) {
     throw new d.ValidationError([{ code: 'nan' }]);
   }
+
   return output;
 }
 
@@ -2400,6 +2406,7 @@ StringShape.prototype.email = function () {
     if (value.includes('@')) {
       return null;
     }
+
     return [{ code: 'email', message: 'Must be an email' }];
   });
 };
@@ -4798,6 +4805,7 @@ function setItem<K extends keyof LocalStorageItems>(key: K, value: LocalStorageI
   if (valueShape === null) {
     throw new Error('Unknown key: ' + key);
   }
+
   localStorage.setItem(key, JSON.stringify(valueShape.parse(value)));
 }
 ```

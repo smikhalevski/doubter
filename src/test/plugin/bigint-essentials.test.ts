@@ -16,6 +16,7 @@ describe('between', () => {
       ok: false,
       issues: [{ code: CODE_BIGINT_GTE, input: 1n, param: 2n, message: 'Must be greater than or equal to 2n' }],
     });
+
     expect(shape.try(6n)).toEqual({
       ok: false,
       issues: [{ code: CODE_BIGINT_LTE, input: 6n, param: 5n, message: 'Must be less than or equal to 5n' }],
@@ -147,6 +148,7 @@ describe('positive/nonNegative', () => {
       ok: false,
       issues: [{ code: CODE_BIGINT_GT, input: 0n, param: 0n, message: 'Must be greater than 0n' }],
     });
+
     expect(new BigIntShape().nonNegative().try(-111n)).toEqual({
       ok: false,
       issues: [{ code: CODE_BIGINT_GTE, input: -111n, param: 0n, message: 'Must be greater than or equal to 0n' }],
@@ -163,6 +165,7 @@ describe('negative/nonPositive', () => {
       ok: false,
       issues: [{ code: CODE_BIGINT_LT, input: 0n, param: 0n, message: 'Must be less than 0n' }],
     });
+
     expect(new BigIntShape().nonPositive().try(111n)).toEqual({
       ok: false,
       issues: [{ code: CODE_BIGINT_LTE, input: 111n, param: 0n, message: 'Must be less than or equal to 0n' }],

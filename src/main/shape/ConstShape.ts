@@ -77,6 +77,7 @@ export class ConstShape<Value> extends Shape<Value> {
     if (!isEqual(input, this.value) && (!this.isCoercing || (output = coerceToConst(this.value, input)) === NEVER)) {
       return [createIssue(CODE_TYPE_CONST, input, MESSAGE_TYPE_CONST, this.value, options, this._options)];
     }
+
     return this._applyOperations(input, output, options, null) as Result;
   }
 }

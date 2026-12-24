@@ -19,5 +19,6 @@ export function toArrayIndex(key: any): number {
     // The string isn't a canonical representation of a number
     return -1;
   }
+
   return typeof key === 'number' && key >>> 0 === key ? key : -1;
 }

@@ -54,6 +54,7 @@ export class StringShape extends Shape<string, string> {
     if (typeof output !== 'string' && (!this.isCoercing || (output = coerceToString(input)) === NEVER)) {
       return [createIssue(CODE_TYPE_STRING, input, MESSAGE_TYPE_STRING, undefined, options, this._options)];
     }
+
     return this._applyOperations(input, output, options, null) as Result;
   }
 }

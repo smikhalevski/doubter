@@ -72,6 +72,7 @@ export function areAsyncShapes(shapes: readonly AnyShape[]): boolean {
       return true;
     }
   }
+
   return false;
 }
 
@@ -99,6 +100,7 @@ export function applyShape<T>(
   if (shape.isAsync) {
     return shape['_applyAsync'](input, options, nonce).then(cb) as Promise<Awaited<T>>;
   }
+
   return cb(shape['_apply'](input, options, nonce));
 }
 
@@ -130,6 +132,7 @@ export function unshiftIssuesPath(issues: Issue[], key: unknown): void {
     for (let j = path.length; j > 0; --j) {
       path[j] = path[j - 1];
     }
+
     path[0] = key;
   }
 }
@@ -138,6 +141,7 @@ export function concatIssues(issues: Issue[] | null, otherIssues: Issue[]): Issu
   if (issues === null) {
     return otherIssues;
   }
+
   // Read the length once, since both arguments may be the same array
   const { length } = otherIssues;
 
@@ -145,6 +149,7 @@ export function concatIssues(issues: Issue[] | null, otherIssues: Issue[]): Issu
   for (let i = 0; i < length; ++i) {
     issues.push(otherIssues[i]);
   }
+
   return issues;
 }
 
@@ -160,6 +165,7 @@ export function captureIssues(error: unknown): Issue[] {
   if (error instanceof ValidationError) {
     return error.issues.map(cloneIssue);
   }
+
   throw error;
 }
 
@@ -254,6 +260,7 @@ function completeOperations(
   if (issues !== null) {
     return issues;
   }
+
   return isEqual(input, output) ? null : ok(output);
 }
 
@@ -265,6 +272,7 @@ function composeOperation(operation: Operation, next: ApplyOperations): ApplyOpe
       if (tolerance === 'abort') {
         return issues;
       }
+
       if (tolerance === 'skip') {
         return next(input, output, options, issues);
       }
@@ -289,6 +297,7 @@ function composeOperation(operation: Operation, next: ApplyOperations): ApplyOpe
         output = result.value;
       }
     }
+
     return next(input, output, options, issues);
   };
 }
@@ -301,6 +310,7 @@ function composeAsyncOperation(operation: Operation, next: ApplyOperations): App
       if (tolerance === 'abort') {
         return issues;
       }
+
       if (tolerance === 'skip') {
         return next(input, output, options, issues);
       }
@@ -325,6 +335,7 @@ function composeAsyncOperation(operation: Operation, next: ApplyOperations): App
         output = result.value;
       }
     }
+
     return next(input, output, options, issues);
   };
 }

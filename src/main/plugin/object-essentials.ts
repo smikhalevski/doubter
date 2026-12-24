@@ -302,5 +302,6 @@ function getDefinedKeyCount(value: Record<string, any>, keys: readonly string[],
       ++keyCount;
     }
   }
+
   return keyCount;
 }

@@ -90,6 +90,7 @@ export class PromiseShape<ValueShape extends AnyShape | null>
     if (!(input instanceof Promise) && !this.isCoercing) {
       return [createIssue(CODE_TYPE_PROMISE, input, MESSAGE_TYPE_PROMISE, undefined, options, this._options)];
     }
+
     return this._applyOperations(input, toPromise(input), options, null) as Result;
   }
 
@@ -114,10 +115,12 @@ export class PromiseShape<ValueShape extends AnyShape | null>
           if (options.isEarlyReturn || this.operations.length === 0) {
             return result;
           }
+
           issues = result;
         } else if (result !== null) {
           output = Promise.resolve(result.value);
         }
+
         return this._applyOperations(input, output, options, issues);
       })
     );

@@ -31,5 +31,6 @@ function areMapEntries(values: unknown[]): values is [unknown, unknown][] {
       return false;
     }
   }
+
   return true;
 }

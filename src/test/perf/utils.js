@@ -15,6 +15,7 @@ export function createInputs(createInput) {
   for (let i = 0; i < INPUT_COUNT; ++i) {
     inputs.push(createInput());
   }
+
   inputs.shift();
 
   // Cheaper to update than a variable

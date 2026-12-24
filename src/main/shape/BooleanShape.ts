@@ -54,6 +54,7 @@ export class BooleanShape extends Shape<boolean> {
     if (typeof output !== 'boolean' && (!this.isCoercing || (output = coerceToBoolean(input)) === NEVER)) {
       return [createIssue(CODE_TYPE_BOOLEAN, input, MESSAGE_TYPE_BOOLEAN, undefined, options, this._options)];
     }
+
     return this._applyOperations(input, output, options, null) as Result;
   }
 }

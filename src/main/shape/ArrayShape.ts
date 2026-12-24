@@ -177,22 +177,27 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
       if (result === null) {
         continue;
       }
+
       if (isArray(result)) {
         unshiftIssuesPath(result, i);
 
         if (options.isEarlyReturn) {
           return result;
         }
+
         issues = concatIssues(issues, result);
         continue;
       }
+
       if (issues === null || operations.length !== 0) {
         if (input === output) {
           output = input.slice(0) as unknown[];
         }
+
         output[i] = result.value;
       }
     }
+
     return this._applyOperations(input, output, options, issues) as Result;
   }
 
@@ -228,22 +233,27 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
       if (result === null) {
         continue;
       }
+
       if (isArray(result)) {
         unshiftIssuesPath(result, i);
 
         if (options.isEarlyReturn) {
           return result;
         }
+
         issues = concatIssues(issues, result);
         continue;
       }
+
       if (issues === null || operations.length !== 0) {
         if (input === output) {
           output = input.slice(0) as unknown[];
         }
+
         output[i] = result.value;
       }
     }
+
     return this._applyOperations(input, output, options, issues);
   }
 
@@ -254,23 +264,30 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
   private _toArray(input: unknown): unknown[] | null {
     const { headShapes, restShape } = this;
 
-    const output = isArray(input) ? input : this.isCoercing ? coerceToArray(input) : null;
+    let output;
 
-    if (
-      output === null ||
-      output.length < headShapes.length ||
-      (restShape === null && output.length !== headShapes.length)
-    ) {
+    if (isArray(input)) {
+      output = input;
+    } else if (this.isCoercing) {
+      output = coerceToArray(input);
+    } else {
       return null;
     }
+
+    if (output.length < headShapes.length || (restShape === null && output.length !== headShapes.length)) {
+      return null;
+    }
+
     return output;
   }
 
   private _createTypeIssue(input: unknown, options: ParseOptions): Issue {
     const { length } = this.headShapes;
 
-    return length !== 0 || this.restShape === null
-      ? createIssue(CODE_TYPE_TUPLE, input, MESSAGE_TYPE_TUPLE, length, options, this._options)
-      : createIssue(CODE_TYPE_ARRAY, input, MESSAGE_TYPE_ARRAY, undefined, options, this._options);
+    if (length !== 0 || this.restShape === null) {
+      return createIssue(CODE_TYPE_TUPLE, input, MESSAGE_TYPE_TUPLE, length, options, this._options);
+    }
+
+    return createIssue(CODE_TYPE_ARRAY, input, MESSAGE_TYPE_ARRAY, undefined, options, this._options);
   }
 }

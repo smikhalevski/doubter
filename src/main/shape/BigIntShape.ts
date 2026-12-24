@@ -54,6 +54,7 @@ export class BigIntShape extends Shape<bigint> {
     if (typeof output !== 'bigint' && (!this.isCoercing || (output = coerceToBigInt(input)) === NEVER)) {
       return [createIssue(CODE_TYPE_BIGINT, input, MESSAGE_TYPE_BIGINT, undefined, options, this._options)];
     }
+
     return this._applyOperations(input, output, options, null) as Result;
   }
 }

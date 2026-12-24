@@ -38,11 +38,13 @@ function isDenseArrayLike(value: any): boolean {
   if (typeof length !== 'number') {
     return false;
   }
+
   for (let i = 0; i < length; ++i) {
     if (!(i in value)) {
       return false;
     }
   }
+
   return length >= 0;
 }
 
@@ -81,5 +83,6 @@ export function getCanonicalValue(value: unknown): unknown {
   ) {
     return value.valueOf();
   }
+
   return value;
 }

@@ -69,6 +69,7 @@ export class InstanceShape<Ctor extends new (...args: any) => any> extends Shape
     if (!(input instanceof this.ctor)) {
       return [createIssue(CODE_TYPE_INSTANCE_OF, input, MESSAGE_TYPE_INSTANCE_OF, this.ctor, options, this._options)];
     }
+
     return this._applyOperations(input, input, options, null) as Result;
   }
 }

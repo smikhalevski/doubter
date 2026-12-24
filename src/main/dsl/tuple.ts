@@ -39,5 +39,6 @@ export function tuple(
   if (restShape === null || restShape === undefined || restShape instanceof Shape) {
     return new ArrayShape(headShapes, restShape || null, options);
   }
+
   return new ArrayShape(headShapes, null, restShape);
 }

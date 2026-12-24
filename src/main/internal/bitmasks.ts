@@ -15,6 +15,7 @@ export function toggleBit(bitmask: Bitmask, position: number): Bitmask {
     if (position < 32) {
       return bitmask ^ (1 << position);
     }
+
     bitmask = [bitmask, 0, 0];
   }
 

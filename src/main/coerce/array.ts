@@ -10,6 +10,7 @@ export function coerceToArray(input: unknown): unknown[] {
   if (isIterableObject(getCanonicalValue(input))) {
     return Array.from(input as Iterable<unknown>);
   }
+
   return [input];
 }
 

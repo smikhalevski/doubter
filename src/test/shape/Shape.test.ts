@@ -471,6 +471,7 @@ describe('Shape', () => {
           { code: 'xxx', path: ['key2'] },
         ],
       });
+
       expect(issues).toEqual([{ code: 'xxx' }]);
     });
 
@@ -620,6 +621,7 @@ describe('Shape', () => {
         ok: false,
         issues: [{ code: CODE_ANY_REFINE, input: 111, message: 'Must conform the predicate', param: cbMock1 }],
       });
+
       expect(cbMock2).toHaveBeenCalledTimes(1);
       expect(cbMock3).toHaveBeenCalledTimes(1);
     });

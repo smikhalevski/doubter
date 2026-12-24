@@ -85,6 +85,7 @@ export function coerceToConst<T>(value: T, input: unknown): T {
       } else {
         coercedInput = input;
       }
+
       break;
 
     default:

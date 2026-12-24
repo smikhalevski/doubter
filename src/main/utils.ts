@@ -44,18 +44,23 @@ export function createIssue(
     message = issueOptions.message;
     issue.meta = issueOptions.meta;
   }
+
   if (message === undefined) {
     message = parseOptions?.messages?.[code];
   }
+
   if (message === undefined) {
     message = defaultMessage;
   }
+
   if (typeof message === 'function') {
     message = message(issue, parseOptions);
   }
+
   // The message callback may have already updated the issue message
   if (message !== undefined) {
     issue.message = message;
   }
+
   return issue;
 }

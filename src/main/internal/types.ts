@@ -50,5 +50,6 @@ function intersectTypes(a: readonly unknown[], b: readonly unknown[]): unknown[]
       }
     }
   }
+
   return types;
 }
