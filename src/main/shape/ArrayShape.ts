@@ -1,15 +1,15 @@
 import { coerceToArray } from '../coerce/array.js';
 import { CODE_TYPE_ARRAY, CODE_TYPE_TUPLE, MESSAGE_TYPE_ARRAY, MESSAGE_TYPE_TUPLE } from '../constants.js';
 import { toArrayIndex } from '../internal/arrays.js';
+import { arrayInputs, unknownInputs } from '../internal/inputs.js';
 import { isArray } from '../internal/lang.js';
 import { areAsyncShapes, concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
 import { Type } from '../Type.js';
 import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { ReadonlyShape } from './ReadonlyShape.js';
-import { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape, Shape, unknownInputs } from './Shape.js';
+import { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape, Shape } from './Shape.js';
 
-const arrayInputs: readonly unknown[] = Object.freeze([Type.ARRAY]);
 const arrayCoercibleInputs: readonly unknown[] = Object.freeze([Type.OBJECT, Type.ARRAY, Type.SET, Type.MAP]);
 
 type InferArray<
@@ -50,7 +50,7 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
   isCoercing = false;
 
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

@@ -1,12 +1,10 @@
 import { booleanCoercibleInputs, coerceToBoolean } from '../coerce/boolean.js';
 import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_BOOLEAN, MESSAGE_TYPE_BOOLEAN } from '../constants.js';
-import { Type } from '../Type.js';
+import { booleanInputs } from '../internal/inputs.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { Shape } from './Shape.js';
-
-const booleanInputs: readonly unknown[] = Object.freeze([Type.BOOLEAN]);
 
 /**
  * The shape of a boolean value.
@@ -20,7 +18,7 @@ export class BooleanShape extends Shape<boolean> {
   isCoercing = false;
 
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

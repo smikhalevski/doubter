@@ -1,12 +1,10 @@
 import { NEVER } from '../coerce/never.js';
 import { coerceToString, stringCoercibleInputs } from '../coerce/string.js';
 import { CODE_TYPE_STRING, MESSAGE_TYPE_STRING } from '../constants.js';
-import { Type } from '../Type.js';
+import { stringInputs } from '../internal/inputs.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { Shape } from './Shape.js';
-
-const stringInputs: readonly unknown[] = Object.freeze([Type.STRING]);
 
 /**
  * The shape of a string value.
@@ -20,7 +18,7 @@ export class StringShape extends Shape<string, string> {
   isCoercing = false;
 
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

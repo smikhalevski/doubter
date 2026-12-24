@@ -1,13 +1,11 @@
 import { coerceToDate, dateCoercibleInputs } from '../coerce/date.js';
 import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_DATE, MESSAGE_TYPE_DATE } from '../constants.js';
+import { dateInputs } from '../internal/inputs.js';
 import { isValidDate } from '../internal/lang.js';
-import { Type } from '../Type.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { Shape } from './Shape.js';
-
-const dateInputs: readonly unknown[] = Object.freeze([Type.DATE]);
 
 /**
  * The shape of the {@link Date} object.
@@ -21,7 +19,7 @@ export class DateShape extends Shape<Date> {
   isCoercing = false;
 
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

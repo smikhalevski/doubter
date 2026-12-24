@@ -31,7 +31,7 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
   implements DeepPartialProtocol<DeepPartialIntersectionShape<Shapes>>
 {
   /**
-   * The intersection constraint options or an issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 
@@ -39,7 +39,7 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
    * Creates a new {@link IntersectionShape} instance.
    *
    * @param shapes The array of shapes that comprise an intersection.
-   * @param options The intersection constraint options or an issue message.
+   * @param options The issue options or the issue message.
    * @template Shapes The array of shapes that comprise an intersection.
    */
   constructor(
@@ -99,12 +99,17 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
           return result;
         }
         issues = concatIssues(issues, result);
-      } else if (issues === null) {
-        const shapeOutput = result === null ? input : result.value;
+        continue;
+      }
+      if (issues !== null) {
+        // The output isn't used if there are issues
+        continue;
+      }
 
-        if (output !== shapeOutput) {
-          output = i === 0 ? shapeOutput : mergeValues(output, shapeOutput);
-        }
+      const shapeOutput = result === null ? input : result.value;
+
+      if (output !== shapeOutput) {
+        output = i === 0 ? shapeOutput : mergeValues(output, shapeOutput);
       }
     }
     return issues === null ? (this._applyMergedOutput(input, output, options) as Result) : issues;
@@ -136,12 +141,17 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
           return result;
         }
         issues = concatIssues(issues, result);
-      } else if (issues === null) {
-        const shapeOutput = result === null ? input : result.value;
+        continue;
+      }
+      if (issues !== null) {
+        // The output isn't used if there are issues
+        continue;
+      }
 
-        if (output !== shapeOutput) {
-          output = i === 0 ? shapeOutput : mergeValues(output, shapeOutput);
-        }
+      const shapeOutput = result === null ? input : result.value;
+
+      if (output !== shapeOutput) {
+        output = i === 0 ? shapeOutput : mergeValues(output, shapeOutput);
       }
     }
     return issues === null ? this._applyMergedOutput(input, output, options) : issues;

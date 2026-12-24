@@ -66,6 +66,7 @@ npm install --save-prod doubter
 - [Nullable and nullish](#nullable-and-nullish)
 - [Exclude a shape](#exclude-a-shape)
 - [Deep partial](#deep-partial)
+- [Readonly output](#readonly-output)
 - [Fallback value](#fallback-value)
 - [Branded types](#branded-types)
 - [Type coercion](#type-coercion)
@@ -567,9 +568,9 @@ section for more details.
 | `array.max`          | [`d.array().max(n)`](#array)                        | The maximum array length `n`                          |
 | `bigint.gt`          | [`d.bigint().gt(x)`](#bigint)                       | The exclusive minimum value `x`                       |
 | `bigint.lt`          | [`d.bigint().lt(x)`](#bigint)                       | The exclusive maximum value `x`                       |
+| `bigint.gte`         | [`d.bigint().gte(x)`](#bigint)                      | The minimum value `x`                                 |
+| `bigint.lte`         | [`d.bigint().lte(x)`](#bigint)                      | The maximum value `x`                                 |
 | `bigint.multipleOf`  | [`d.bigint().multipleOf(x)`](#bigint)               | The divisor `x`                                       |
-| `bigint.min`         | [`d.bigint().min(n)`](#bigint)                      | The minimum value `n`                                 |
-| `bigint.max`         | [`d.bigint().max(n)`](#bigint)                      | The maximum value `n`                                 |
 | `date.min`           | [`d.date().min(n)`](#date)                          | The minimum value `n`                                 |
 | `date.max`           | [`d.date().max(n)`](#date)                          | The maximum value `n`                                 |
 | `number.finite`      | [`d.number().finite()`](#number)                    | —                                                     |
@@ -818,12 +819,14 @@ receive the value of the expected type, so it doesn't apply any operations if th
 
 These shapes never apply operations if an underlying shape has raised an issue:
 
+- [`ConvertShape`](#conversions)
 - [`DenyShape`](#deny-a-value)
+- [`ExcludeShape`](#exclude-a-shape)
 - [`IntersectionShape`](#intersection-and)
 - [`LazyShape`](#lazy)
 - [`PipeShape`](#shape-piping)
+- [`ReadonlyShape`](#readonly-output)
 - [`ReplaceShape`](#replace-a-value)
-- [`ConvertShape`](#conversions)
 - [`UnionShape`](#union-or)
 
 ## Async operations
@@ -1607,7 +1610,7 @@ shape2.parse({ name: 8080 });
 Deep partial isn't applied to [converted shapes](#conversions):
 
 ```ts
-const shape2 = d
+const shape3 = d
   .object({
     years: d.array(d.string()).convert(years => years.map(parseFloat)),
   })
@@ -1620,6 +1623,45 @@ converted during parsing.
 
 > [!NOTE]\
 > You can also implement [deep partial protocol](#implementing-deep-partial-support) in your custom shapes.
+
+# Readonly output
+
+Objects, records, arrays, tuples, sets, and maps can be made readonly with the `readonly` method, which returns a
+[`ReadonlyShape`](https://smikhalevski.github.io/doubter/classes/core.ReadonlyShape.html):
+
+```ts
+const userShape = d
+  .object({
+    name: d.string(),
+    tags: d.array(d.string()),
+  })
+  .readonly();
+// ⮕ Shape<{ name: string, tags: string[] }, { readonly name: string, readonly tags: string[] }>
+```
+
+Plain objects and arrays are frozen at runtime. The input is never frozen, it is cloned instead:
+
+```ts
+const input = { name: 'Bill', tags: ['admin'] };
+
+const user = userShape.parse(input);
+
+Object.isFrozen(user);
+// ⮕ true
+
+Object.isFrozen(input);
+// ⮕ false
+```
+
+Only the output itself is readonly. Make nested shapes readonly as well to freeze nested values:
+
+```ts
+Object.isFrozen(user.tags);
+// ⮕ false
+```
+
+> [!NOTE]\
+> Sets, maps, and class instances are readonly only at compile time, they aren't frozen at runtime.
 
 # Fallback value
 
@@ -1891,7 +1933,7 @@ Types returned from `Type.of` are a superset of types returned from the `typeof`
 <tr><td><code>Type.BIGINT</code></td><td><code>'bigint'</code></td></tr>
 <tr><td><code>Type.BOOLEAN</code></td><td><code>'boolean'</code></td></tr>
 <tr><td><code>Type.UNDEFINED</code></td><td><code>'undefined'</code></td></tr>
-<tr><td><code>Type.UNKNOWN</code></td><td>—</tr>
+<tr><td><code>Type.UNKNOWN</code></td><td>—</td></tr>
 </table>
 
 ## Unknown value type
@@ -2206,6 +2248,8 @@ The bundle size depends on what you import:
   [`between`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#between)<br>
   [`gt`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#gt)<br>
   [`lt`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#lt)<br>
+  [`gte`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#gte)<br>
+  [`lte`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#lte)<br>
   [`min`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#min)<br>
   [`max`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#max)<br>
   [`multipleOf`](https://smikhalevski.github.io/doubter/classes/core.BigIntShape.html#multipleof)
@@ -2337,7 +2381,7 @@ shape.parse(2);
 Plugins use
 [TypeScript's module augmentation](https://www.typescriptlang.org/docs/handbook/declaration-merging.html#module-augmentation)
 to extend functionality of shapes exported from the
-[doubter/core](https://smikhalevski.github.io/doubter/classes/core.html) module.
+[doubter/core](https://smikhalevski.github.io/doubter/modules/core.html) module.
 
 Below is an example of how you can implement a naive email check and extend the
 [`StringShape`](https://smikhalevski.github.io/doubter/classes/core.StringShape.html).
@@ -2389,8 +2433,8 @@ You can create custom shapes by extending the
    Synchronous input parsing is delegated to this method. It receives an `input` that must be parsed and should return
    the [`Result`](https://smikhalevski.github.io/doubter/types/core.Result.html):
    - `null` if the output value is the same as the input value;
-   - an [`Ok`](https://smikhalevski.github.io/doubter/interfaces/core.Ok.html) object (as in example above) if
-     the output contains a new value;
+   - an [`Ok`](https://smikhalevski.github.io/doubter/interfaces/core.Ok.html) object if the output contains a new
+     value;
    - an array of [`Issue`](https://smikhalevski.github.io/doubter/interfaces/core.Issue.html) objects if parsing
      has failed.
 
@@ -2468,9 +2512,11 @@ is better).
 🔵&ensp;_Loose validation_ ignores unknown object keys.<br>
 🔴&ensp;_Strict validation_ raises an issue if an object has unknown keys.
 
-<p align="center">
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/perf.svg#dark" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/perf.svg" />
   <img alt="Performance comparison chart" src="./assets/perf.svg" />
-</p>
+</picture></p>
 
 Zod AOT is Zod with schemas compiled ahead of time by [`z.compile`](https://zod.dev/compile). Compiled schemas parse
 invalid inputs with the regular Zod parser, so both have similar failure results.
@@ -2558,7 +2604,9 @@ Speed is in millions of operations per second (greater is better). Memory is the
 
 The table below compares Doubter with its peers. Ajv schemas are written in JSON Schema.
 
-🟢&ensp;Supported &emsp; 🌕&ensp;Partially supported &emsp; 🔴&ensp;Not supported
+🟢&ensp;Supported<br>
+🌕&ensp;Partially supported<br>
+🔴&ensp;Not supported
 
 <table>
 <thead>
@@ -2733,7 +2781,7 @@ d.array(d.string().convert(parseFloat));
 // ⮕ Shape<string[], number[]>
 ```
 
-Make an array readonly:
+Make an array [readonly](#readonly-output):
 
 ```ts
 d.array(d.string()).readonly();
@@ -2882,7 +2930,7 @@ Consider using [`enum`](#enum) if you want to check that an input is one of mult
 `d.const` coerces an input depending on the type of the given constant value. `const` uses
 [bigint](#coerce-to-a-bigint), [number](#coerce-to-a-number), [string](#coerce-to-a-string),
 [boolean](#coerce-to-a-boolean), or [`Date`](#coerce-to-a-date) coercion rules if given constant matches one of these
-types. For example, if a given constant value is a string then [the string coercion rules](#coerce-to-a-string) are
+types. For example, if a given constant value is a bigint then [the bigint coercion rules](#coerce-to-a-bigint) are
 applied:
 
 ```ts
@@ -2947,7 +2995,7 @@ d.date();
 // ⮕ Shape<Date>
 ```
 
-Constrain the minimum and maximum dates:
+Constrain the minimum and maximum dates, both are inclusive:
 
 ```ts
 d.date().after('2003-03-12').before('2030-01-01');
@@ -3275,7 +3323,7 @@ const plus2 = plus2Shape.ensure(arg => arg + 2);
 // ⮕ (arg: number) => number
 ```
 
-While `plus2` requires a single integer parameter, we can call it at runtime with a number-like string and get an
+While `plus2` requires a single number argument, we can call it at runtime with a number-like string and get an
 expected numeric result because an argument is coerced:
 
 ```ts
@@ -3314,7 +3362,7 @@ function outputFunction(...inputArgs) {
 
   const inputResult = inputFunction.apply(outputThis, outputArgs);
 
-  const outputResult = shape.resultShape.parse(inputResult);
+  const outputResult = shape.returnShape.parse(inputResult);
 
   return outputResult;
 }
@@ -3393,7 +3441,7 @@ Constrains a value to be a bigint that fits a 64-bit signed or unsigned integer:
 
 ```ts
 d.uint64().parse(BigInt(-1));
-// ❌ ValidationError: bigint.min at /: Must be greater than or equal to 0n
+// ❌ ValidationError: bigint.gte at /: Must be greater than or equal to 0n
 ```
 
 # `intersection`, `and`
@@ -3549,11 +3597,8 @@ const userShape2: d.Shape<User> = d
   )
   .circular('Me and Myself');
 
-userShape1.parse(hank);
-// ⮕ hank
-
-userShape2.parse(hank).friends[0];
-// ⮕ 'Me and Myself'
+userShape2.parse(hank);
+// ⮕ { friends: ['Me and Myself'] }
 ```
 
 You can [provide a callback](https://smikhalevski.github.io/doubter/classes/core.LazyShape.html#circular) that returns
@@ -3616,7 +3661,7 @@ d.map(d.string(), d.number());
 // ⮕ Shape<Map<string, number>>
 ```
 
-Mark a `Map` as readonly:
+Mark a `Map` as [readonly](#readonly-output):
 
 ```ts
 d.map(d.string(), d.number()).readonly();
@@ -3817,7 +3862,7 @@ d.object({
 // ⮕ Shape<{ name: string, age: number }>
 ```
 
-Make an object readonly:
+Make an object [readonly](#readonly-output):
 
 ```ts
 d.object({
@@ -3825,9 +3870,6 @@ d.object({
 }).readonly();
 // ⮕ Shape<{ name: string }, { readonly name: string }>
 ```
-
-Readonly objects, records, arrays, and tuples are also frozen at runtime. The input object is never frozen, it is cloned
-instead.
 
 ## Optional properties
 
@@ -4042,10 +4084,10 @@ const shape = d.object({
   age: d.number(),
 });
 
-shape.keysShape;
+shape.keyShape;
 // ⮕ Shape<'name' | 'age'>
 
-shape.keysShape.parse('email');
+shape.keyShape.parse('email');
 // ❌ ValidationError: type.enum at /: Must be equal to one of: "name", "age"
 ```
 
@@ -4064,18 +4106,23 @@ Declare relationships between object keys:
 - [`oxorKeys`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#oxorkeys)
   allows at most one of the keys.
 
-```ts
-const shape = d
-  .object({
-    foo: d.string(),
-    bar: d.number(),
-    baz: d.boolean(),
-  })
-  .partial()
-  .xorKeys(['foo', 'bar']);
+For example, a contact must have either an email or a phone, but not both:
 
-shape.parse({ foo: 'Mars', bar: 42 });
-// ❌ ValidationError: object.xorKeys at /: Must contain exactly one key: "foo", "bar"
+```ts
+const contactShape = d
+  .object({
+    name: d.string(),
+    email: d.string().optional(),
+    phone: d.string().optional(),
+  })
+  .xorKeys(['email', 'phone']);
+
+contactShape.parse({
+  name: 'Bill',
+  email: 'bill@example.com',
+  phone: '555-0100',
+});
+// ❌ ValidationError: object.xorKeys at /: Must contain exactly one key: "email", "phone"
 ```
 
 # `promise`
@@ -4120,7 +4167,7 @@ shape.parseAsync(42);
 [`d.record`](https://smikhalevski.github.io/doubter/functions/core.record.html) returns a
 [`RecordShape`](https://smikhalevski.github.io/doubter/classes/core.RecordShape.html) instance.
 
-Constrain keys and values of a dictionary-like object:
+Constrain values of a dictionary-like object:
 
 ```ts
 d.record(d.number());
@@ -4137,17 +4184,17 @@ d.record(d.string(), d.number());
 Pass any shape that extends `Shape<string>` as a key constraint:
 
 ```ts
-const keysShape = d.enum(['foo', 'bar']);
+const keyShape = d.enum(['foo', 'bar']);
 // ⮕ Shape<'foo' | 'bar'>
 
-d.record(keysShape, d.number());
+d.record(keyShape, d.number());
 // ⮕ Shape<Record<'foo' | 'bar', number>>
 ```
 
 > [!NOTE]\
 > A record checks only the keys that are present in the input. Use [`d.object`](#object) if some keys are required.
 
-Make a record readonly:
+Make a record [readonly](#readonly-output):
 
 ```ts
 d.record(d.number()).readonly();
@@ -4178,7 +4225,7 @@ Limit both minimum and maximum size at the same time:
 d.set(d.string()).size(5);
 ```
 
-Mark a `Set` as readonly:
+Mark a `Set` as [readonly](#readonly-output):
 
 ```ts
 d.set(d.string()).readonly();
@@ -4330,7 +4377,7 @@ d.tuple([d.string(), d.number()]);
 // ⮕ Shape<[string, number]>
 ```
 
-Specify a rest tuple elements:
+Add rest elements:
 
 ```ts
 d.tuple([d.string(), d.number()], d.boolean());
@@ -4341,7 +4388,7 @@ d.tuple([d.string(), d.number()]).rest(d.boolean());
 // ⮕ Shape<[string, number, ...boolean[]]>
 ```
 
-Make a tuple readonly:
+Make a tuple [readonly](#readonly-output):
 
 ```ts
 d.tuple([d.string()]).readonly();
@@ -4776,14 +4823,14 @@ First, create a shape that describes the key transformation. In this example we 
 the [enumeration](#enum) of keys to an uppercase string:
 
 ```ts
-const keysShape = d.enum(['foo', 'bar']).convert(value => value.toUpperCase() as 'FOO' | 'BAR');
+const keyShape = d.enum(['foo', 'bar']).convert(value => value.toUpperCase() as 'FOO' | 'BAR');
 // ⮕ Shape<'foo' | 'bar', 'FOO' | 'BAR'>
 ```
 
 Then, create a [`d.record`](#record) shape that constrains keys and values of a dictionary-like object:
 
 ```ts
-const shape = d.record(keysShape, d.number());
+const shape = d.record(keyShape, d.number());
 // ⮕ Shape<Record<'foo' | 'bar', number>, Record<'FOO' | 'BAR', number>>
 ```
 

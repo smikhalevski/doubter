@@ -22,7 +22,7 @@ export class ConstShape<Value> extends Shape<Value> {
   isCoercing = false;
 
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

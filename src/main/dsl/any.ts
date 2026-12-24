@@ -21,7 +21,7 @@ export function any<Value = any>(): Shape<Value>;
  *
  * @param cb The type predicate that returns `true` if value conforms the required type, or `false` otherwise.
  * @param options The issue options or the issue message.
- * @returns The shape that has the narrowed output.
+ * @returns The shape with the narrowed output.
  * @template Value The input and the output value.
  * @group DSL
  */

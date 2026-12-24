@@ -5,13 +5,13 @@ import { IssueOptions, Message } from '../types.js';
 /**
  * Creates the tuple shape.
  *
- * @param shapes The array of tuple element shapes.
+ * @param headShapes The array of tuple element shapes.
  * @param options The issue options or the issue message.
  * @template HeadShapes The head tuple elements.
  * @group DSL
  */
 export function tuple<HeadShapes extends readonly [AnyShape, ...AnyShape[]]>(
-  shapes: HeadShapes,
+  headShapes: HeadShapes,
   options?: IssueOptions | Message
 ): ArrayShape<HeadShapes, null>;
 
@@ -32,13 +32,12 @@ export function tuple<HeadShapes extends readonly [AnyShape, ...AnyShape[]], Res
 ): ArrayShape<HeadShapes, RestShape>;
 
 export function tuple(
-  shapes: [AnyShape, ...AnyShape[]],
+  headShapes: [AnyShape, ...AnyShape[]],
   restShape?: AnyShape | IssueOptions | Message | null,
   options?: IssueOptions | Message
 ): ArrayShape<[AnyShape, ...AnyShape[]], AnyShape | null> {
   if (restShape === null || restShape === undefined || restShape instanceof Shape) {
-    return new ArrayShape(shapes, restShape || null, options);
-  } else {
-    return new ArrayShape(shapes, null, restShape);
+    return new ArrayShape(headShapes, restShape || null, options);
   }
+  return new ArrayShape(headShapes, null, restShape);
 }

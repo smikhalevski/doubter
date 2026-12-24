@@ -1,4 +1,5 @@
-import { CODE_TYPE_FUNCTION, ERROR_ASYNC_FUNCTION, MESSAGE_TYPE_FUNCTION } from '../constants.js';
+import { CODE_TYPE_FUNCTION, ERROR_ASYNC_SIGNATURE, MESSAGE_TYPE_FUNCTION } from '../constants.js';
+import { functionInputs } from '../internal/inputs.js';
 import { isArray } from '../internal/lang.js';
 import {
   applyShape,
@@ -15,8 +16,6 @@ import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { ValidationError } from '../ValidationError.js';
 import { AnyShape, InferInput, InferOutput, Shape } from './Shape.js';
-
-const functionInputs: readonly unknown[] = Object.freeze([Type.FUNCTION]);
 
 const KEY_THIS = 'this';
 const KEY_ARGS = 'arguments';
@@ -60,7 +59,7 @@ export class FunctionShape<
   isStrict = false;
 
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 
@@ -102,8 +101,11 @@ export class FunctionShape<
 
   /**
    * `true` if some shapes that describe the function signature are {@link Shape.isAsync async}, or `false` otherwise.
+   *
+   * Such function can be ensured only with {@link ensureAsync}. The function itself is still parsed synchronously, see
+   * {@link isAsync}.
    */
-  get isAsyncFunction(): boolean {
+  get isAsyncSignature(): boolean {
     return this.returnShape?.isAsync || this.thisShape?.isAsync || this.argsShape.isAsync;
   }
 
@@ -168,8 +170,8 @@ export class FunctionShape<
   ) => InferOrDefault<ReturnShape, '$inferOutput', ReturnType<F>>;
 
   ensure(fn: Function, options?: ParseOptions) {
-    if (this.isAsyncFunction) {
-      throw new Error(ERROR_ASYNC_FUNCTION);
+    if (this.isAsyncSignature) {
+      throw new Error(ERROR_ASYNC_SIGNATURE);
     }
 
     const { argsShape, returnShape, thisShape } = this;
@@ -190,9 +192,9 @@ export class FunctionShape<
    * Creates a function that ensures that `fn` receives arguments and `this` value that conform the {@link argsShape}
    * and the {@link thisShape} respectively, and _asynchronously_ returns the value that conforms the {@link returnShape}.
    *
-   * Use this method if `fn` is async, or if {@link isAsyncFunction some shapes that describe the function signature} are
-   * {@link Shape.isAsync async}. The {@link returnShape} is applied to the value with which the promise returned from
-   * `fn` is fulfilled, unless the shape itself accepts promises.
+   * Use this method if `fn` is async, or if {@link isAsyncSignature some shapes that describe the function signature}
+   * are {@link Shape.isAsync async}. The {@link returnShape} is applied to the value with which the promise returned
+   * from `fn` is fulfilled, unless the shape itself accepts promises.
    *
    * @param fn The underlying function.
    * @param options Parsing options. By default, options provided to the {@link strict} method are used.
@@ -294,7 +296,7 @@ export class FunctionShape<
 
     const output = result === null ? input : result.value;
 
-    return ok<any>(this.isAsyncFunction ? this.ensureAsync(output) : this.ensure(output));
+    return ok<any>(this.isAsyncSignature ? this.ensureAsync(output) : this.ensure(output));
   }
 
   /**

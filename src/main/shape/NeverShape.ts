@@ -12,7 +12,7 @@ const neverInputs: readonly unknown[] = Object.freeze([]);
  */
 export class NeverShape extends Shape<never> {
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

@@ -1,17 +1,17 @@
 import { CODE_TYPE_INSTANCE_OF, MESSAGE_TYPE_INSTANCE_OF } from '../constants.js';
+import {
+  arrayInputs,
+  dateInputs,
+  functionInputs,
+  mapInputs,
+  objectInputs,
+  promiseInputs,
+  setInputs,
+} from '../internal/inputs.js';
 import { isEqualOrSubclass } from '../internal/lang.js';
-import { Type } from '../Type.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { Shape } from './Shape.js';
-
-const arrayInputs: readonly unknown[] = Object.freeze([Type.ARRAY]);
-const dateInputs: readonly unknown[] = Object.freeze([Type.DATE]);
-const functionInputs: readonly unknown[] = Object.freeze([Type.FUNCTION]);
-const mapInputs: readonly unknown[] = Object.freeze([Type.MAP]);
-const objectInputs: readonly unknown[] = Object.freeze([Type.OBJECT]);
-const promiseInputs: readonly unknown[] = Object.freeze([Type.PROMISE]);
-const setInputs: readonly unknown[] = Object.freeze([Type.SET]);
 
 /**
  * The shape of the class instance.
@@ -21,7 +21,7 @@ const setInputs: readonly unknown[] = Object.freeze([Type.SET]);
  */
 export class InstanceShape<Ctor extends new (...args: any) => any> extends Shape<InstanceType<Ctor>> {
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

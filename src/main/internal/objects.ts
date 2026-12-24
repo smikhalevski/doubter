@@ -69,18 +69,18 @@ export function pickKeys(source: Record<string, any>, keys: readonly string[], c
 }
 
 /**
- * Returns the plain object that has only the first `count` number of keys of a dictionary-like object.
+ * Returns the plain object that has only the first `count` number of keys of the source.
  */
-export function cloneRecord(dict: Record<string, any>, count: number): Record<string, any> {
+export function cloneRecord(source: Record<string, any>, count: number): Record<string, any> {
   const obj = {};
 
   let index = 0;
 
-  for (const key in dict) {
+  for (const key in source) {
     if (index >= count) {
       break;
     }
-    setProperty(obj, key, dict[key]);
+    setProperty(obj, key, source[key]);
     ++index;
   }
   return obj;

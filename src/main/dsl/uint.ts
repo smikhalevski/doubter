@@ -1,3 +1,4 @@
+import '../plugin/number-essentials.js';
 import { NumberShape } from '../shape/NumberShape.js';
 import { IssueOptions, Message } from '../types.js';
 import { int } from './int.js';

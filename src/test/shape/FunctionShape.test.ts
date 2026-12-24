@@ -35,7 +35,7 @@ describe('FunctionShape', () => {
 
     expect(shape.isAsync).toBe(false);
     expect(shape.isStrict).toBe(false);
-    expect(shape.isAsyncFunction).toBe(false);
+    expect(shape.isAsyncSignature).toBe(false);
     expect(shape.argsShape).toBe(emptyArgsShape);
     expect(shape.returnShape).toBeNull();
     expect(shape.thisShape).toBeNull();
@@ -88,25 +88,25 @@ describe('FunctionShape', () => {
     });
   });
 
-  describe('isAsyncFunction', () => {
+  describe('isAsyncSignature', () => {
     test('returns false if no argument shapes are async', () => {
       const argsShape = new ArrayShape([new MockShape()], null);
 
-      expect(new FunctionShape(argsShape, null, null).isAsyncFunction).toBe(false);
+      expect(new FunctionShape(argsShape, null, null).isAsyncSignature).toBe(false);
     });
 
     test('returns true if any of the arguments is async', () => {
       const argsShape = new ArrayShape([new AsyncMockShape()], null);
 
-      expect(new FunctionShape(argsShape, null, null).isAsyncFunction).toBe(true);
+      expect(new FunctionShape(argsShape, null, null).isAsyncSignature).toBe(true);
     });
 
     test('returns true if return shape is async', () => {
-      expect(new FunctionShape(emptyArgsShape, new AsyncMockShape(), null).isAsyncFunction).toBe(true);
+      expect(new FunctionShape(emptyArgsShape, new AsyncMockShape(), null).isAsyncSignature).toBe(true);
     });
 
     test('returns true if this shape is async', () => {
-      expect(new FunctionShape(emptyArgsShape, null, new AsyncMockShape()).isAsyncFunction).toBe(true);
+      expect(new FunctionShape(emptyArgsShape, null, new AsyncMockShape()).isAsyncSignature).toBe(true);
     });
   });
 

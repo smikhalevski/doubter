@@ -126,13 +126,13 @@ describe('ObjectShape', () => {
     });
   });
 
-  describe('keysShape', () => {
+  describe('keyShape', () => {
     test('returns an enum of keys', () => {
-      const keysShape = new ObjectShape({ key1: new Shape(), key2: new Shape() }, null).keysShape;
+      const keyShape = new ObjectShape({ key1: new Shape(), key2: new Shape() }, null).keyShape;
 
-      expect(keysShape.try('key1')).toEqual({ ok: true, value: 'key1' });
-      expect(keysShape.try('key2')).toEqual({ ok: true, value: 'key2' });
-      expect(keysShape.try('xxx')).toEqual({
+      expect(keyShape.try('key1')).toEqual({ ok: true, value: 'key1' });
+      expect(keyShape.try('key2')).toEqual({ ok: true, value: 'key2' });
+      expect(keyShape.try('xxx')).toEqual({
         ok: false,
         issues: [
           {
@@ -148,7 +148,7 @@ describe('ObjectShape', () => {
     test('returns the same shape every time', () => {
       const shape = new ObjectShape({ key1: new Shape(), key2: new Shape() }, null);
 
-      expect(shape.keysShape).toBe(shape.keysShape);
+      expect(shape.keyShape).toBe(shape.keyShape);
     });
   });
 

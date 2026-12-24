@@ -25,7 +25,7 @@ export class UnionShape<Shapes extends readonly AnyShape[]>
   implements DeepPartialProtocol<DeepPartialUnionShape<Shapes>>
 {
   /**
-   * The union constraint options or an issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 
@@ -33,7 +33,7 @@ export class UnionShape<Shapes extends readonly AnyShape[]>
    * Creates a new {@link UnionShape} instance.
    *
    * @param shapes The array of shapes that comprise a union.
-   * @param options The union constraint options or an issue message.
+   * @param options The issue options or the issue message.
    * @template Shapes The array of shapes that comprise a union.
    */
   constructor(
@@ -189,7 +189,7 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
   };
 
   const objectShapes: ObjectShapeLike[] = [];
-  const bucketInputs = Object.keys(buckets);
+  const bucketNames = Object.keys(buckets);
 
   for (let i = 0; i < shapes.length; ++i) {
     const shape = shapes[i];
@@ -198,11 +198,11 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
       objectShapes.push(shape);
     }
 
-    const inputs = shape.inputs;
-    const types = inputs[0] === Type.UNKNOWN ? bucketInputs : unique(inputs.map(input => Type.of(input).name));
+    const { inputs } = shape;
+    const typeNames = inputs[0] === Type.UNKNOWN ? bucketNames : unique(inputs.map(input => Type.of(input).name));
 
-    for (let j = 0; j < types.length; ++j) {
-      buckets[types[j]] = buckets[types[j]].concat(shape);
+    for (let j = 0; j < typeNames.length; ++j) {
+      buckets[typeNames[j]] = buckets[typeNames[j]].concat(shape);
     }
   }
 

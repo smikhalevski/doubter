@@ -1,12 +1,11 @@
 import { CODE_TYPE_PROMISE, MESSAGE_TYPE_PROMISE } from '../constants.js';
+import { promiseInputs, unknownInputs } from '../internal/inputs.js';
 import { isArray } from '../internal/lang.js';
 import { applyShape, Promisify, toDeepPartialShape } from '../internal/shapes.js';
 import { Type } from '../Type.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
-import { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape, Shape, unknownInputs } from './Shape.js';
-
-const promiseInputs: readonly unknown[] = Object.freeze([Type.PROMISE]);
+import { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape, Shape } from './Shape.js';
 
 type InferPromise<ValueShape extends AnyShape | null, InferSide extends '$inferInput' | '$inferOutput'> = Promisify<
   ValueShape extends null | undefined ? any : ValueShape extends AnyShape ? ValueShape[InferSide] : any
@@ -32,7 +31,7 @@ export class PromiseShape<ValueShape extends AnyShape | null>
   isCoercing = false;
 
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

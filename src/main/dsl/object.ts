@@ -5,14 +5,14 @@ import { IssueOptions, Message } from '../types.js';
 /**
  * Creates the object shape.
  *
- * @param shapes The mapping from an object key to a corresponding shape.
+ * @param propShapes The mapping from an object key to a corresponding shape.
  * @param options The issue options or the issue message.
  * @template PropShapes The mapping from a string object key to a corresponding value shape.
  * @group DSL
  */
 export function object<PropShapes extends Record<string, AnyShape>>(
-  shapes: PropShapes,
+  propShapes: PropShapes,
   options?: IssueOptions | Message
 ): ObjectShape<PropShapes, null> {
-  return new ObjectShape(shapes, null, options);
+  return new ObjectShape(propShapes, null, options);
 }

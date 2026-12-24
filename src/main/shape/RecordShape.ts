@@ -1,14 +1,12 @@
 import { CODE_TYPE_OBJECT, MESSAGE_TYPE_OBJECT } from '../constants.js';
+import { objectInputs } from '../internal/inputs.js';
 import { isArray, isObject } from '../internal/lang.js';
 import { cloneRecord, restorePrototype, setProperty } from '../internal/objects.js';
 import { concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
-import { Type } from '../Type.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { ReadonlyShape } from './ReadonlyShape.js';
 import { AnyShape, DeepPartialProtocol, InferInput, InferOutput, OptionalDeepPartialShape, Shape } from './Shape.js';
-
-const recordInputs: readonly unknown[] = Object.freeze([Type.OBJECT]);
 
 /**
  * When this shape is used, keys of a record aren't checked.
@@ -18,16 +16,16 @@ export const anyKeyShape = new Shape();
 /**
  * The shape that describes an object with string keys and values that conform the given shape.
  *
- * @template KeysShape The shape of record keys.
- * @template ValuesShape The shape of record values.
+ * @template KeyShape The shape of record keys.
+ * @template ValueShape The shape of record values.
  * @group Shapes
  */
-export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesShape extends AnyShape>
+export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape extends AnyShape>
   extends Shape<
-    Record<InferInput<KeysShape>, InferInput<ValuesShape>>,
-    Record<InferOutput<KeysShape>, InferOutput<ValuesShape>>
+    Record<InferInput<KeyShape>, InferInput<ValueShape>>,
+    Record<InferOutput<KeyShape>, InferOutput<ValueShape>>
   >
-  implements DeepPartialProtocol<RecordShape<KeysShape, OptionalDeepPartialShape<ValuesShape>>>
+  implements DeepPartialProtocol<RecordShape<KeyShape, OptionalDeepPartialShape<ValueShape>>>
 {
   /**
    * The issue options or the issue message.
@@ -37,21 +35,21 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
   /**
    * Creates a new {@link RecordShape} instance.
    *
-   * @param keysShape The shape of record keys.
-   * @param valuesShape The shape of record values.
+   * @param keyShape The shape of record keys.
+   * @param valueShape The shape of record values.
    * @param options The issue options or the issue message.
-   * @template KeysShape The shape of record keys.
-   * @template ValuesShape The shape of record values.
+   * @template KeyShape The shape of record keys.
+   * @template ValueShape The shape of record values.
    */
   constructor(
     /**
      * The shape of record keys.
      */
-    readonly keysShape: KeysShape,
+    readonly keyShape: KeyShape,
     /**
      * The shape of record values.
      */
-    readonly valuesShape: ValuesShape,
+    readonly valueShape: ValueShape,
     options?: IssueOptions | Message
   ) {
     super();
@@ -60,11 +58,11 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
   }
 
   at(key: unknown): AnyShape | null {
-    return typeof key === 'string' || typeof key === 'number' ? this.valuesShape : null;
+    return typeof key === 'string' || typeof key === 'number' ? this.valueShape : null;
   }
 
-  deepPartial(): RecordShape<KeysShape, OptionalDeepPartialShape<ValuesShape>> {
-    return new RecordShape<any, any>(this.keysShape, toDeepPartialShape(this.valuesShape).optional(), this._options);
+  deepPartial(): RecordShape<KeyShape, OptionalDeepPartialShape<ValueShape>> {
+    return new RecordShape<any, any>(this.keyShape, toDeepPartialShape(this.valueShape).optional(), this._options);
   }
 
   /**
@@ -75,23 +73,23 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
   }
 
   protected _isAsync(): boolean {
-    return this.keysShape.isAsync || this.valuesShape.isAsync;
+    return this.keyShape.isAsync || this.valueShape.isAsync;
   }
 
   protected _getInputs(): readonly unknown[] {
-    return recordInputs;
+    return objectInputs;
   }
 
   protected _apply(
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Result<Record<InferOutput<KeysShape>, InferOutput<ValuesShape>>> {
+  ): Result<Record<InferOutput<KeyShape>, InferOutput<ValueShape>>> {
     if (!isObject(input)) {
       return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)];
     }
 
-    const { keysShape, valuesShape, operations } = this;
+    const { keyShape, valueShape, operations } = this;
 
     let output = input;
     let issues = null;
@@ -104,8 +102,8 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
 
       index++;
 
-      if (keysShape !== anyKeyShape) {
-        const keyResult = keysShape['_apply'](key, options, nonce);
+      if (keyShape !== anyKeyShape) {
+        const keyResult = keyShape['_apply'](key, options, nonce);
 
         if (keyResult !== null) {
           if (isArray(keyResult)) {
@@ -122,7 +120,7 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
         }
       }
 
-      const valueResult = valuesShape['_apply'](value, options, nonce);
+      const valueResult = valueShape['_apply'](value, options, nonce);
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {
@@ -155,7 +153,7 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<Record<InferOutput<KeysShape>, InferOutput<ValuesShape>>>> {
+  ): Promise<Result<Record<InferOutput<KeyShape>, InferOutput<ValueShape>>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);
@@ -164,7 +162,7 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
       return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)];
     }
 
-    const { keysShape, valuesShape, operations } = this;
+    const { keyShape, valueShape, operations } = this;
 
     let output = input;
     let issues = null;
@@ -177,10 +175,10 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
 
       index++;
 
-      if (keysShape !== anyKeyShape) {
-        const keyResult: Result = keysShape.isAsync
-          ? await keysShape['_applyAsync'](key, options, nonce)
-          : keysShape['_apply'](key, options, nonce);
+      if (keyShape !== anyKeyShape) {
+        const keyResult: Result = keyShape.isAsync
+          ? await keyShape['_applyAsync'](key, options, nonce)
+          : keyShape['_apply'](key, options, nonce);
 
         if (keyResult !== null) {
           if (isArray(keyResult)) {
@@ -197,9 +195,9 @@ export class RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesSha
         }
       }
 
-      const valueResult: Result = valuesShape.isAsync
-        ? await valuesShape['_applyAsync'](value, options, nonce)
-        : valuesShape['_apply'](value, options, nonce);
+      const valueResult: Result = valueShape.isAsync
+        ? await valueShape['_applyAsync'](value, options, nonce)
+        : valueShape['_apply'](value, options, nonce);
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {

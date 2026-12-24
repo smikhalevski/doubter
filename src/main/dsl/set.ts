@@ -5,14 +5,14 @@ import { IssueOptions, Message } from '../types.js';
 /**
  * Creates the {@link Set} instance shape.
  *
- * @param shape The value shape
+ * @param valueShape The value shape.
  * @param options The issue options or the issue message.
  * @template ValueShape The value shape.
  * @group DSL
  */
 export function set<ValueShape extends AnyShape>(
-  shape: ValueShape,
+  valueShape: ValueShape,
   options?: IssueOptions | Message
 ): SetShape<ValueShape> {
-  return new SetShape(shape, options);
+  return new SetShape(valueShape, options);
 }

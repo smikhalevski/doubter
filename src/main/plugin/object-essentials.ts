@@ -54,24 +54,24 @@ declare module '../core.js' {
     /**
      * Constrains the minimum number of keys that an {@link Object} must have.
      *
-     * @param size The minimum number of keys.
+     * @param count The minimum number of keys.
      * @param options The issue options or the issue message.
      * @returns The clone of the shape.
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    minKeyCount(size: number, options?: IssueOptions | Message): this;
+    minKeyCount(count: number, options?: IssueOptions | Message): this;
 
     /**
      * Constrains the maximum number of keys that an {@link Object} must have.
      *
-     * @param size The maximum number of keys.
+     * @param count The maximum number of keys.
      * @param options The issue options or the issue message.
      * @returns The clone of the shape.
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    maxKeyCount(size: number, options?: IssueOptions | Message): this;
+    maxKeyCount(count: number, options?: IssueOptions | Message): this;
 
     /**
      * Constrains the {@link Object} to contain at least one key.
@@ -140,7 +140,7 @@ declare module '../core.js' {
     oxorKeys(keys: ReadonlyArray<keyof PropShapes>, options?: IssueOptions | Message): this;
   }
 
-  export interface RecordShape<KeysShape extends Shape<string, PropertyKey>, ValuesShape extends AnyShape> {
+  export interface RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape extends AnyShape> {
     /**
      * Constrains a record to have a `null` or {@link Object} prototype.
      *
@@ -161,7 +161,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    allKeys(keys: readonly InferOutput<KeysShape>[], options?: IssueOptions | Message): this;
+    allKeys(keys: readonly InferOutput<KeyShape>[], options?: IssueOptions | Message): this;
 
     /**
      * Defines a relationship between keys where not all peers can be present at the same time.
@@ -172,7 +172,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    notAllKeys(keys: readonly InferOutput<KeysShape>[], options?: IssueOptions | Message): this;
+    notAllKeys(keys: readonly InferOutput<KeyShape>[], options?: IssueOptions | Message): this;
 
     /**
      * Defines a relationship between keys where at least one of the keys is required (and more than one is allowed).
@@ -183,7 +183,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    orKeys(keys: readonly InferOutput<KeysShape>[], options?: IssueOptions | Message): this;
+    orKeys(keys: readonly InferOutput<KeyShape>[], options?: IssueOptions | Message): this;
 
     /**
      * Defines an exclusive relationship between a set of keys where one of them is required but not at the same time.
@@ -194,7 +194,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    xorKeys(keys: readonly InferOutput<KeysShape>[], options?: IssueOptions | Message): this;
+    xorKeys(keys: readonly InferOutput<KeyShape>[], options?: IssueOptions | Message): this;
 
     /**
      * Defines an exclusive relationship between a set of keys where only one is allowed but none are required.
@@ -205,7 +205,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    oxorKeys(keys: readonly InferOutput<KeysShape>[], options?: IssueOptions | Message): this;
+    oxorKeys(keys: readonly InferOutput<KeyShape>[], options?: IssueOptions | Message): this;
   }
 }
 
@@ -220,7 +220,7 @@ ObjectShape.prototype.minKeyCount = function (param, issueOptions) {
     MESSAGE_OBJECT_MIN_KEY_COUNT,
     param,
     issueOptions,
-    value => getKeyCount(value) >= param
+    value => Object.keys(value).length >= param
   );
 };
 
@@ -231,7 +231,7 @@ ObjectShape.prototype.maxKeyCount = function (param, issueOptions) {
     MESSAGE_OBJECT_MAX_KEY_COUNT,
     param,
     issueOptions,
-    value => getKeyCount(value) <= param
+    value => Object.keys(value).length <= param
   );
 };
 
@@ -241,7 +241,7 @@ ObjectShape.prototype.nonEmpty = function (issueOptions) {
 
 ObjectShape.prototype.allKeys = RecordShape.prototype.allKeys = function (param, issueOptions): any {
   return addCheckOperation(this, CODE_OBJECT_ALL_KEYS, MESSAGE_OBJECT_ALL_KEYS, param, issueOptions, value => {
-    const keyCount = getKnownKeyCount(value, param, param.length);
+    const keyCount = getDefinedKeyCount(value, param, param.length);
 
     return keyCount === 0 || keyCount === param.length;
   });
@@ -254,7 +254,7 @@ ObjectShape.prototype.notAllKeys = RecordShape.prototype.notAllKeys = function (
     MESSAGE_OBJECT_NOT_ALL_KEYS,
     param,
     issueOptions,
-    value => getKnownKeyCount(value, param, param.length) !== param.length
+    value => getDefinedKeyCount(value, param, param.length) !== param.length
   );
 };
 
@@ -265,7 +265,7 @@ ObjectShape.prototype.orKeys = RecordShape.prototype.orKeys = function (param, i
     MESSAGE_OBJECT_OR_KEYS,
     param,
     issueOptions,
-    value => getKnownKeyCount(value, param, 1) !== 0
+    value => getDefinedKeyCount(value, param, 1) !== 0
   );
 };
 
@@ -276,7 +276,7 @@ ObjectShape.prototype.xorKeys = RecordShape.prototype.xorKeys = function (param,
     MESSAGE_OBJECT_XOR_KEYS,
     param,
     issueOptions,
-    value => getKnownKeyCount(value, param, 2) === 1
+    value => getDefinedKeyCount(value, param, 2) === 1
   );
 };
 
@@ -287,15 +287,14 @@ ObjectShape.prototype.oxorKeys = RecordShape.prototype.oxorKeys = function (para
     MESSAGE_OBJECT_OXOR_KEYS,
     param,
     issueOptions,
-    value => getKnownKeyCount(value, param, 2) <= 1
+    value => getDefinedKeyCount(value, param, 2) <= 1
   );
 };
 
-function getKeyCount(value: Record<string, any>): number {
-  return Object.keys(value).length;
-}
-
-function getKnownKeyCount(value: Record<string, any>, keys: readonly string[], maxKeyCount: number): number {
+/**
+ * Returns the number of keys that have a defined value, keys aren't counted after `maxKeyCount` is reached.
+ */
+function getDefinedKeyCount(value: Record<string, any>, keys: readonly string[], maxKeyCount: number): number {
   let keyCount = 0;
 
   for (let i = 0; i < keys.length && keyCount < maxKeyCount; ++i) {

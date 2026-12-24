@@ -133,9 +133,9 @@ export type Message = MessageCallback | string;
  * You can assign the {@link Issue.message} property directly inside this callback or return the message.
  *
  * @param issue The issue for which the message should be produced.
- * @param options The parsing options.
+ * @param options Parsing options.
  * @returns The value that should be used as an issue message. If a non-`undefined` value is returned, it is assigned
- * to the  {@link Issue.message} property.
+ * to the {@link Issue.message} property.
  * @group Issues
  */
 export type MessageCallback = (issue: Issue, options: ParseOptions) => any;
@@ -162,8 +162,8 @@ export interface Operation {
   readonly type: any;
 
   /**
-   * The additional param associated with the operation. Usually contains a {@link Operation.type}-specific data is used
-   * in the {@link Operation.callback}.
+   * The additional param associated with the operation. Usually contains {@link Operation.type}-specific data that is
+   * used in the {@link Operation.callback}.
    */
   readonly param: any;
 
@@ -247,8 +247,8 @@ export interface OperationOptions {
   type?: any;
 
   /**
-   * The additional param associated with the operation. Usually contains a {@link OperationOptions.type type}-specific
-   * data is used in the {@link Operation.callback}.
+   * The additional param associated with the operation. Usually contains {@link OperationOptions.type type}-specific
+   * data that is used in the {@link Operation.callback}.
    *
    * @see {@link Operation.param}
    * @default undefined

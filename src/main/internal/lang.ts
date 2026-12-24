@@ -64,9 +64,9 @@ export function isMapEntry(value: unknown): value is [unknown, unknown] {
 }
 
 /**
- * Returns primitive if
- * [an object is a wrapper](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures#primitive_values),
- * is provided or returns the value as is.
+ * Returns the primitive value of
+ * [a wrapper object](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures#primitive_values), or
+ * returns the value as is.
  *
  * @param value The value to unwrap.
  */

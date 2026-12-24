@@ -57,6 +57,11 @@ export function resetNonce(): void {
  */
 export const defaultParseOptions: ParseOptions = Object.freeze({ isEarlyReturn: false });
 
+/**
+ * Default parsing options of methods that don't return issues.
+ */
+export const earlyReturnParseOptions: ParseOptions = Object.freeze({ isEarlyReturn: true });
+
 export function ok<T>(value: T): Ok<T> {
   return { ok: true, value };
 }
@@ -93,9 +98,8 @@ export function applyShape<T>(
 ): T | Promise<Awaited<T>> {
   if (shape.isAsync) {
     return shape['_applyAsync'](input, options, nonce).then(cb) as Promise<Awaited<T>>;
-  } else {
-    return cb(shape['_apply'](input, options, nonce));
   }
+  return cb(shape['_apply'](input, options, nonce));
 }
 
 /**

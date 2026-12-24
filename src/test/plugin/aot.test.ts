@@ -8,7 +8,7 @@ import {
   CODE_TYPE_OBJECT,
   CODE_TYPE_STRING,
   CODE_TYPE_UNION,
-  ERROR_ASYNC_FUNCTION,
+  ERROR_ASYNC_SIGNATURE,
   ERROR_SYNC_UNSUPPORTED,
 } from '../../main/constants.js';
 import { ObjectShape, ReadonlyShape, StringShape } from '../../main/core.js';
@@ -328,6 +328,21 @@ describe('wrappers', () => {
 
     expect(Object.keys(shape.strip().parse({ key6: 111 }))).toEqual([]);
     expect(Object.keys(shape.strip().parse({ key4: undefined, key6: 111, key3: undefined }))).toEqual(['key3', 'key4']);
+  });
+
+  test('does not add absent keys of replaced, denied and piped values to a stripped object', () => {
+    const shape = d
+      .object({
+        key1: d.string().catch().nullable(),
+        key2: d.undefined().nullable(),
+        key3: d.any().deny(null),
+        key4: d.string().optional().to(d.any()),
+        key5: d.string().nullable(),
+      })
+      .strip();
+
+    expect(Object.keys(shape.parse({ key5: null, key6: 111 }))).toEqual(['key5']);
+    expect(Object.keys(shape.parse({ key5: 'aaa', key6: 111, key3: undefined }))).toEqual(['key3', 'key5']);
   });
 
   test('changes values of a record', () => {
@@ -942,7 +957,7 @@ describe('functions', () => {
 
   test('does not ensure an async function', () => {
     expect(() => d.fn([d.number().refineAsync(() => Promise.resolve(true))]).ensure(() => undefined)).toThrow(
-      new Error(ERROR_ASYNC_FUNCTION)
+      new Error(ERROR_ASYNC_SIGNATURE)
     );
   });
 });
@@ -955,6 +970,30 @@ describe('unions', () => {
     expect(d.or([d.instanceOf(Object), d.string()]).parse({ key1: 111 })).toEqual({ key1: 111 });
     expect(d.or([d.string().catch('aaa'), d.number()]).parse(111)).toBe(111);
     expect(d.or([d.string().catch('aaa').optional(), d.number()]).parse(111)).toBe(111);
+  });
+
+  test('applies options that replace, deny or pipe the input', () => {
+    const shape = d.or([d.string().nullable(111), d.boolean().deny(false), d.number().to(d.number().min(5))]);
+
+    expect(shape.parse(null)).toBe(111);
+    expect(shape.parse('aaa')).toBe('aaa');
+    expect(shape.parse(true)).toBe(true);
+    expect(shape.parse(222)).toBe(222);
+    expect(getCodes(shape.try(false))).toEqual([['any.deny', undefined]]);
+    expect(getCodes(shape.try(1))).toEqual([['number.gte', undefined]]);
+    expect(getCodes(shape.try(undefined))).toEqual([[CODE_TYPE_UNION, undefined]]);
+  });
+
+  test('looks up options of a discriminated union by the discriminator that has a fallback', () => {
+    const shape = d.or([
+      d.object({ type: d.const('aaa').catch('ccc'), key1: d.string() }),
+      d.object({ type: d.const('bbb'), key1: d.string() }),
+    ]);
+
+    expect(shape.parse({ type: 'aaa', key1: 'xxx' })).toEqual({ type: 'aaa', key1: 'xxx' });
+    expect(shape.parse({ type: 'bbb', key1: 'xxx' })).toEqual({ type: 'bbb', key1: 'xxx' });
+    expect(d.array(shape).parse([{ type: 'bbb', key1: 'xxx' }])).toEqual([{ type: 'bbb', key1: 'xxx' }]);
+    expect(getCodes(shape.try({ type: 'ddd', key1: 'xxx' }))).toEqual([[CODE_TYPE_UNION, undefined]]);
   });
 
   test('applies options that coerce the input', () => {

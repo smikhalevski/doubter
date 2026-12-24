@@ -6,17 +6,18 @@ const currDate = new Date(Date.UTC(2024, 8, 2, 16, 15, 53, 299));
 const prevDate = new Date(currDate.getTime() - 1);
 const nextDate = new Date(currDate.getTime() + 1);
 
-describe('min', () => {
+describe('min/after', () => {
   test('raises if value is not greater than or equal', () => {
-    expect(new DateShape().min(currDate).try(prevDate)).toEqual({
-      ok: false,
-      issues: [
-        { code: CODE_DATE_MIN, input: prevDate, param: currDate, message: 'Must be after 2024-09-02T16:15:53.299Z' },
-      ],
-    });
+    const issues = [
+      { code: CODE_DATE_MIN, input: prevDate, param: currDate, message: 'Must not be before 2024-09-02T16:15:53.299Z' },
+    ];
+
+    expect(new DateShape().min(currDate).try(prevDate)).toEqual({ ok: false, issues });
+    expect(new DateShape().after(currDate).try(prevDate)).toEqual({ ok: false, issues });
 
     expect(new DateShape().min(currDate).parse(currDate)).toBe(currDate);
     expect(new DateShape().min(currDate).parse(nextDate)).toBe(nextDate);
+    expect(new DateShape().after(currDate).parse(currDate)).toBe(currDate);
   });
 
   test('overrides message', () => {
@@ -27,17 +28,18 @@ describe('min', () => {
   });
 });
 
-describe('max', () => {
-  test('raises if value is not greater than or equal', () => {
-    expect(new DateShape().max(currDate).try(nextDate)).toEqual({
-      ok: false,
-      issues: [
-        { code: CODE_DATE_MAX, input: nextDate, param: currDate, message: 'Must be before 2024-09-02T16:15:53.299Z' },
-      ],
-    });
+describe('max/before', () => {
+  test('raises if value is not less than or equal', () => {
+    const issues = [
+      { code: CODE_DATE_MAX, input: nextDate, param: currDate, message: 'Must not be after 2024-09-02T16:15:53.299Z' },
+    ];
+
+    expect(new DateShape().max(currDate).try(nextDate)).toEqual({ ok: false, issues });
+    expect(new DateShape().before(currDate).try(nextDate)).toEqual({ ok: false, issues });
 
     expect(new DateShape().max(currDate).parse(currDate)).toBe(currDate);
     expect(new DateShape().max(currDate).parse(prevDate)).toBe(prevDate);
+    expect(new DateShape().before(currDate).parse(currDate)).toBe(currDate);
   });
 
   test('overrides message', () => {

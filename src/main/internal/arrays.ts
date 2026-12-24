@@ -12,8 +12,12 @@ export function unique<T>(values: readonly T[]): readonly T[] {
 }
 
 /**
- * Converts `k` to a number if it represents a valid array index, or returns -1 if `k` isn't an index.
+ * Converts the key to a number if it represents a valid array index, or returns -1 if the key isn't an index.
  */
-export function toArrayIndex(k: any): number {
-  return (typeof k === 'number' || (typeof k === 'string' && k === '' + (k = +k))) && k >>> 0 === k ? k : -1;
+export function toArrayIndex(key: any): number {
+  if (typeof key === 'string' && key !== '' + (key = +key)) {
+    // The string isn't a canonical representation of a number
+    return -1;
+  }
+  return typeof key === 'number' && key >>> 0 === key ? key : -1;
 }

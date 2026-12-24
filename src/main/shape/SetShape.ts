@@ -1,15 +1,15 @@
 import { coerceToSet } from '../coerce/array.js';
 import { CODE_TYPE_SET, MESSAGE_TYPE_SET } from '../constants.js';
 import { toArrayIndex } from '../internal/arrays.js';
+import { setInputs } from '../internal/inputs.js';
 import { isArray } from '../internal/lang.js';
 import { concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
 import { Type } from '../Type.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
-import { AnyShape, DeepPartialProtocol, InferInput, InferOutput, OptionalDeepPartialShape, Shape } from './Shape.js';
 import { ReadonlyShape } from './ReadonlyShape.js';
+import { AnyShape, DeepPartialProtocol, InferInput, InferOutput, OptionalDeepPartialShape, Shape } from './Shape.js';
 
-const setInputs: readonly unknown[] = Object.freeze([Type.SET]);
 const setCoercibleInputs: readonly unknown[] = Object.freeze([Type.SET, Type.OBJECT, Type.ARRAY, Type.MAP]);
 
 /**
@@ -28,7 +28,7 @@ export class SetShape<ValueShape extends AnyShape>
   isCoercing = false;
 
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

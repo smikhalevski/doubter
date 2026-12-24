@@ -6,7 +6,6 @@ import { IssueOptions, Message } from '../types.js';
  * Creates the {@link Promise} instance shape.
  *
  * @param options The issue options or the issue message.
- * @template ValueShape The shape of the resolved value.
  * @group DSL
  */
 export function promise(options?: IssueOptions | Message): PromiseShape<null>;
@@ -14,23 +13,22 @@ export function promise(options?: IssueOptions | Message): PromiseShape<null>;
 /**
  * Creates the {@link Promise} instance shape that validates the fulfillment value.
  *
- * @param shape The shape of the resolved value.
+ * @param valueShape The shape of the resolved value.
  * @param options The issue options or the issue message.
  * @template ValueShape The shape of the resolved value.
  * @group DSL
  */
 export function promise<ValueShape extends AnyShape>(
-  shape: ValueShape,
+  valueShape: ValueShape,
   options?: IssueOptions | Message
 ): PromiseShape<ValueShape>;
 
 export function promise(
-  shape?: AnyShape | IssueOptions | Message,
+  valueShape?: AnyShape | IssueOptions | Message,
   options?: IssueOptions | Message
 ): PromiseShape<AnyShape | null> {
-  if (shape instanceof Shape) {
-    return new PromiseShape(shape, options);
-  } else {
-    return new PromiseShape(null, shape);
+  if (valueShape instanceof Shape) {
+    return new PromiseShape(valueShape, options);
   }
+  return new PromiseShape(null, valueShape);
 }

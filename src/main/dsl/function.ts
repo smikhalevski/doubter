@@ -41,13 +41,13 @@ export function function_<
   ArgsShape extends Shape<InputArgs, OutputArgs>,
 >(argsShape: ArgsShape, options?: IssueOptions | Message): FunctionShape<ArgsShape, null, null>;
 
-export function function_(argShapes?: Shape | AnyShape[] | IssueOptions | Message, options?: IssueOptions | Message) {
-  if (isArray(argShapes)) {
-    argShapes = new ArrayShape(argShapes, null);
+export function function_(argsShape?: Shape | AnyShape[] | IssueOptions | Message, options?: IssueOptions | Message) {
+  if (isArray(argsShape)) {
+    argsShape = new ArrayShape(argsShape, null);
   }
-  if (!(argShapes instanceof Shape)) {
-    options = argShapes;
-    argShapes = new ArrayShape([], null);
+  if (!(argsShape instanceof Shape)) {
+    options = argsShape;
+    argsShape = new ArrayShape([], null);
   }
-  return new FunctionShape(argShapes as Shape, null, null, options);
+  return new FunctionShape(argsShape as Shape, null, null, options);
 }

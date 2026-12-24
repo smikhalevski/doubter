@@ -1,12 +1,10 @@
 import { NEVER } from '../coerce/never.js';
 import { coerceToNumber, numberCoercibleInputs } from '../coerce/number.js';
 import { CODE_TYPE_NUMBER, MESSAGE_TYPE_NUMBER } from '../constants.js';
-import { Type } from '../Type.js';
+import { numberInputs } from '../internal/inputs.js';
 import { Any, IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { AllowShape, ReplaceShape, Shape } from './Shape.js';
-
-const numberInputs: readonly unknown[] = Object.freeze([Type.NUMBER]);
 
 /**
  * The shape of a number value.
@@ -20,7 +18,7 @@ export class NumberShape extends Shape<number> {
   isCoercing = false;
 
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

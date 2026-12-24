@@ -1,11 +1,13 @@
 import { coerceToMapEntries } from '../coerce/map.js';
 import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_MAP, MESSAGE_TYPE_MAP } from '../constants.js';
+import { mapInputs } from '../internal/inputs.js';
 import { isArray } from '../internal/lang.js';
 import { concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
 import { Type } from '../Type.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
+import { ReadonlyShape } from './ReadonlyShape.js';
 import {
   AnyShape,
   DeepPartialProtocol,
@@ -15,9 +17,7 @@ import {
   OptionalDeepPartialShape,
   Shape,
 } from './Shape.js';
-import { ReadonlyShape } from './ReadonlyShape.js';
 
-const mapInputs: readonly unknown[] = Object.freeze([Type.MAP]);
 const mapCoercibleInputs: readonly unknown[] = Object.freeze([Type.MAP, Type.OBJECT, Type.ARRAY, Type.SET]);
 
 /**

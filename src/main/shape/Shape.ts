@@ -6,13 +6,16 @@ import {
   MESSAGE_ANY_EXCLUDE,
   MESSAGE_ANY_REFINE,
 } from '../constants.js';
+import { unknownInputs } from '../internal/inputs.js';
 import { isArray, isEqual } from '../internal/lang.js';
+import { defineReadonlyProperty } from '../internal/objects.js';
 import {
   adaptCheckResult,
   AlterOperation,
   captureIssues,
   composeOperations,
   defaultParseOptions,
+  earlyReturnParseOptions,
   nextNonce,
   ok,
   Promisify,
@@ -41,11 +44,6 @@ import {
 } from '../types.js';
 import { createIssue, toIssueOptions } from '../utils.js';
 import { ValidationError } from '../ValidationError.js';
-import { defineReadonlyProperty } from '../internal/objects.js';
-
-export const unknownInputs: readonly unknown[] = Object.freeze([Type.UNKNOWN]);
-
-const earlyReturnParseOptions: ParseOptions = Object.freeze({ isEarlyReturn: true });
 
 /**
  * Extracts the shape input type.
@@ -288,6 +286,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
     cb: OperationCallback<PromiseLike<Result<OutputValue>>, OutputValue, Param>,
     options?: ParameterizedOperationOptions<Param>
   ): this;
+
   /**
    * Adds an asynchronous operation to the shape.
    *
@@ -300,14 +299,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
     cb: OperationCallback<PromiseLike<Result<OutputValue>>, OutputValue>,
     options?: OperationOptions
   ): this;
-  /**
-   * Adds an asynchronous operation to the shape.
-   *
-   * @param cb The callback that asynchronously applies an operation to the shape output value.
-   * @param options The operation options.
-   * @returns The clone of the shape.
-   * @see [Operations](https://megastack.dev/doubter#operations)
-   */
+
   addAsyncOperation(cb: OperationCallback, options: OperationOptions = {}): this {
     const { type = cb, param, tolerance = 'auto' } = options;
 
@@ -349,7 +341,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
   check(cb: OperationCallback<CheckResult, OutputValue>, options?: OperationOptions): this;
 
   check(cb: OperationCallback<CheckResult>, options: OperationOptions = {}): this {
-    const { type = cb, param, tolerance = 'auto' } = options;
+    const { type = cb, param, tolerance } = options;
 
     return this.addOperation((value, param, options) => adaptCheckResult(cb(value, param, options)), {
       type,
@@ -397,7 +389,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
   checkAsync(cb: OperationCallback<PromiseLike<CheckResult>, OutputValue>, options?: OperationOptions): this;
 
   checkAsync(cb: OperationCallback<PromiseLike<CheckResult>>, options: OperationOptions = {}): this {
-    const { type = cb, param, tolerance = 'auto' } = options;
+    const { type = cb, param, tolerance } = options;
 
     return this.addAsyncOperation((value, param, options) => cb(value, param, options).then(adaptCheckResult), {
       type,
@@ -538,7 +530,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
    */
   refineAsync(cb: OperationCallback<PromiseLike<unknown>, OutputValue>, options?: RefineOptions | Message): this;
 
-  refineAsync(cb: OperationCallback<PromiseLike<unknown>>, issueOptions: RefineOptions | Message = {}): Shape {
+  refineAsync(cb: OperationCallback<PromiseLike<unknown>>, issueOptions?: RefineOptions | Message): Shape {
     const { type = cb, param, tolerance, code = CODE_ANY_REFINE } = toIssueOptions(issueOptions);
 
     return this.addAsyncOperation(
@@ -1477,7 +1469,7 @@ export class DenyShape<BaseShape extends AnyShape, DeniedValue>
   implements DeepPartialProtocol<DenyShape<DeepPartialShape<BaseShape>, DeniedValue>>
 {
   /**
-   * The constraint options or an issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 
@@ -1662,7 +1654,7 @@ export class ExcludeShape<BaseShape extends AnyShape, ExcludedShape extends AnyS
   implements DeepPartialProtocol<ExcludeShape<DeepPartialShape<BaseShape>, ExcludedShape>>
 {
   /**
-   * The constraint options or an issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

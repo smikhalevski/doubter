@@ -1,19 +1,7 @@
 import { CODE_OBJECT_EXACT, CODE_TYPE_OBJECT, MESSAGE_OBJECT_EXACT, MESSAGE_TYPE_OBJECT } from '../constants.js';
 import { Bitmask, getBit, toggleBit } from '../internal/bitmasks.js';
+import { objectInputs } from '../internal/inputs.js';
 import { isArray, isObject } from '../internal/lang.js';
-import {
-  areAsyncShapes,
-  concatIssues,
-  copyOperations,
-  toDeepPartialShape,
-  unshiftIssuesPath,
-} from '../internal/shapes.js';
-import { Type } from '../Type.js';
-import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { EnumShape } from './EnumShape.js';
-import { ReadonlyShape } from './ReadonlyShape.js';
-import { AllowShape, AnyShape, DeepPartialProtocol, DenyShape, OptionalDeepPartialShape, Shape } from './Shape.js';
 import {
   defineReadonlyProperty,
   hasOwn,
@@ -22,8 +10,18 @@ import {
   restorePrototype,
   setProperty,
 } from '../internal/objects.js';
-
-const objectInputs: readonly unknown[] = Object.freeze([Type.OBJECT]);
+import {
+  areAsyncShapes,
+  concatIssues,
+  copyOperations,
+  toDeepPartialShape,
+  unshiftIssuesPath,
+} from '../internal/shapes.js';
+import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
+import { createIssue } from '../utils.js';
+import { EnumShape } from './EnumShape.js';
+import { ReadonlyShape } from './ReadonlyShape.js';
+import { AllowShape, AnyShape, DeepPartialProtocol, DenyShape, OptionalDeepPartialShape, Shape } from './Shape.js';
 
 type InferObject<
   PropShapes extends Record<string, AnyShape>,
@@ -167,8 +165,8 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
   /**
    * The enum shape that describes object keys.
    */
-  get keysShape(): EnumShape<keyof PropShapes> {
-    return defineReadonlyProperty(this, 'keysShape', new EnumShape(this.keys));
+  get keyShape(): EnumShape<keyof PropShapes> {
+    return defineReadonlyProperty(this, 'keyShape', new EnumShape(this.keys));
   }
 
   at(key: any): AnyShape | null {
@@ -366,9 +364,8 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
     }
     if (this.keysMode === 'exact' || this.restShape !== null) {
       return this._applyRestChecked(input, options, nonce);
-    } else {
-      return this._applyRestUnchecked(input, options, nonce);
     }
+    return this._applyRestUnchecked(input, options, nonce);
   }
 
   protected async _applyAsync(

@@ -14,23 +14,22 @@ export function array(options?: IssueOptions | Message): ArrayShape<[], Shape>;
 /**
  * Creates the array shape with elements that conform the element shape.
  *
- * @param shape The shape of an array element.
+ * @param restShape The shape of an array element.
  * @param options The issue options or the issue message.
- * @template ValueShape The shape of an array element.
+ * @template RestShape The shape of an array element.
  * @group DSL
  */
-export function array<ValueShape extends AnyShape>(
-  shape: ValueShape,
+export function array<RestShape extends AnyShape>(
+  restShape: RestShape,
   options?: IssueOptions | Message
-): ArrayShape<[], ValueShape>;
+): ArrayShape<[], RestShape>;
 
 export function array(
-  shape?: AnyShape | IssueOptions | Message,
+  restShape?: AnyShape | IssueOptions | Message,
   options?: IssueOptions | Message
 ): ArrayShape<[], AnyShape> {
-  if (shape instanceof Shape) {
-    return new ArrayShape([], shape, options);
-  } else {
-    return new ArrayShape([], any(), shape);
+  if (restShape instanceof Shape) {
+    return new ArrayShape([], restShape, options);
   }
+  return new ArrayShape([], any(), restShape);
 }

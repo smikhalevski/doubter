@@ -32,7 +32,7 @@ export class EnumShape<Value> extends Shape<Value> {
   protected readonly _valueSet: ReadonlySet<Value>;
 
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

@@ -1,10 +1,8 @@
 import { CODE_TYPE_SYMBOL, MESSAGE_TYPE_SYMBOL } from '../constants.js';
-import { Type } from '../Type.js';
+import { symbolInputs } from '../internal/inputs.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { Shape } from './Shape.js';
-
-const symbolInputs: readonly unknown[] = Object.freeze([Type.SYMBOL]);
 
 /**
  * The shape of an arbitrary symbol value.
@@ -13,7 +11,7 @@ const symbolInputs: readonly unknown[] = Object.freeze([Type.SYMBOL]);
  */
 export class SymbolShape extends Shape<symbol> {
   /**
-   * The type issue options or the type issue message.
+   * The issue options or the issue message.
    */
   protected _options;
 

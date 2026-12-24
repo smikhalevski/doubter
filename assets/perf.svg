@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="448" viewBox="0 0 720 448" role="img" aria-labelledby="title">
+<svg id="dark" xmlns="http://www.w3.org/2000/svg" width="720" height="448" viewBox="0 0 720 448" role="img" aria-labelledby="title">
 <title id="title">Millions of valid inputs parsed per second</title>
 <style>
   svg { font: 16px Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
@@ -12,11 +12,10 @@
   .end { text-anchor: end; }
   .middle { text-anchor: middle; }
 
-  @media (prefers-color-scheme: dark) {
-    text { fill: #f0f6fc; }
-    .grid { stroke: #30363d; }
-    .axis { stroke: #f0f6fc; }
-  }
+  /* The dark theme is enabled by the fragment of the image URL: perf.svg#dark */
+  :target text { fill: #f0f6fc; }
+  :target .grid { stroke: #30363d; }
+  :target .axis { stroke: #f0f6fc; }
 </style>
 
 <text class="middle" x="130" y="406">0</text>
