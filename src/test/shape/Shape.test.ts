@@ -98,8 +98,8 @@ describe('Shape', () => {
 
       expect(cb1).toHaveBeenCalledTimes(1);
       expect(cb2).toHaveBeenCalledTimes(1);
-      expect(cb1).toHaveBeenNthCalledWith(1, 'aaa', 111, { isEarlyReturn: false });
-      expect(cb2).toHaveBeenNthCalledWith(1, 'bbb', 222, { isEarlyReturn: false });
+      expect(cb1).toHaveBeenNthCalledWith(1, 'aaa', 111, {});
+      expect(cb2).toHaveBeenNthCalledWith(1, 'bbb', 222, {});
     });
 
     test('applies an operation even if the preceding operation has failed', () => {
@@ -225,8 +225,8 @@ describe('Shape', () => {
 
       expect(cb1).toHaveBeenCalledTimes(1);
       expect(cb2).toHaveBeenCalledTimes(1);
-      expect(cb1).toHaveBeenNthCalledWith(1, 'aaa', 111, { isEarlyReturn: false });
-      expect(cb2).toHaveBeenNthCalledWith(1, 'bbb', 222, { isEarlyReturn: false });
+      expect(cb1).toHaveBeenNthCalledWith(1, 'aaa', 111, {});
+      expect(cb2).toHaveBeenNthCalledWith(1, 'bbb', 222, {});
     });
 
     test('applies an operation even if the preceding operation has failed', async () => {
@@ -325,9 +325,9 @@ describe('Shape', () => {
       expect(cb1).toHaveBeenCalledTimes(1);
       expect(cb2).toHaveBeenCalledTimes(1);
       expect(cb3).toHaveBeenCalledTimes(1);
-      expect(cb1).toHaveBeenNthCalledWith(1, 'ddd', undefined, { isEarlyReturn: false });
-      expect(cb2).toHaveBeenNthCalledWith(1, 'aaa', undefined, { isEarlyReturn: false });
-      expect(cb3).toHaveBeenNthCalledWith(1, 'bbb', undefined, { isEarlyReturn: false });
+      expect(cb1).toHaveBeenNthCalledWith(1, 'ddd', undefined, {});
+      expect(cb2).toHaveBeenNthCalledWith(1, 'aaa', undefined, {});
+      expect(cb3).toHaveBeenNthCalledWith(1, 'bbb', undefined, {});
     });
   });
 
@@ -348,7 +348,7 @@ describe('Shape', () => {
       shape.parse('aaa');
 
       expect(cbMock).toHaveBeenCalledTimes(1);
-      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, { isEarlyReturn: false });
+      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, {});
     });
 
     test('added parameterized callback is applied', () => {
@@ -358,7 +358,7 @@ describe('Shape', () => {
       shape.parse('aaa');
 
       expect(cbMock).toHaveBeenCalledTimes(1);
-      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', 111, { isEarlyReturn: false });
+      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', 111, {});
     });
 
     test('uses callback as an operation type', () => {
@@ -509,7 +509,7 @@ describe('Shape', () => {
       expect(new Shape().refine(cbMock).try('aaa')).toEqual({ ok: true, value: 'aaa' });
 
       expect(cbMock).toHaveBeenCalledTimes(1);
-      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, { isEarlyReturn: false });
+      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, {});
     });
 
     test('uses callback as an operation type', () => {
@@ -634,7 +634,7 @@ describe('Shape', () => {
       expect(new Shape().alter(cbMock).try('aaa')).toEqual({ ok: true, value: 111 });
 
       expect(cbMock).toHaveBeenCalledTimes(1);
-      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, { isEarlyReturn: false });
+      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, {});
     });
 
     test('adds the same callback twice', () => {
@@ -1019,12 +1019,12 @@ describe('Shape', () => {
       shape.try('aaa');
 
       expect(shape._apply).toHaveBeenCalledTimes(1);
-      expect(shape._apply).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+      expect(shape._apply).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
     });
 
     test('invokes _apply with options', async () => {
       const shape = new MockShape();
-      const options = { isEarlyReturn: true };
+      const options = { maxIssues: 1 };
 
       shape.try('aaa', options);
 
@@ -1098,7 +1098,65 @@ describe('Shape', () => {
 
       expect(cbMock1).toHaveBeenCalledTimes(1);
       expect(cbMock2).toHaveBeenCalledTimes(1);
-      expect(cbMock2).toHaveBeenNthCalledWith(1, 'aaa', undefined, { isEarlyReturn: false });
+      expect(cbMock2).toHaveBeenNthCalledWith(1, 'aaa', undefined, {});
+    });
+
+    test('stops after the maximum number of issues is reached', () => {
+      const cbMock1 = vi.fn(() => [{ code: 'xxx' }]);
+      const cbMock2 = vi.fn(() => [{ code: 'yyy' }]);
+      const cbMock3 = vi.fn(() => [{ code: 'zzz' }]);
+
+      const shape = new Shape().check(cbMock1).check(cbMock2).check(cbMock3);
+
+      expect(shape.try('aaa', { maxIssues: 2 })).toEqual({
+        ok: false,
+        issues: [{ code: 'xxx' }, { code: 'yyy' }],
+      });
+
+      expect(cbMock1).toHaveBeenCalledTimes(1);
+      expect(cbMock2).toHaveBeenCalledTimes(1);
+      expect(cbMock3).not.toHaveBeenCalled();
+    });
+
+    test('keeps issues of a callback that exceed the maximum number of issues', () => {
+      const cbMock = vi.fn(() => [{ code: 'ppp' }]);
+
+      const shape = new Shape().check(() => [{ code: 'xxx' }, { code: 'yyy' }, { code: 'zzz' }]).check(cbMock);
+
+      for (const maxIssues of [1, 2, 3]) {
+        expect(shape.try('aaa', { maxIssues })).toEqual({
+          ok: false,
+          issues: [{ code: 'xxx' }, { code: 'yyy' }, { code: 'zzz' }],
+        });
+      }
+
+      expect(cbMock).not.toHaveBeenCalled();
+    });
+
+    test('collects all issues if the maximum number of issues is not limited', () => {
+      const shape = new Shape().check(() => [{ code: 'xxx' }]).check(() => [{ code: 'yyy' }]);
+
+      for (const options of [{}, { maxIssues: undefined }, { maxIssues: Infinity }, { maxIssues: NaN }]) {
+        expect(shape.try('aaa', options)).toEqual({
+          ok: false,
+          issues: [{ code: 'xxx' }, { code: 'yyy' }],
+        });
+      }
+    });
+
+    test('stops after the first issue if the maximum number of issues is less than one', () => {
+      const cbMock = vi.fn(() => [{ code: 'yyy' }]);
+
+      const shape = new Shape().check(() => [{ code: 'xxx' }]).check(cbMock);
+
+      for (const maxIssues of [0, -1]) {
+        expect(shape.try('aaa', { maxIssues })).toEqual({
+          ok: false,
+          issues: [{ code: 'xxx' }],
+        });
+      }
+
+      expect(cbMock).not.toHaveBeenCalled();
     });
   });
 
@@ -1109,12 +1167,12 @@ describe('Shape', () => {
       shape.parse('aaa');
 
       expect(shape._apply).toHaveBeenCalledTimes(1);
-      expect(shape._apply).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+      expect(shape._apply).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
     });
 
     test('invokes _apply with options', async () => {
       const shape = new MockShape();
-      const options = { isEarlyReturn: true };
+      const options = { maxIssues: 1 };
 
       shape.parse('aaa', options);
 
@@ -1131,6 +1189,25 @@ describe('Shape', () => {
 
       expect(() => shape.parse('aaa')).toThrow(new ValidationError([{ code: 'xxx' }]));
     });
+
+    test('throws ValidationError that has the maximum number of issues', () => {
+      const shape = new Shape()
+        .check(() => [{ code: 'xxx' }])
+        .check(() => [{ code: 'yyy' }])
+        .check(() => [{ code: 'zzz' }]);
+
+      expect(() => shape.parse('aaa', { maxIssues: 2 })).toThrow(
+        new ValidationError([{ code: 'xxx' }, { code: 'yyy' }])
+      );
+    });
+
+    test('throws ValidationError with issues of a callback that exceed the maximum number of issues', () => {
+      const shape = new Shape().check(() => [{ code: 'xxx' }, { code: 'yyy' }, { code: 'zzz' }]);
+
+      expect(() => shape.parse('aaa', { maxIssues: 2 })).toThrow(
+        new ValidationError([{ code: 'xxx' }, { code: 'yyy' }, { code: 'zzz' }])
+      );
+    });
   });
 
   describe('parseOrDefault', () => {
@@ -1140,7 +1217,7 @@ describe('Shape', () => {
       shape.parseOrDefault('aaa');
 
       expect(shape._apply).toHaveBeenCalledTimes(1);
-      expect(shape._apply).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: true }, 0);
+      expect(shape._apply).toHaveBeenNthCalledWith(1, 'aaa', { maxIssues: 1 }, 0);
     });
 
     test('invokes _apply with options', async () => {
@@ -1176,13 +1253,13 @@ describe('Shape', () => {
         await shape.tryAsync('aaa');
 
         expect(shape._applyAsync).toHaveBeenCalledTimes(1);
-        expect(shape._applyAsync).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+        expect(shape._applyAsync).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
       });
 
       test('invokes _applyAsync with options', async () => {
         const shape = new AsyncMockShape();
 
-        const options = { isEarlyReturn: true };
+        const options = { maxIssues: 1 };
 
         await shape.tryAsync('aaa', options);
 
@@ -1193,6 +1270,33 @@ describe('Shape', () => {
       test('returns a Promise', async () => {
         await expect(new AsyncMockShape().tryAsync('aaa')).resolves.toEqual({ ok: true, value: 'aaa' });
       });
+
+      test('stops after the maximum number of issues is reached', async () => {
+        const cbMock = vi.fn(() => Promise.resolve([{ code: 'zzz' }]));
+
+        const shape = new Shape()
+          .checkAsync(() => Promise.resolve([{ code: 'xxx' }]))
+          .checkAsync(() => Promise.resolve([{ code: 'yyy' }]))
+          .checkAsync(cbMock);
+
+        await expect(shape.tryAsync('aaa', { maxIssues: 2 })).resolves.toEqual({
+          ok: false,
+          issues: [{ code: 'xxx' }, { code: 'yyy' }],
+        });
+
+        expect(cbMock).not.toHaveBeenCalled();
+      });
+
+      test('keeps issues of a callback that exceed the maximum number of issues', async () => {
+        const shape = new Shape().checkAsync(() =>
+          Promise.resolve([{ code: 'xxx' }, { code: 'yyy' }, { code: 'zzz' }])
+        );
+
+        await expect(shape.tryAsync('aaa', { maxIssues: 2 })).resolves.toEqual({
+          ok: false,
+          issues: [{ code: 'xxx' }, { code: 'yyy' }, { code: 'zzz' }],
+        });
+      });
     });
 
     describe('parseAsync', () => {
@@ -1202,13 +1306,13 @@ describe('Shape', () => {
         await shape.parseAsync('aaa');
 
         expect(shape._applyAsync).toHaveBeenCalledTimes(1);
-        expect(shape._applyAsync).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+        expect(shape._applyAsync).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
       });
 
       test('invokes _applyAsync with options', async () => {
         const shape = new AsyncMockShape();
 
-        const options = { isEarlyReturn: true };
+        const options = { maxIssues: 1 };
 
         await shape.parseAsync('aaa', options);
 
@@ -1219,6 +1323,17 @@ describe('Shape', () => {
       test('returns a Promise', async () => {
         await expect(new AsyncMockShape().parseAsync('aaa')).resolves.toBe('aaa');
       });
+
+      test('rejects with ValidationError that has the maximum number of issues', async () => {
+        const shape = new Shape()
+          .checkAsync(() => Promise.resolve([{ code: 'xxx' }]))
+          .checkAsync(() => Promise.resolve([{ code: 'yyy' }]))
+          .checkAsync(() => Promise.resolve([{ code: 'zzz' }]));
+
+        await expect(shape.parseAsync('aaa', { maxIssues: 2 })).rejects.toEqual(
+          new ValidationError([{ code: 'xxx' }, { code: 'yyy' }])
+        );
+      });
     });
 
     describe('parseOrDefaultAsync', () => {
@@ -1228,13 +1343,13 @@ describe('Shape', () => {
         await shape.parseOrDefaultAsync('aaa');
 
         expect(shape._applyAsync).toHaveBeenCalledTimes(1);
-        expect(shape._applyAsync).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: true }, 0);
+        expect(shape._applyAsync).toHaveBeenNthCalledWith(1, 'aaa', { maxIssues: 1 }, 0);
       });
 
       test('invokes _applyAsync with options', async () => {
         const shape = new AsyncMockShape();
 
-        const options = { isEarlyReturn: true };
+        const options = { maxIssues: 1 };
 
         await shape.parseOrDefaultAsync('aaa', 'bbb', options);
 
@@ -1270,7 +1385,7 @@ describe('ConvertShape', () => {
     expect(shape.parse('aaa')).toBe(111);
 
     expect(cbMock).toHaveBeenCalledTimes(1);
-    expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false });
+    expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', {});
   });
 
   test('callback can throw a ValidationError', () => {
@@ -1298,7 +1413,7 @@ describe('ConvertShape', () => {
     new ConvertShape(() => 111).check(cbMock).parse('aaa');
 
     expect(cbMock).toHaveBeenCalledTimes(1);
-    expect(cbMock).toHaveBeenNthCalledWith(1, 111, undefined, { isEarlyReturn: false });
+    expect(cbMock).toHaveBeenNthCalledWith(1, 111, undefined, {});
   });
 
   describe('async', () => {
@@ -1310,7 +1425,7 @@ describe('ConvertShape', () => {
       await expect(shape.parseAsync('aaa')).resolves.toBe(111);
 
       expect(cbMock).toHaveBeenCalledTimes(1);
-      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false });
+      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', {});
     });
 
     test('convert callback can reject with ValidationError instances', async () => {
@@ -1347,10 +1462,10 @@ describe('PipeShape', () => {
     expect(shape.parse('aaa')).toBe('aaa');
 
     expect(inputShape._apply).toHaveBeenCalledTimes(1);
-    expect(inputShape._apply).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+    expect(inputShape._apply).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
 
     expect(outputShape._apply).toHaveBeenCalledTimes(1);
-    expect(outputShape._apply).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+    expect(outputShape._apply).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
   });
 
   test('does not apply the output shape if the input shape parsing failed', () => {
@@ -1379,7 +1494,7 @@ describe('PipeShape', () => {
     new PipeShape(new Shape(), new Shape()).check(cbMock).parse('aaa');
 
     expect(cbMock).toHaveBeenCalledTimes(1);
-    expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, { isEarlyReturn: false });
+    expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, {});
   });
 
   describe('deepPartial', () => {
@@ -1411,10 +1526,10 @@ describe('PipeShape', () => {
       await expect(shape.parseAsync('aaa')).resolves.toBe('aaa');
 
       expect(inputShape._applyAsync).toHaveBeenCalledTimes(1);
-      expect(inputShape._applyAsync).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+      expect(inputShape._applyAsync).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
 
       expect(outputShape._apply).toHaveBeenCalledTimes(1);
-      expect(outputShape._apply).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+      expect(outputShape._apply).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
     });
 
     test('does not apply the output shape if the input shape parsing failed', async () => {
@@ -1443,7 +1558,7 @@ describe('PipeShape', () => {
       await new PipeShape(new AsyncMockShape(), new Shape()).check(cbMock).parseAsync('aaa');
 
       expect(cbMock).toHaveBeenCalledTimes(1);
-      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, { isEarlyReturn: false });
+      expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, {});
     });
   });
 });
@@ -1477,7 +1592,7 @@ describe('ReplaceShape', () => {
       222
     ).check(() => [{ code: 'yyy' }]);
 
-    expect(shape.try('aaa', { isEarlyReturn: true })).toEqual({
+    expect(shape.try('aaa', { maxIssues: 1 })).toEqual({
       ok: false,
       issues: [{ code: 'xxx' }],
     });
@@ -1489,7 +1604,7 @@ describe('ReplaceShape', () => {
     new ReplaceShape(new Shape(), 111, 222).check(cbMock).try(111);
 
     expect(cbMock).toHaveBeenCalledTimes(1);
-    expect(cbMock).toHaveBeenNthCalledWith(1, 222, undefined, { isEarlyReturn: false });
+    expect(cbMock).toHaveBeenNthCalledWith(1, 222, undefined, {});
   });
 
   describe('inputs', () => {
@@ -1537,7 +1652,7 @@ describe('ReplaceShape', () => {
         222
       ).check(() => [{ code: 'yyy' }]);
 
-      await expect(shape.tryAsync('aaa', { isEarlyReturn: true })).resolves.toEqual({
+      await expect(shape.tryAsync('aaa', { maxIssues: 1 })).resolves.toEqual({
         ok: false,
         issues: [{ code: 'xxx' }],
       });
@@ -1549,7 +1664,7 @@ describe('ReplaceShape', () => {
       await new ReplaceShape(new AsyncMockShape(), 111, 222).check(cbMock).tryAsync(111);
 
       expect(cbMock).toHaveBeenCalledTimes(1);
-      expect(cbMock).toHaveBeenNthCalledWith(1, 222, undefined, { isEarlyReturn: false });
+      expect(cbMock).toHaveBeenNthCalledWith(1, 222, undefined, {});
     });
   });
 });
@@ -1597,7 +1712,7 @@ describe('DenyShape', () => {
     new DenyShape(new Shape(), 111).check(cbMock).parse('aaa');
 
     expect(cbMock).toHaveBeenCalledTimes(1);
-    expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, { isEarlyReturn: false });
+    expect(cbMock).toHaveBeenNthCalledWith(1, 'aaa', undefined, {});
   });
 
   test('does not apply operations if shape raises an issue', () => {
@@ -1606,7 +1721,7 @@ describe('DenyShape', () => {
       undefined
     ).check(() => [{ code: 'yyy' }]);
 
-    expect(shape.try(111, { isEarlyReturn: true })).toEqual({
+    expect(shape.try(111, { maxIssues: 1 })).toEqual({
       ok: false,
       issues: [{ code: 'xxx' }],
     });
@@ -1688,8 +1803,25 @@ describe('CatchShape', () => {
       1,
       111,
       [{ code: CODE_TYPE_STRING, input: 111, message: MESSAGE_TYPE_STRING }],
-      { isEarlyReturn: false }
+      {}
     );
+  });
+
+  test('fallback callback receives the maximum number of issues', () => {
+    const cbMock = vi.fn();
+
+    const shape = new CatchShape(
+      new Shape()
+        .check(() => [{ code: 'xxx' }])
+        .check(() => [{ code: 'yyy' }])
+        .check(() => [{ code: 'zzz' }]),
+      cbMock
+    );
+
+    shape.parse(111, { maxIssues: 2 });
+
+    expect(cbMock).toHaveBeenCalledTimes(1);
+    expect(cbMock).toHaveBeenNthCalledWith(1, 111, [{ code: 'xxx' }, { code: 'yyy' }], { maxIssues: 2 });
   });
 
   test('an error thrown from fallback is not swallowed', () => {

@@ -92,6 +92,31 @@ describe('UnionShape', () => {
     });
   });
 
+  test('each option raises the maximum number of issues at most', () => {
+    const shape1 = new Shape()
+      .check(() => [{ code: 'xxx' }])
+      .check(() => [{ code: 'yyy' }])
+      .check(() => [{ code: 'zzz' }]);
+    const shape2 = new Shape().check(() => [{ code: 'ppp' }]);
+
+    const shape = new UnionShape([shape1, shape2]);
+
+    expect(shape.try('aaa', { maxIssues: 2 })).toEqual({
+      ok: false,
+      issues: [
+        {
+          code: CODE_TYPE_UNION,
+          input: 'aaa',
+          message: MESSAGE_TYPE_UNION,
+          param: {
+            inputs: [Type.UNKNOWN],
+            issueGroups: [[{ code: 'xxx' }, { code: 'yyy' }], [{ code: 'ppp' }]],
+          },
+        },
+      ],
+    });
+  });
+
   test('raises issues of a single object shape from a discriminated union', () => {
     const shape1 = new ObjectShape({ type: new ConstShape('aaa') }, null).check(() => [{ code: 'xxx' }]);
     const shape2 = new ObjectShape({ type: new ConstShape('bbb') }, null).check(() => [{ code: 'yyy' }]);
@@ -266,6 +291,31 @@ describe('UnionShape', () => {
             param: {
               inputs: [Type.UNKNOWN],
               issueGroups: [[{ code: 'xxx' }], [{ code: 'yyy' }]],
+            },
+          },
+        ],
+      });
+    });
+
+    test('each option raises the maximum number of issues at most', async () => {
+      const shape1 = new Shape()
+        .check(() => [{ code: 'xxx' }])
+        .check(() => [{ code: 'yyy' }])
+        .check(() => [{ code: 'zzz' }]);
+      const shape2 = new AsyncMockShape().check(() => [{ code: 'ppp' }]);
+
+      const shape = new UnionShape([shape1, shape2]);
+
+      await expect(shape.tryAsync('aaa', { maxIssues: 2 })).resolves.toEqual({
+        ok: false,
+        issues: [
+          {
+            code: CODE_TYPE_UNION,
+            input: 'aaa',
+            message: MESSAGE_TYPE_UNION,
+            param: {
+              inputs: [Type.UNKNOWN],
+              issueGroups: [[{ code: 'xxx' }, { code: 'yyy' }], [{ code: 'ppp' }]],
             },
           },
         ],

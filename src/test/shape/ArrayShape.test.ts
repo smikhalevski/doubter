@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ArrayShape, Err, NumberShape, ObjectShape, Ok, Shape, StringShape, UnionShape } from '../../main/index.js';
 import {
   CODE_TYPE_ARRAY,
@@ -51,9 +51,9 @@ describe('ArrayShape', () => {
     expect(result).toEqual({ ok: true, value: input });
     expect(result.value).toBe(input);
     expect(headShape1._apply).toHaveBeenCalledTimes(1);
-    expect(headShape1._apply).toHaveBeenNthCalledWith(1, 111, { isEarlyReturn: false }, 0);
+    expect(headShape1._apply).toHaveBeenNthCalledWith(1, 111, {}, 0);
     expect(headShape2._apply).toHaveBeenCalledTimes(1);
-    expect(headShape2._apply).toHaveBeenNthCalledWith(1, 222, { isEarlyReturn: false }, 0);
+    expect(headShape2._apply).toHaveBeenNthCalledWith(1, 222, {}, 0);
   });
 
   test('parses rest elements', () => {
@@ -67,8 +67,8 @@ describe('ArrayShape', () => {
     expect(result).toEqual({ ok: true, value: input });
     expect(result.value).toBe(input);
     expect(restShape._apply).toHaveBeenCalledTimes(2);
-    expect(restShape._apply).toHaveBeenNthCalledWith(1, 111, { isEarlyReturn: false }, 0);
-    expect(restShape._apply).toHaveBeenNthCalledWith(2, 222, { isEarlyReturn: false }, 0);
+    expect(restShape._apply).toHaveBeenNthCalledWith(1, 111, {}, 0);
+    expect(restShape._apply).toHaveBeenNthCalledWith(2, 222, {}, 0);
   });
 
   test('parses both head and rest elements', () => {
@@ -84,12 +84,12 @@ describe('ArrayShape', () => {
     expect(result).toEqual({ ok: true, value: arr });
     expect(result.value).toBe(arr);
     expect(headShape1._apply).toHaveBeenCalledTimes(1);
-    expect(headShape1._apply).toHaveBeenNthCalledWith(1, 111, { isEarlyReturn: false }, 0);
+    expect(headShape1._apply).toHaveBeenNthCalledWith(1, 111, {}, 0);
     expect(headShape2._apply).toHaveBeenCalledTimes(1);
-    expect(headShape2._apply).toHaveBeenNthCalledWith(1, 222, { isEarlyReturn: false }, 0);
+    expect(headShape2._apply).toHaveBeenNthCalledWith(1, 222, {}, 0);
     expect(restShape._apply).toHaveBeenCalledTimes(2);
-    expect(restShape._apply).toHaveBeenNthCalledWith(1, 333, { isEarlyReturn: false }, 0);
-    expect(restShape._apply).toHaveBeenNthCalledWith(2, 444, { isEarlyReturn: false }, 0);
+    expect(restShape._apply).toHaveBeenNthCalledWith(1, 333, {}, 0);
+    expect(restShape._apply).toHaveBeenNthCalledWith(2, 444, {}, 0);
   });
 
   test('raises an issue if the tuple length does not match head shapes', () => {
@@ -128,11 +128,11 @@ describe('ArrayShape', () => {
     });
   });
 
-  test('rest shape can raise an issue in an early-return mode', () => {
+  test('rest shape can raise an issue when maxIssues is 1', () => {
     const restShape = new MockShape().check(() => [{ code: 'xxx' }]);
     const shape = new ArrayShape([], restShape);
 
-    expect(shape.try(['aaa', 'bbb'], { isEarlyReturn: true })).toEqual({
+    expect(shape.try(['aaa', 'bbb'], { maxIssues: 1 })).toEqual({
       ok: false,
       issues: [{ code: 'xxx', path: [0] }],
     });
@@ -152,13 +152,13 @@ describe('ArrayShape', () => {
     });
   });
 
-  test('head shapes can raise an issue in an early-return mode', () => {
+  test('head shapes can raise an issue when maxIssues is 1', () => {
     const headShape1 = new MockShape().check(() => [{ code: 'xxx' }]);
     const headShape2 = new MockShape().check(() => [{ code: 'yyy' }]);
 
     const shape = new ArrayShape([headShape1, headShape2], null);
 
-    expect(shape.try(['aaa', 'bbb'], { isEarlyReturn: true })).toEqual({
+    expect(shape.try(['aaa', 'bbb'], { maxIssues: 1 })).toEqual({
       ok: false,
       issues: [{ code: 'xxx', path: [0] }],
     });
@@ -177,6 +177,96 @@ describe('ArrayShape', () => {
         { code: 'yyy', path: [1] },
       ],
     });
+  });
+
+  test('stops after the maximum number of issues is reached', () => {
+    const restShape = new MockShape().check(() => [{ code: 'xxx' }]);
+
+    const shape = new ArrayShape([], restShape);
+
+    expect(shape.try(['aaa', 'bbb', 'ccc'], { maxIssues: 2 })).toEqual({
+      ok: false,
+      issues: [
+        { code: 'xxx', path: [0] },
+        { code: 'xxx', path: [1] },
+      ],
+    });
+
+    expect(restShape._apply).toHaveBeenCalledTimes(2);
+  });
+
+  test('a nested shape stops after the maximum number of issues is reached', () => {
+    const restShape = new MockShape().check(() => [{ code: 'xxx' }]);
+
+    const shape = new ArrayShape([], new ArrayShape([], restShape));
+
+    expect(shape.try([['aaa'], ['bbb', 'ccc'], ['ddd']], { maxIssues: 2 })).toEqual({
+      ok: false,
+      issues: [
+        { code: 'xxx', path: [0, 0] },
+        { code: 'xxx', path: [1, 0] },
+      ],
+    });
+
+    // A nested shape knows that an issue was already raised
+    expect(restShape._apply).toHaveBeenCalledTimes(2);
+  });
+
+  test('passes the number of issues that can still be raised to element shapes', () => {
+    const maxIssuesLog: unknown[] = [];
+
+    const restShape = new Shape().check((_value, _param, options) => {
+      maxIssuesLog.push(options.maxIssues);
+      return [{ code: 'xxx' }];
+    });
+
+    const options = Object.freeze({ maxIssues: 3, context: 111, messages: {} });
+
+    new ArrayShape([], restShape).try(['aaa', 'bbb', 'ccc', 'ddd'], options);
+
+    expect(maxIssuesLog).toEqual([3, 2, 1]);
+  });
+
+  test('passes the context and messages to element shapes after an issue was raised', () => {
+    const cbMock = vi.fn((_value, _param, options) => (options.context === 111 ? [{ code: 'xxx' }] : null));
+
+    const restShape = new Shape().check(cbMock);
+
+    const options = { maxIssues: 3, context: 111, messages: { xxx: 'yyy' } };
+
+    new ArrayShape([], restShape).try(['aaa', 'bbb'], options);
+
+    const childOptions = cbMock.mock.calls[1][2];
+
+    expect(cbMock.mock.calls[0][2]).toBe(options);
+    expect(childOptions).not.toBe(options);
+    expect(childOptions.context).toBe(111);
+    expect(childOptions.messages).toBe(options.messages);
+    expect(options.maxIssues).toBe(3);
+  });
+
+  test('does not apply operations after the maximum number of issues is reached', () => {
+    const cbMock = vi.fn(() => [{ code: 'yyy' }]);
+    const restShape = new MockShape().check(() => [{ code: 'xxx' }]);
+
+    const shape = new ArrayShape([], restShape).check(cbMock);
+
+    expect(shape.try(['aaa', 'bbb'], { maxIssues: 2 })).toEqual({
+      ok: false,
+      issues: [
+        { code: 'xxx', path: [0] },
+        { code: 'xxx', path: [1] },
+      ],
+    });
+
+    expect(cbMock).not.toHaveBeenCalled();
+
+    expect(shape.try(['aaa', 'bbb'], { maxIssues: 3 })).toEqual({
+      ok: false,
+      issues: [{ code: 'xxx', path: [0] }, { code: 'xxx', path: [1] }, { code: 'yyy' }],
+    });
+
+    expect(cbMock).toHaveBeenCalledTimes(1);
   });
 
   test('clones an array if a tuple element was converted', () => {
@@ -464,24 +554,53 @@ describe('ArrayShape', () => {
       expect(result).toEqual({ ok: true, value: input });
       expect(result.value).toBe(input);
       expect(headShape1._apply).toHaveBeenCalledTimes(1);
-      expect(headShape1._apply).toHaveBeenNthCalledWith(1, 111, { isEarlyReturn: false }, 0);
+      expect(headShape1._apply).toHaveBeenNthCalledWith(1, 111, {}, 0);
       expect(headShape2._applyAsync).toHaveBeenCalledTimes(1);
-      expect(headShape2._applyAsync).toHaveBeenNthCalledWith(1, 222, { isEarlyReturn: false }, 0);
+      expect(headShape2._applyAsync).toHaveBeenNthCalledWith(1, 222, {}, 0);
     });
 
-    test('does not apply head element shape if previous shape raised an issue in an early-return mode', async () => {
+    test('does not apply head element shape if previous shape raised an issue when maxIssues is 1', async () => {
       const headShape1 = new AsyncMockShape().check(() => [{ code: 'xxx' }]);
       const headShape2 = new AsyncMockShape();
 
       const shape = new ArrayShape([headShape1, headShape2], null);
 
       const input = [111, 222];
-      const result = (await shape.tryAsync(input, { isEarlyReturn: true })) as Err;
+      const result = (await shape.tryAsync(input, { maxIssues: 1 })) as Err;
 
       expect(result).toEqual({ ok: false, issues: [{ code: 'xxx', path: [0] }] });
       expect(headShape1._applyAsync).toHaveBeenCalledTimes(1);
-      expect(headShape1._applyAsync).toHaveBeenNthCalledWith(1, 111, { isEarlyReturn: true }, 0);
+      expect(headShape1._applyAsync).toHaveBeenNthCalledWith(1, 111, { maxIssues: 1 }, 0);
       expect(headShape2._applyAsync).not.toHaveBeenCalled();
+    });
+
+    test('stops after the maximum number of issues is reached', async () => {
+      const restShape = new AsyncMockShape().check(() => [{ code: 'xxx' }]);
+
+      const shape = new ArrayShape([], restShape);
+
+      await expect(shape.tryAsync(['aaa', 'bbb', 'ccc'], { maxIssues: 2 })).resolves.toEqual({
+        ok: false,
+        issues: [
+          { code: 'xxx', path: [0] },
+          { code: 'xxx', path: [1] },
+        ],
+      });
+
+      expect(restShape._applyAsync).toHaveBeenCalledTimes(2);
+    });
+
+    test('passes the number of issues that can still be raised to element shapes', async () => {
+      const maxIssuesLog: unknown[] = [];
+
+      const restShape = new AsyncMockShape().check((_value, _param, options) => {
+        maxIssuesLog.push(options.maxIssues);
+        return [{ code: 'xxx' }];
+      });
+
+      await new ArrayShape([], restShape).tryAsync(['aaa', 'bbb', 'ccc', 'ddd'], { maxIssues: 3 });
+
+      expect(maxIssuesLog).toEqual([3, 2, 1]);
     });
 
     test('parses rest elements', async () => {
@@ -495,8 +614,8 @@ describe('ArrayShape', () => {
       expect(result).toEqual({ ok: true, value: input });
       expect(result.value).toBe(input);
       expect(restShape._applyAsync).toHaveBeenCalledTimes(2);
-      expect(restShape._applyAsync).toHaveBeenNthCalledWith(1, 111, { isEarlyReturn: false }, 0);
-      expect(restShape._applyAsync).toHaveBeenNthCalledWith(2, 222, { isEarlyReturn: false }, 0);
+      expect(restShape._applyAsync).toHaveBeenNthCalledWith(1, 111, {}, 0);
+      expect(restShape._applyAsync).toHaveBeenNthCalledWith(2, 222, {}, 0);
     });
 
     test('clones an array if a tuple element was converted', async () => {

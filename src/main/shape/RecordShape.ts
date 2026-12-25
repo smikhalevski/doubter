@@ -2,7 +2,7 @@ import { CODE_TYPE_OBJECT, MESSAGE_TYPE_OBJECT } from '../constants.js';
 import { objectInputs } from '../internal/inputs.js';
 import { isArray, isObject } from '../internal/lang.js';
 import { cloneRecord, restorePrototype, setProperty } from '../internal/objects.js';
-import { concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
+import { concatIssues, reduceMaxIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { ReadonlyShape } from './ReadonlyShape.js';
@@ -93,6 +93,7 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
 
     let output = input;
     let issues = null;
+    let childOptions = options;
     let index = -1;
 
     for (const inputKey in input) {
@@ -103,17 +104,20 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
       index++;
 
       if (keyShape !== anyKeyShape) {
-        const keyResult = keyShape['_apply'](key, options, nonce);
+        const keyResult = keyShape['_apply'](key, childOptions, nonce);
 
         if (keyResult !== null) {
           if (isArray(keyResult)) {
             unshiftIssuesPath(keyResult, key);
-
-            if (options.isEarlyReturn) {
-              return keyResult;
-            }
-
             issues = concatIssues(issues, keyResult);
+
+            if (options.maxIssues !== undefined) {
+              if (issues.length >= options.maxIssues) {
+                return issues;
+              }
+
+              childOptions = reduceMaxIssues(options, childOptions, issues.length);
+            }
           } else {
             isChanged = true;
             key = keyResult.value;
@@ -121,17 +125,20 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
         }
       }
 
-      const valueResult = valueShape['_apply'](value, options, nonce);
+      const valueResult = valueShape['_apply'](value, childOptions, nonce);
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {
           unshiftIssuesPath(valueResult, key);
-
-          if (options.isEarlyReturn) {
-            return valueResult;
-          }
-
           issues = concatIssues(issues, valueResult);
+
+          if (options.maxIssues !== undefined) {
+            if (issues.length >= options.maxIssues) {
+              return issues;
+            }
+
+            childOptions = reduceMaxIssues(options, childOptions, issues.length);
+          }
         } else {
           isChanged = true;
           value = valueResult.value;
@@ -172,6 +179,7 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
 
     let output = input;
     let issues = null;
+    let childOptions = options;
     let index = -1;
 
     for (const inputKey in input) {
@@ -183,18 +191,21 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
 
       if (keyShape !== anyKeyShape) {
         const keyResult: Result = keyShape.isAsync
-          ? await keyShape['_applyAsync'](key, options, nonce)
-          : keyShape['_apply'](key, options, nonce);
+          ? await keyShape['_applyAsync'](key, childOptions, nonce)
+          : keyShape['_apply'](key, childOptions, nonce);
 
         if (keyResult !== null) {
           if (isArray(keyResult)) {
             unshiftIssuesPath(keyResult, key);
-
-            if (options.isEarlyReturn) {
-              return keyResult;
-            }
-
             issues = concatIssues(issues, keyResult);
+
+            if (options.maxIssues !== undefined) {
+              if (issues.length >= options.maxIssues) {
+                return issues;
+              }
+
+              childOptions = reduceMaxIssues(options, childOptions, issues.length);
+            }
           } else {
             isChanged = true;
             key = keyResult.value;
@@ -203,18 +214,21 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
       }
 
       const valueResult: Result = valueShape.isAsync
-        ? await valueShape['_applyAsync'](value, options, nonce)
-        : valueShape['_apply'](value, options, nonce);
+        ? await valueShape['_applyAsync'](value, childOptions, nonce)
+        : valueShape['_apply'](value, childOptions, nonce);
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {
           unshiftIssuesPath(valueResult, key);
-
-          if (options.isEarlyReturn) {
-            return valueResult;
-          }
-
           issues = concatIssues(issues, valueResult);
+
+          if (options.maxIssues !== undefined) {
+            if (issues.length >= options.maxIssues) {
+              return issues;
+            }
+
+            childOptions = reduceMaxIssues(options, childOptions, issues.length);
+          }
         } else {
           isChanged = true;
           value = valueResult.value;

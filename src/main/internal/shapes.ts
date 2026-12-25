@@ -54,13 +54,15 @@ export function resetNonce(): void {
 
 /**
  * Default parsing options, shared between parse calls to avoid excessive allocations.
+ *
+ * {@link ParseOptions.maxIssues} is omitted, so there's no limit, see {@link reduceMaxIssues}.
  */
-export const defaultParseOptions: ParseOptions = Object.freeze({ isEarlyReturn: false });
+export const defaultParseOptions: ParseOptions = Object.freeze({});
 
 /**
  * Default parsing options of methods that don't return issues.
  */
-export const earlyReturnParseOptions: ParseOptions = Object.freeze({ isEarlyReturn: true });
+export const singleIssueParseOptions: ParseOptions = Object.freeze({ maxIssues: 1 });
 
 export function ok<T>(value: T): Ok<T> {
   return { ok: true, value };
@@ -142,6 +144,11 @@ export function concatIssues(issues: Issue[] | null, otherIssues: Issue[]): Issu
     return otherIssues;
   }
 
+  // The loop is a separate function, so this one takes little of the inlining budget of V8
+  return pushIssues(issues, otherIssues);
+}
+
+function pushIssues(issues: Issue[], otherIssues: Issue[]): Issue[] {
   // Read the length once, since both arguments may be the same array
   const { length } = otherIssues;
 
@@ -151,6 +158,34 @@ export function concatIssues(issues: Issue[] | null, otherIssues: Issue[]): Issu
   }
 
   return issues;
+}
+
+/**
+ * Returns options for shapes that are applied next: {@link ParseOptions.maxIssues the limit} is reduced by the number
+ * of issues that were already raised.
+ *
+ * Callers check `options.maxIssues !== undefined` and then `issues.length >= options.maxIssues` before the call.
+ * These checks are written in place on purpose: a helper call in a branch that never ran slows down valid inputs.
+ *
+ * @param options Options of the shape that raised issues.
+ * @param childOptions Options returned by the previous call, or `options` if this is the first call.
+ * @param issueCount The number of issues raised by the shape so far.
+ */
+export function reduceMaxIssues(options: ParseOptions, childOptions: ParseOptions, issueCount: number): ParseOptions {
+  if (options.maxIssues === undefined) {
+    // No limit to reduce
+    return childOptions;
+  }
+
+  if (childOptions === options) {
+    // Options are shared with the caller, so the shape updates its own copy. A literal with all options is faster
+    // than a spread
+    childOptions = { maxIssues: 0, context: options.context, messages: options.messages };
+  }
+
+  childOptions.maxIssues = options.maxIssues - issueCount;
+
+  return childOptions;
 }
 
 /**
@@ -290,7 +325,7 @@ function composeOperation(operation: Operation, next: ApplyOperations): ApplyOpe
       if (isArray(result)) {
         issues = concatIssues(issues, result);
 
-        if (tolerance === 'abort' || options.isEarlyReturn) {
+        if (tolerance === 'abort' || (options.maxIssues !== undefined && issues.length >= options.maxIssues)) {
           return issues;
         }
       } else {
@@ -328,7 +363,7 @@ function composeAsyncOperation(operation: Operation, next: ApplyOperations): App
       if (isArray(result)) {
         issues = concatIssues(issues, result);
 
-        if (tolerance === 'abort' || options.isEarlyReturn) {
+        if (tolerance === 'abort' || (options.maxIssues !== undefined && issues.length >= options.maxIssues)) {
           return issues;
         }
       } else {

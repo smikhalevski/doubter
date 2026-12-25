@@ -386,18 +386,18 @@ parseOrDefault(42);
 All parsing methods accept options:
 
 ```ts
-d.number().parse(42, { isEarlyReturn: true });
+d.number().parse(42, { maxIssues: 1 });
 // ⮕ 42
 ```
 
 The following options are available:
 
 <dl>
-<dt><code>isEarlyReturn</code></dt>
+<dt><code>maxIssues</code></dt>
 <dd>
 
-If `true` then parsing is aborted after the first issue is encountered. Refer to [Early return](#early-return) section
-for more details.
+The maximum number of issues to collect, parsing is aborted after the limit is reached. By default, all issues are
+collected. Refer to [Early return](#early-return) section for more details.
 
 </dd>
 <dt><code>context</code></dt>
@@ -1157,8 +1157,8 @@ Refer to [Async shapes](#async-shapes) section for more details on when shapes c
 
 # Early return
 
-By default, Doubter collects all issues during parsing. To stop parsing after the first issue, pass the
-[`isEarlyReturn`](https://smikhalevski.github.io/doubter/interfaces/core.ParseOptions.html#isearlyreturn)
+By default, Doubter collects all issues during parsing. To stop parsing as soon as the given number of issues is
+collected, pass the [`maxIssues`](https://smikhalevski.github.io/doubter/interfaces/core.ParseOptions.html#maxissues)
 option to the [parsing methods](#parsing-and-trying).
 
 <!-- prettier-ignore -->
@@ -1166,7 +1166,7 @@ option to the [parsing methods](#parsing-and-trying).
 d.string()
   .max(4)
   .regex(/a/)
-  .try('Pluto', { isEarlyReturn: true });
+  .try('Pluto', { maxIssues: 1 });
 ```
 
 This would return the [`Err`](https://smikhalevski.github.io/doubter/interfaces/core.Err.html) object with only one
@@ -1187,6 +1187,12 @@ issue:
   ],
 }
 ```
+
+The limit applies to the whole input: after issues are raised, nested shapes and their callbacks receive options where
+`maxIssues` is the number of issues that can still be raised.
+
+Issues returned from a callback are never removed. If a callback returns several issues at once, there may be more
+issues than the limit.
 
 # Annotations and metadata
 

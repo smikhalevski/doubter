@@ -14,6 +14,7 @@ import {
   areAsyncShapes,
   concatIssues,
   copyOperations,
+  reduceMaxIssues,
   toDeepPartialShape,
   unshiftIssuesPath,
 } from '../internal/shapes.js';
@@ -412,7 +413,8 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
         unknownKeys.push(key);
 
-        if (options.isEarlyReturn) {
+        // Unknown keys are reported by one issue
+        if (options.maxIssues !== undefined && options.maxIssues <= 1) {
           break;
         }
       }
@@ -426,13 +428,18 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
     let output = isStripped ? {} : input;
     let issues: Issue[] | null = null;
+    let childOptions = options;
 
     // Unknown keys are checked first to avoid excessive async calls
     if (unknownKeys.length !== 0) {
       issues = [this._createExactIssue(input, unknownKeys, options)];
 
-      if (options.isEarlyReturn) {
-        return issues;
+      if (options.maxIssues !== undefined) {
+        if (issues.length >= options.maxIssues) {
+          return issues;
+        }
+
+        childOptions = reduceMaxIssues(options, childOptions, issues.length);
       }
     }
 
@@ -447,8 +454,8 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
       }
 
       const result: Result = valueShape.isAsync
-        ? await valueShape['_applyAsync'](value, options, nonce)
-        : valueShape['_apply'](value, options, nonce);
+        ? await valueShape['_applyAsync'](value, childOptions, nonce)
+        : valueShape['_apply'](value, childOptions, nonce);
 
       if (result === null) {
         continue;
@@ -456,12 +463,16 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
       if (isArray(result)) {
         unshiftIssuesPath(result, key);
+        issues = concatIssues(issues, result);
 
-        if (options.isEarlyReturn) {
-          return result;
+        if (options.maxIssues !== undefined) {
+          if (issues.length >= options.maxIssues) {
+            return issues;
+          }
+
+          childOptions = reduceMaxIssues(options, childOptions, issues.length);
         }
 
-        issues = concatIssues(issues, result);
         continue;
       }
 
@@ -543,6 +554,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
     let isStripped = keysMode === 'stripped' && this._hasUnknownKeys(input);
 
     let issues = null;
+    let childOptions = options;
     let output = isStripped ? {} : input;
 
     for (let i = 0; i < keysLength; ++i) {
@@ -553,7 +565,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
         setProperty(output, key, value);
       }
 
-      const result = valueShapes[i]['_apply'](value, options, nonce);
+      const result = valueShapes[i]['_apply'](value, childOptions, nonce);
 
       if (result === null) {
         continue;
@@ -561,12 +573,16 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
       if (isArray(result)) {
         unshiftIssuesPath(result, key);
+        issues = concatIssues(issues, result);
 
-        if (options.isEarlyReturn) {
-          return result;
+        if (options.maxIssues !== undefined) {
+          if (issues.length >= options.maxIssues) {
+            return issues;
+          }
+
+          childOptions = reduceMaxIssues(options, childOptions, issues.length);
         }
 
-        issues = concatIssues(issues, result);
         continue;
       }
 
@@ -596,6 +612,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
     const keysLength = keys.length;
 
     let issues: Issue[] | null = null;
+    let childOptions = options;
     let output = input;
 
     let seenCount = 0;
@@ -619,7 +636,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
       // The key is known or indexed
       if (valueShape !== null) {
-        const result = valueShape['_apply'](input[key], options, nonce);
+        const result = valueShape['_apply'](input[key], childOptions, nonce);
 
         if (result === null) {
           continue;
@@ -627,12 +644,16 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
         if (isArray(result)) {
           unshiftIssuesPath(result, key);
+          issues = concatIssues(issues, result);
 
-          if (options.isEarlyReturn) {
-            return result;
+          if (options.maxIssues !== undefined) {
+            if (issues.length >= options.maxIssues) {
+              return issues;
+            }
+
+            childOptions = reduceMaxIssues(options, childOptions, issues.length);
           }
 
-          issues = concatIssues(issues, result);
           continue;
         }
 
@@ -654,7 +675,8 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
         unknownKeys.push(key);
       }
 
-      if (options.isEarlyReturn) {
+      // Unknown keys are reported by one issue, stop if it is the last one that can be raised
+      if (childOptions.maxIssues !== undefined && childOptions.maxIssues <= 1) {
         break;
       }
     }
@@ -663,8 +685,12 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
     if (unknownKeys !== null) {
       issues = concatIssues(issues, [this._createExactIssue(input, unknownKeys, options)]);
 
-      if (options.isEarlyReturn) {
-        return issues;
+      if (options.maxIssues !== undefined) {
+        if (issues.length >= options.maxIssues) {
+          return issues;
+        }
+
+        childOptions = reduceMaxIssues(options, childOptions, issues.length);
       }
     }
 
@@ -677,7 +703,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
         const key = keys[i];
         const value = input[key];
-        const result = valueShapes[i]['_apply'](value, options, nonce);
+        const result = valueShapes[i]['_apply'](value, childOptions, nonce);
 
         if (result === null) {
           continue;
@@ -685,12 +711,16 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
 
         if (isArray(result)) {
           unshiftIssuesPath(result, key);
+          issues = concatIssues(issues, result);
 
-          if (options.isEarlyReturn) {
-            return result;
+          if (options.maxIssues !== undefined) {
+            if (issues.length >= options.maxIssues) {
+              return issues;
+            }
+
+            childOptions = reduceMaxIssues(options, childOptions, issues.length);
           }
 
-          issues = concatIssues(issues, result);
           continue;
         }
 

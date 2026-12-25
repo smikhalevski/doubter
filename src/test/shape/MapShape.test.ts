@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { MapShape, ObjectShape, Ok, Shape, StringShape, UnionShape } from '../../main/index.js';
 import { CODE_TYPE_MAP, CODE_TYPE_STRING, MESSAGE_TYPE_MAP, MESSAGE_TYPE_STRING } from '../../main/constants.js';
 import { Type } from '../../main/Type.js';
-import { AsyncMockShape } from './mocks.js';
+import { AsyncMockShape, MockShape } from './mocks.js';
 
 describe('MapShape', () => {
   test('creates a MapShape', () => {
@@ -51,7 +51,7 @@ describe('MapShape', () => {
     });
   });
 
-  test('raises a single issue in an early-return mode', () => {
+  test('raises a single issue when maxIssues is 1', () => {
     const keyShape = new Shape().check(() => [{ code: 'xxx' }]);
     const valueShape = new Shape().check(() => [{ code: 'yyy' }]);
 
@@ -63,12 +63,58 @@ describe('MapShape', () => {
           ['key1', 'aaa'],
           ['key2', 'bbb'],
         ]),
-        { isEarlyReturn: true }
+        { maxIssues: 1 }
       )
     ).toEqual({
       ok: false,
       issues: [{ code: 'xxx', path: ['key1'] }],
     });
+  });
+
+  test('stops after the maximum number of issues is reached', () => {
+    const keyShape = new MockShape().check(() => [{ code: 'xxx' }]);
+    const valueShape = new MockShape().check(() => [{ code: 'yyy' }]);
+
+    const shape = new MapShape(keyShape, valueShape);
+
+    expect(
+      shape.try(
+        new Map([
+          ['key1', 'aaa'],
+          ['key2', 'bbb'],
+        ]),
+        { maxIssues: 3 }
+      )
+    ).toEqual({
+      ok: false,
+      issues: [
+        { code: 'xxx', path: ['key1'] },
+        { code: 'yyy', path: ['key1'] },
+        { code: 'xxx', path: ['key2'] },
+      ],
+    });
+
+    expect(keyShape._apply).toHaveBeenCalledTimes(2);
+    expect(valueShape._apply).toHaveBeenCalledTimes(1);
+  });
+
+  test('passes the number of issues that can still be raised to key and value shapes', () => {
+    const maxIssuesLog: unknown[] = [];
+
+    const shape = new Shape().check((_value, _param, options) => {
+      maxIssuesLog.push(options.maxIssues);
+      return [{ code: 'xxx' }];
+    });
+
+    const input = new Map([
+      ['aaa', 'bbb'],
+      ['ccc', 'ddd'],
+      ['eee', 'fff'],
+    ]);
+
+    new MapShape(shape, shape).try(input, { maxIssues: 4 });
+
+    expect(maxIssuesLog).toEqual([4, 3, 2, 1]);
   });
 
   test('converts keys', () => {
@@ -338,7 +384,7 @@ describe('MapShape', () => {
       });
     });
 
-    test('does not invoke the value shape if the previous key shape has raised an issue in an early-return mode', async () => {
+    test('does not invoke the value shape if the previous key shape has raised an issue when maxIssues is 1', async () => {
       const keyShape = new AsyncMockShape().check(() => [{ code: 'xxx' }]);
       const valueShape = new AsyncMockShape();
 
@@ -347,14 +393,14 @@ describe('MapShape', () => {
           ['key1', 'aaa'],
           ['key2', 'bbb'],
         ]),
-        { isEarlyReturn: true }
+        { maxIssues: 1 }
       );
 
       expect(keyShape._applyAsync).toHaveBeenCalledTimes(1);
       expect(valueShape._applyAsync).not.toHaveBeenCalled();
     });
 
-    test('does not invoke the key shape if the previous value shape has raised an issue in an early-return mode', async () => {
+    test('does not invoke the key shape if the previous value shape has raised an issue when maxIssues is 1', async () => {
       const keyShape = new AsyncMockShape();
       const valueShape = new AsyncMockShape().check(() => [{ code: 'xxx' }]);
 
@@ -363,11 +409,55 @@ describe('MapShape', () => {
           ['key1', 'aaa'],
           ['key2', 'bbb'],
         ]),
-        { isEarlyReturn: true }
+        { maxIssues: 1 }
       );
 
       expect(keyShape._applyAsync).toHaveBeenCalledTimes(1);
       expect(valueShape._applyAsync).toHaveBeenCalledTimes(1);
+    });
+
+    test('stops after the maximum number of issues is reached', async () => {
+      const keyShape = new AsyncMockShape().check(() => [{ code: 'xxx' }]);
+      const valueShape = new AsyncMockShape().check(() => [{ code: 'yyy' }]);
+
+      const result = await new MapShape(keyShape, valueShape).tryAsync(
+        new Map([
+          ['key1', 'aaa'],
+          ['key2', 'bbb'],
+        ]),
+        { maxIssues: 3 }
+      );
+
+      expect(result).toEqual({
+        ok: false,
+        issues: [
+          { code: 'xxx', path: ['key1'] },
+          { code: 'yyy', path: ['key1'] },
+          { code: 'xxx', path: ['key2'] },
+        ],
+      });
+
+      expect(keyShape._applyAsync).toHaveBeenCalledTimes(2);
+      expect(valueShape._applyAsync).toHaveBeenCalledTimes(1);
+    });
+
+    test('passes the number of issues that can still be raised to key and value shapes', async () => {
+      const maxIssuesLog: unknown[] = [];
+
+      const shape = new AsyncMockShape().check((_value, _param, options) => {
+        maxIssuesLog.push(options.maxIssues);
+        return [{ code: 'xxx' }];
+      });
+
+      const input = new Map([
+        ['aaa', 'bbb'],
+        ['ccc', 'ddd'],
+        ['eee', 'fff'],
+      ]);
+
+      await new MapShape(shape, shape).tryAsync(input, { maxIssues: 4 });
+
+      expect(maxIssuesLog).toEqual([4, 3, 2, 1]);
     });
 
     test('raises multiple issues', async () => {

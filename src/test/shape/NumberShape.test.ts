@@ -46,8 +46,8 @@ describe('NumberShape', () => {
     });
   });
 
-  test('raises a single issue in an early-return mode', () => {
-    expect(new NumberShape().gt(2).multipleOf(3).try(1, { isEarlyReturn: true })).toEqual({
+  test('raises a single issue when maxIssues is 1', () => {
+    expect(new NumberShape().gt(2).multipleOf(3).try(1, { maxIssues: 1 })).toEqual({
       ok: false,
       issues: [{ code: CODE_NUMBER_GT, input: 1, param: 2, message: 'Must be greater than 2' }],
     });

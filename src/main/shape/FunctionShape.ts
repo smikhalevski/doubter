@@ -136,8 +136,8 @@ export class FunctionShape<
    * function receives arguments and `this` values that conform the {@link argsShape} and {@link thisShape} respectively,
    * and returns the value that conforms {@link returnShape}.
    *
-   * @param options Options that are used by the wrapper. If omitted then default options are applied: no early-return,
-   * no type coercion.
+   * @param options Options that are used by the wrapper. If omitted then default options are applied: all issues are
+   * collected, no type coercion.
    * @returns The new function shape.
    */
   strict(options?: ParseOptions): this {

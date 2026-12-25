@@ -239,7 +239,7 @@ describe('ObjectShape', () => {
       const shape = new ObjectShape({ key1: valueShape1, key2: valueShape2 }, null).partial();
       const input = {};
 
-      expect(shape.try(input, { isEarlyReturn: true })).toEqual({ ok: true, value: input });
+      expect(shape.try(input, { maxIssues: 1 })).toEqual({ ok: true, value: input });
     });
 
     test('marks all properties with given keys as optional', () => {
@@ -249,7 +249,7 @@ describe('ObjectShape', () => {
       const shape = new ObjectShape({ key1: valueShape1, key2: valueShape2 }, null).partial(['key2']);
       const input = {};
 
-      expect(shape.try(input, { isEarlyReturn: true })).toEqual({
+      expect(shape.try(input, { maxIssues: 1 })).toEqual({
         ok: false,
         issues: [{ code: CODE_TYPE_STRING, message: MESSAGE_TYPE_STRING, path: ['key1'] }],
       });
@@ -280,7 +280,7 @@ describe('ObjectShape', () => {
       const shape = new ObjectShape({ key1: valueShape1, key2: valueShape2 }, null).required(['key1']);
       const input = {};
 
-      expect(shape.try(input, { isEarlyReturn: true })).toEqual({
+      expect(shape.try(input, { maxIssues: 1 })).toEqual({
         ok: false,
         issues: [{ code: CODE_ANY_DENY, message: 'Must not be equal to undefined', path: ['key1'] }],
       });
@@ -427,7 +427,7 @@ describe('ObjectShape', () => {
       expect(result).toEqual({ ok: true, value: input });
       expect(result.value).toBe(input);
       expect(valueShape1._apply).toHaveBeenCalledTimes(1);
-      expect(valueShape1._apply).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+      expect(valueShape1._apply).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
     });
 
     test('preserves unknown properties', () => {
@@ -436,13 +436,13 @@ describe('ObjectShape', () => {
       expect(shape.parse({ key1: 'aaa', key2: 'bbb' })).toEqual({ key1: 111, key2: 'bbb' });
     });
 
-    test('raises the first issue only in an early-return mode', () => {
+    test('raises the first issue only when maxIssues is 1', () => {
       const valueShape1 = new Shape().check(() => [{ code: 'xxx' }]);
       const valueShape2 = new Shape().check(() => [{ code: 'yyy' }]);
 
       const shape = new ObjectShape({ key1: valueShape1, key2: valueShape2 }, null);
 
-      const result = shape.try({}, { isEarlyReturn: true }) as Ok;
+      const result = shape.try({}, { maxIssues: 1 }) as Ok;
 
       expect(result).toEqual({
         ok: false,
@@ -465,6 +465,39 @@ describe('ObjectShape', () => {
           { code: 'yyy', path: ['key2'] },
         ],
       });
+    });
+
+    test('stops after the maximum number of issues is reached', () => {
+      const valueShape1 = new MockShape().check(() => [{ code: 'xxx' }]);
+      const valueShape2 = new MockShape().check(() => [{ code: 'yyy' }]);
+      const valueShape3 = new MockShape().check(() => [{ code: 'zzz' }]);
+
+      const shape = new ObjectShape({ key1: valueShape1, key2: valueShape2, key3: valueShape3 }, null);
+
+      expect(shape.try({}, { maxIssues: 2 })).toEqual({
+        ok: false,
+        issues: [
+          { code: 'xxx', path: ['key1'] },
+          { code: 'yyy', path: ['key2'] },
+        ],
+      });
+
+      expect(valueShape3._apply).not.toHaveBeenCalled();
+    });
+
+    test('passes the number of issues that can still be raised to property shapes', () => {
+      const maxIssuesLog: unknown[] = [];
+
+      const valueShape = new Shape().check((_value, _param, options) => {
+        maxIssuesLog.push(options.maxIssues);
+        return [{ code: 'xxx' }];
+      });
+
+      const shape = new ObjectShape({ key1: valueShape, key2: valueShape, key3: valueShape, key4: valueShape }, null);
+
+      shape.try({}, { maxIssues: 3 });
+
+      expect(maxIssuesLog).toEqual([3, 2, 1]);
     });
 
     test('clones the object if a property value is changed', () => {
@@ -576,11 +609,11 @@ describe('ObjectShape', () => {
       expect(result).toEqual({ ok: true, value: input });
       expect(result.value).toBe(input);
       expect(valueShape1._apply).toHaveBeenCalledTimes(1);
-      expect(valueShape1._apply).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+      expect(valueShape1._apply).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
       expect(valueShape2._apply).toHaveBeenCalledTimes(1);
-      expect(valueShape2._apply).toHaveBeenNthCalledWith(1, undefined, { isEarlyReturn: false }, 0);
+      expect(valueShape2._apply).toHaveBeenNthCalledWith(1, undefined, {}, 0);
       expect(restShape._apply).toHaveBeenCalledTimes(1);
-      expect(restShape._apply).toHaveBeenNthCalledWith(1, 'bbb', { isEarlyReturn: false }, 0);
+      expect(restShape._apply).toHaveBeenNthCalledWith(1, 'bbb', {}, 0);
     });
 
     test('raises multiple issues', () => {
@@ -711,14 +744,14 @@ describe('ObjectShape', () => {
       expect(result.value).not.toBe(input);
     });
 
-    test('raises an issue if unknown property is encountered in an early-return mode', () => {
+    test('raises an issue if unknown property is encountered when maxIssues is 1', () => {
       const valueShape1 = new Shape();
 
       const shape = new ObjectShape({ key1: valueShape1 }, null).exact();
 
       const input = { key1: 'aaa', key2: 'bbb', key3: 'ccc' };
 
-      const result = shape.try(input, { isEarlyReturn: true });
+      const result = shape.try(input, { maxIssues: 1 });
 
       expect(result).toEqual({
         ok: false,
@@ -811,17 +844,69 @@ describe('ObjectShape', () => {
       ]);
     });
 
-    test('raises an issue for the first invalid key of the input in an early-return mode', () => {
+    test('raises an issue for the first invalid key of the input when maxIssues is 1', () => {
       const shape = new ObjectShape({ key1: new StringShape(), key2: new StringShape() }, null).exact();
 
-      const result1 = shape.try({ key2: 111, key3: 222, key1: 333 }, { isEarlyReturn: true }) as Err;
-      const result2 = shape.try({ key3: 222, key2: 111, key1: 333 }, { isEarlyReturn: true }) as Err;
+      const result1 = shape.try({ key2: 111, key3: 222, key1: 333 }, { maxIssues: 1 }) as Err;
+      const result2 = shape.try({ key3: 222, key2: 111, key1: 333 }, { maxIssues: 1 }) as Err;
 
       expect(result1.issues.length).toBe(1);
       expect(result1.issues[0].path).toEqual(['key2']);
 
       expect(result2.issues.length).toBe(1);
       expect(result2.issues[0].code).toBe(CODE_OBJECT_EXACT);
+    });
+
+    test('stops after the maximum number of issues is reached', () => {
+      const shape = new ObjectShape(
+        { key1: new StringShape(), key2: new StringShape(), key3: new StringShape() },
+        null
+      ).exact();
+
+      const result = shape.try({ key3: 111, key2: 222, key1: 333 }, { maxIssues: 2 }) as Err;
+
+      expect(result.issues.map(issue => issue.path)).toEqual([['key3'], ['key2']]);
+    });
+
+    test('passes the number of issues that can still be raised to property shapes', () => {
+      const maxIssuesLog: unknown[] = [];
+
+      const valueShape = new Shape().check((_value, _param, options) => {
+        maxIssuesLog.push(options.maxIssues);
+        return [{ code: 'xxx' }];
+      });
+
+      const shape = new ObjectShape({ key1: valueShape, key2: valueShape, key3: valueShape }, null).exact();
+
+      const result = shape.try({ key1: 111, key4: 222 }, { maxIssues: 3 }) as Err;
+
+      // The issue for unknown keys is raised after key1 is parsed, and before absent keys are parsed
+      expect(result.issues.length).toBe(3);
+      expect(maxIssuesLog).toEqual([3, 1]);
+    });
+
+    test('raises an issue for unknown keys if no more issues can be raised after it', () => {
+      const shape = new ObjectShape(
+        { key1: new StringShape(), key2: new StringShape(), key3: new StringShape() },
+        null
+      ).exact();
+
+      const input = { key3: 111, key4: 222, key2: 333, key5: 444 };
+
+      const result1 = shape.try(input, { maxIssues: 2 }) as Err;
+      const result2 = shape.try(input, { maxIssues: 3 }) as Err;
+
+      // Keys that follow the unknown key aren't parsed
+      expect(result1.issues.map(issue => [issue.code, issue.path, issue.param])).toEqual([
+        [CODE_TYPE_STRING, ['key3'], undefined],
+        [CODE_OBJECT_EXACT, undefined, ['key4']],
+      ]);
+
+      expect(result2.issues.map(issue => [issue.code, issue.path, issue.param])).toEqual([
+        [CODE_TYPE_STRING, ['key3'], undefined],
+        [CODE_TYPE_STRING, ['key2'], undefined],
+        [CODE_OBJECT_EXACT, undefined, ['key4', 'key5']],
+      ]);
     });
 
     test('does not add absent keys when unknown properties are stripped', () => {
@@ -948,11 +1033,11 @@ describe('ObjectShape', () => {
       expect(result).toEqual({ ok: true, value: input });
       expect(result.value).toBe(input);
       expect(valueShape1._applyAsync).toHaveBeenCalledTimes(1);
-      expect(valueShape1._applyAsync).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+      expect(valueShape1._applyAsync).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
       expect(valueShape2._apply).toHaveBeenCalledTimes(1);
-      expect(valueShape2._apply).toHaveBeenNthCalledWith(1, undefined, { isEarlyReturn: false }, 0);
+      expect(valueShape2._apply).toHaveBeenNthCalledWith(1, undefined, {}, 0);
       expect(restShape._apply).toHaveBeenCalledTimes(1);
-      expect(restShape._apply).toHaveBeenNthCalledWith(1, 'bbb', { isEarlyReturn: false }, 0);
+      expect(restShape._apply).toHaveBeenNthCalledWith(1, 'bbb', {}, 0);
     });
 
     test('parses each key once if there are 32 or more keys', async () => {
@@ -989,6 +1074,41 @@ describe('ObjectShape', () => {
           { code: 'xxx', path: ['key1'] },
         ],
       });
+    });
+
+    test('stops after the maximum number of issues is reached', async () => {
+      const valueShape1 = new AsyncMockShape().check(() => [{ code: 'xxx' }]);
+      const valueShape2 = new AsyncMockShape().check(() => [{ code: 'yyy' }]);
+      const valueShape3 = new AsyncMockShape().check(() => [{ code: 'zzz' }]);
+
+      const shape = new ObjectShape({ key1: valueShape1, key2: valueShape2, key3: valueShape3 }, null);
+
+      await expect(shape.tryAsync({}, { maxIssues: 2 })).resolves.toEqual({
+        ok: false,
+        issues: [
+          { code: 'xxx', path: ['key1'] },
+          { code: 'yyy', path: ['key2'] },
+        ],
+      });
+
+      expect(valueShape3._applyAsync).not.toHaveBeenCalled();
+    });
+
+    test('passes the number of issues that can still be raised to property shapes', async () => {
+      const maxIssuesLog: unknown[] = [];
+
+      const valueShape = new AsyncMockShape().check((_value, _param, options) => {
+        maxIssuesLog.push(options.maxIssues);
+        return [{ code: 'xxx' }];
+      });
+
+      const shape = new ObjectShape({ key1: valueShape, key2: valueShape, key3: valueShape }, null).exact();
+
+      const result = (await shape.tryAsync({ key4: 111 }, { maxIssues: 3 })) as Err;
+
+      // The issue for unknown keys is raised first
+      expect(result.issues.length).toBe(3);
+      expect(maxIssuesLog).toEqual([2, 1]);
     });
 
     test('clones the object if an indexed property value is changed', async () => {
@@ -1096,12 +1216,12 @@ describe('ObjectShape', () => {
       expect(result.value).not.toBe(input);
     });
 
-    test('raises an issue if unknown property is encountered in an early-return mode', async () => {
+    test('raises an issue if unknown property is encountered when maxIssues is 1', async () => {
       const shape = new ObjectShape({ key1: new AsyncMockShape() }, null).exact();
 
       const input = { key1: 'aaa', key2: 'bbb', key3: 'ccc' };
 
-      const result = await shape.tryAsync(input, { isEarlyReturn: true });
+      const result = await shape.tryAsync(input, { maxIssues: 1 });
 
       expect(result).toEqual({
         ok: false,
@@ -1134,6 +1254,32 @@ describe('ObjectShape', () => {
           },
         ],
       });
+    });
+
+    test('raises an issue with all unknown properties if more than one issue can be raised', async () => {
+      const valueShape1 = new AsyncMockShape().check(() => [{ code: 'xxx' }]);
+      const valueShape2 = new AsyncMockShape();
+
+      const shape = new ObjectShape({ key1: valueShape1, key2: valueShape2 }, null).exact();
+
+      const input = { key1: 'aaa', key3: 'ccc', key4: 'ddd' };
+
+      const result = await shape.tryAsync(input, { maxIssues: 2 });
+
+      expect(result).toEqual({
+        ok: false,
+        issues: [
+          {
+            code: CODE_OBJECT_EXACT,
+            input,
+            message: 'Must not have unknown keys: "key3", "key4"',
+            param: ['key3', 'key4'],
+          },
+          { code: 'xxx', path: ['key1'] },
+        ],
+      });
+
+      expect(valueShape2._applyAsync).not.toHaveBeenCalled();
     });
 
     test('applies operations', async () => {

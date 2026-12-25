@@ -33,8 +33,9 @@ import {
   composeOperations,
   concatIssues,
   defaultParseOptions,
-  earlyReturnParseOptions,
   nextNonce,
+  reduceMaxIssues,
+  singleIssueParseOptions,
   unshiftIssuesPath,
 } from '../internal/shapes.js';
 import { ArrayShape } from '../shape/ArrayShape.js';
@@ -169,6 +170,7 @@ const helpers = {
   isValidDate,
   NEVER,
   nextNonce,
+  reduceMaxIssues,
   restoreClone,
   restorePrototype,
   setProperty,
@@ -333,7 +335,7 @@ function isCoercing(shape: Shape): boolean {
 function compileMethod(shape: Shape, key: 'parse' | 'try' | 'parseOrDefault'): any {
   const refs: unknown[] = [];
 
-  let paramsSource = 'value, options';
+  let paramsSource = 'value';
   let defaultOptions = defaultParseOptions;
   let doneSource = 'return value;';
   let failedSource = 'throw new ValidationError(result);';
@@ -342,14 +344,13 @@ function compileMethod(shape: Shape, key: 'parse' | 'try' | 'parseOrDefault'): a
     doneSource = 'return { ok: true, value };';
     failedSource = 'return { ok: false, issues: result };';
   } else if (key === 'parseOrDefault') {
-    paramsSource = 'value, defaultValue, options';
-    defaultOptions = earlyReturnParseOptions;
+    paramsSource = 'value, defaultValue';
+    defaultOptions = singleIssueParseOptions;
     failedSource = 'return defaultValue;';
   }
 
   return compile(
-    `function (${paramsSource}) {
-      options = options || ${toSource(defaultOptions, refs)};
+    `function (${paramsSource}, options = ${toSource(defaultOptions, refs)}) {
       let nonce;
       let result;
 
@@ -523,7 +524,9 @@ function createOperationSource(operations: readonly Operation[], index: number, 
     // Operations that follow the failed one may raise more issues
     const applyOperations = composeOperations(operations.slice(index + 1));
 
-    failedSource = `if (!options.isEarlyReturn) result = ${toSource(applyOperations, refs)}(value, value, options, result);`;
+    failedSource = `
+      if (options.maxIssues !== undefined && result.length >= options.maxIssues) break failed;
+      result = ${toSource(applyOperations, refs)}(value, value, options, result);`;
   }
 
   if (operation instanceof AlterOperation) {
@@ -1216,8 +1219,8 @@ function compileApplyObject(shape: ObjectShape<any, any>, isOptimistic: boolean)
     convertSource += `if (${toSource(getHasUnknownKeys(shape), refs)}(input)) break valid;`;
 
     if (parsedCount > 1) {
-      // Issues are raised in the order of input keys
-      convertSource += 'if (options.isEarlyReturn) break valid;';
+      // Issues are raised in the order of input keys, so the shape parses the object if the number of issues is limited
+      convertSource += 'if (shapeOptions.maxIssues !== undefined) break valid;';
       parseSource += 'if (issues !== null && issues.length !== 1) sortIssues(issues, input);';
     }
   }
@@ -1228,7 +1231,8 @@ function compileApplyObject(shape: ObjectShape<any, any>, isOptimistic: boolean)
   const applySource = isOptimistic ? `${shapeSource}._apply(` : `${toSource(applyRest, refs)}.call(${shapeSource}, `;
 
   return compile(
-    `function (input, options, nonce) {
+    `function (input, shapeOptions, nonce) {
+      let options = shapeOptions;
       let output = input;
       let issues = null;
       let result;
@@ -1238,7 +1242,7 @@ function compileApplyObject(shape: ObjectShape<any, any>, isOptimistic: boolean)
         ${parseSource}
         ${returnSource}
       }
-      return ${applySource}input, options, nonce);
+      return ${applySource}input, shapeOptions, nonce);
     }`,
     refs
   );
@@ -1260,12 +1264,13 @@ function compileApplyArray(shape: ArrayShape<any, any>): Apply {
   );
 
   return compile(
-    `function (input, options, nonce) {
+    `function (input, shapeOptions, nonce) {
+      let options = shapeOptions;
       let output = input;
       let issues = null;
       let result;
 
-      if (!(${createArrayConditionSource(shape, 'input')})) return ${toSource(shape, refs)}._apply(input, options, nonce);
+      if (!(${createArrayConditionSource(shape, 'input')})) return ${toSource(shape, refs)}._apply(input, shapeOptions, nonce);
       ${source}
       ${createReturnSource(shape, '', refs)}
     }`,
@@ -1311,6 +1316,9 @@ function compileApplyUnion(shape: UnionShape<any>): Apply {
 
 /**
  * Returns the source that replaces the variable with the output of the item shape, or updates issues.
+ *
+ * The `shapeOptions` variable holds options of the shape that has items. Items are parsed with the `options` variable:
+ * its limit of issues is reduced after issues are raised, see {@link reduceMaxIssues}.
  */
 function createItemParseSource(itemShape: Shape, name: string, keySource: string, refs: unknown[]): string {
   return `
@@ -1323,8 +1331,9 @@ function createItemParseSource(itemShape: Shape, name: string, keySource: string
       }
       issues = addIssues(issues, result, ${keySource});
 
-      if (options.isEarlyReturn) {
-        return issues;
+      if (shapeOptions.maxIssues !== undefined) {
+        if (issues.length >= shapeOptions.maxIssues) return issues;
+        options = reduceMaxIssues(shapeOptions, options, issues.length);
       }
     }`;
 }
@@ -1338,7 +1347,7 @@ function createItemParseSource(itemShape: Shape, name: string, keySource: string
  */
 function createReturnSource(shape: Shape, outputSource: string, refs: unknown[]): string {
   if (shape.operations.length !== 0) {
-    return outputSource + `return ${toSource(shape, refs)}._applyOperations(input, output, options, issues);`;
+    return outputSource + `return ${toSource(shape, refs)}._applyOperations(input, output, shapeOptions, issues);`;
   }
 
   return `

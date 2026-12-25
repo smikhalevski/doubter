@@ -2,7 +2,7 @@ import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_INTERSECTION, MESSAGE_TYPE_INTERSECTION } from '../constants.js';
 import { isArray, isEqual, isValidDate } from '../internal/lang.js';
 import { hasOwn, setProperty } from '../internal/objects.js';
-import { areAsyncShapes, concatIssues, toDeepPartialShape } from '../internal/shapes.js';
+import { areAsyncShapes, concatIssues, reduceMaxIssues, toDeepPartialShape } from '../internal/shapes.js';
 import { distributeTypes } from '../internal/types.js';
 import { Type } from '../Type.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
@@ -91,16 +91,22 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
 
     let output = input;
     let issues = null;
+    let childOptions = options;
 
     for (let i = 0; i < shapes.length; ++i) {
-      const result = shapes[i]['_apply'](input, options, nonce);
+      const result = shapes[i]['_apply'](input, childOptions, nonce);
 
       if (isArray(result)) {
-        if (options.isEarlyReturn) {
-          return result;
+        issues = concatIssues(issues, result);
+
+        if (options.maxIssues !== undefined) {
+          if (issues.length >= options.maxIssues) {
+            return issues;
+          }
+
+          childOptions = reduceMaxIssues(options, childOptions, issues.length);
         }
 
-        issues = concatIssues(issues, result);
         continue;
       }
 
@@ -133,19 +139,25 @@ export class IntersectionShape<Shapes extends readonly AnyShape[]>
 
     let output = input;
     let issues = null;
+    let childOptions = options;
 
     for (let i = 0; i < shapes.length; ++i) {
       const shape = shapes[i];
       const result: Result = shape.isAsync
-        ? await shape['_applyAsync'](input, options, nonce)
-        : shape['_apply'](input, options, nonce);
+        ? await shape['_applyAsync'](input, childOptions, nonce)
+        : shape['_apply'](input, childOptions, nonce);
 
       if (isArray(result)) {
-        if (options.isEarlyReturn) {
-          return result;
+        issues = concatIssues(issues, result);
+
+        if (options.maxIssues !== undefined) {
+          if (issues.length >= options.maxIssues) {
+            return issues;
+          }
+
+          childOptions = reduceMaxIssues(options, childOptions, issues.length);
         }
 
-        issues = concatIssues(issues, result);
         continue;
       }
 

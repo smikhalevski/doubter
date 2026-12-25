@@ -23,7 +23,7 @@ import {
 } from '../../main/constants.js';
 import { mergeValues } from '../../main/shape/IntersectionShape.js';
 import { Type } from '../../main/Type.js';
-import { AsyncMockShape } from './mocks.js';
+import { AsyncMockShape, MockShape } from './mocks.js';
 
 describe('IntersectionShape', () => {
   test('returns the input as is if it matches all intersected shapes', () => {
@@ -60,10 +60,10 @@ describe('IntersectionShape', () => {
     expect(shape.parse(NaN)).toBe(NaN);
   });
 
-  test('raises an issue if an input does not conform one of shapes in an early-return mode', () => {
+  test('raises an issue if an input does not conform one of shapes when maxIssues is 1', () => {
     const shape = new IntersectionShape([new NumberShape(), new NumberShape()]);
 
-    expect(shape.try('aaa', { isEarlyReturn: true })).toEqual({
+    expect(shape.try('aaa', { maxIssues: 1 })).toEqual({
       ok: false,
       issues: [{ code: CODE_TYPE_NUMBER, input: 'aaa', message: MESSAGE_TYPE_NUMBER }],
     });
@@ -79,6 +79,35 @@ describe('IntersectionShape', () => {
         { code: CODE_TYPE_BOOLEAN, input: 'aaa', message: MESSAGE_TYPE_BOOLEAN },
       ],
     });
+  });
+
+  test('stops after the maximum number of issues is reached', () => {
+    const shape3 = new MockShape();
+
+    const shape = new IntersectionShape([new NumberShape(), new BooleanShape(), shape3]);
+
+    expect(shape.try('aaa', { maxIssues: 2 })).toEqual({
+      ok: false,
+      issues: [
+        { code: CODE_TYPE_NUMBER, input: 'aaa', message: MESSAGE_TYPE_NUMBER },
+        { code: CODE_TYPE_BOOLEAN, input: 'aaa', message: MESSAGE_TYPE_BOOLEAN },
+      ],
+    });
+
+    expect(shape3._apply).not.toHaveBeenCalled();
+  });
+
+  test('passes the number of issues that can still be raised to intersected shapes', () => {
+    const maxIssuesLog: unknown[] = [];
+
+    const shape = new Shape().check((_value, _param, options) => {
+      maxIssuesLog.push(options.maxIssues);
+      return [{ code: 'xxx' }];
+    });
+
+    new IntersectionShape([shape, shape, shape, shape]).try('aaa', { maxIssues: 3 });
+
+    expect(maxIssuesLog).toEqual([3, 2, 1]);
   });
 
   test('raises an issue if outputs cannot be intersected', () => {
@@ -126,7 +155,7 @@ describe('IntersectionShape', () => {
 
     const shape = new IntersectionShape([shape1, shape2]).check(() => [{ code: 'yyy' }]);
 
-    expect(shape.try({}, { isEarlyReturn: true })).toEqual({
+    expect(shape.try({}, { maxIssues: 1 })).toEqual({
       ok: false,
       issues: [{ code: 'xxx' }],
     });
@@ -241,6 +270,34 @@ describe('IntersectionShape', () => {
         ok: false,
         issues: [{ code: CODE_TYPE_INTERSECTION, input: ['111.222'], message: MESSAGE_TYPE_INTERSECTION }],
       });
+    });
+
+    test('stops after the maximum number of issues is reached', async () => {
+      const shape1 = new AsyncMockShape().check(() => [{ code: 'xxx' }]);
+      const shape2 = new AsyncMockShape().check(() => [{ code: 'yyy' }]);
+      const shape3 = new AsyncMockShape();
+
+      const shape = new IntersectionShape([shape1, shape2, shape3]);
+
+      await expect(shape.tryAsync('aaa', { maxIssues: 2 })).resolves.toEqual({
+        ok: false,
+        issues: [{ code: 'xxx' }, { code: 'yyy' }],
+      });
+
+      expect(shape3._applyAsync).not.toHaveBeenCalled();
+    });
+
+    test('passes the number of issues that can still be raised to intersected shapes', async () => {
+      const maxIssuesLog: unknown[] = [];
+
+      const shape = new AsyncMockShape().check((_value, _param, options) => {
+        maxIssuesLog.push(options.maxIssues);
+        return [{ code: 'xxx' }];
+      });
+
+      await new IntersectionShape([shape, shape, shape, shape]).tryAsync('aaa', { maxIssues: 3 });
+
+      expect(maxIssuesLog).toEqual([3, 2, 1]);
     });
 
     test('does not swallow errors', async () => {

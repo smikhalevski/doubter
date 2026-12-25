@@ -94,11 +94,11 @@ describe('operations', () => {
     });
 
     expect(cbMock1).toHaveBeenCalledTimes(1);
-    expect(cbMock1).toHaveBeenNthCalledWith(1, 'aaa', 111, { isEarlyReturn: false });
+    expect(cbMock1).toHaveBeenNthCalledWith(1, 'aaa', 111, {});
     expect(cbMock2).toHaveBeenCalledTimes(1);
-    expect(cbMock2).toHaveBeenNthCalledWith(1, 'bbb', undefined, { isEarlyReturn: false });
+    expect(cbMock2).toHaveBeenNthCalledWith(1, 'bbb', undefined, {});
     expect(cbMock3).toHaveBeenCalledTimes(1);
-    expect(cbMock3).toHaveBeenNthCalledWith(1, 'ccc', { isEarlyReturn: false });
+    expect(cbMock3).toHaveBeenNthCalledWith(1, 'ccc', {});
   });
 
   test('calls callbacks once if there is an invalid property', () => {
@@ -147,7 +147,7 @@ describe('operations', () => {
           .string()
           .refine(() => false, { code: 'aaa' })
           .min(5)
-          .try('xxx', { isEarlyReturn: true })
+          .try('xxx', { maxIssues: 1 })
       )
     ).toEqual([['aaa', undefined]]);
   });
@@ -198,10 +198,38 @@ describe('operations', () => {
       ['bbb', undefined],
     ]);
     expect(cbMock).toHaveBeenCalledTimes(1);
-    expect(cbMock).toHaveBeenNthCalledWith(1, 'xxx', undefined, { isEarlyReturn: false });
+    expect(cbMock).toHaveBeenNthCalledWith(1, 'xxx', undefined, {});
 
-    expect(getCodes(shape.try('xxx', { isEarlyReturn: true }))).toEqual([['aaa', undefined]]);
+    expect(getCodes(shape.try('xxx', { maxIssues: 1 }))).toEqual([['aaa', undefined]]);
     expect(cbMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not apply operations after the maximum number of issues is reached', () => {
+    const cbMock = vi.fn(() => false);
+
+    const shape = d
+      .string()
+      .refine(() => false, { code: 'aaa' })
+      .refine(() => false, { code: 'bbb' })
+      .refine(cbMock, { code: 'ccc' });
+
+    expect(getCodes(shape.try('xxx', { maxIssues: 2 }))).toEqual([
+      ['aaa', undefined],
+      ['bbb', undefined],
+    ]);
+    expect(cbMock).not.toHaveBeenCalled();
+  });
+
+  test('keeps issues of a callback that exceed the maximum number of issues', () => {
+    const shape = d.string().check(() => [{ code: 'aaa' }, { code: 'bbb' }, { code: 'ccc' }]);
+
+    expect(shape.try('xxx', { maxIssues: 2 })).toEqual({
+      ok: false,
+      issues: [{ code: 'aaa' }, { code: 'bbb' }, { code: 'ccc' }],
+    });
+    expect(() => shape.parse('xxx', { maxIssues: 2 })).toThrow(
+      new d.ValidationError([{ code: 'aaa' }, { code: 'bbb' }, { code: 'ccc' }])
+    );
   });
 
   test('does not apply operations after an alteration with the abort tolerance has failed', () => {
@@ -591,7 +619,48 @@ describe('objects', () => {
     ];
 
     expect(getCodes(shape.exact().try(input))).toEqual(issues);
-    expect(getCodes(shape.exact().try(input, { isEarlyReturn: true }))).toEqual(issues.slice(0, 1));
+    expect(getCodes(shape.exact().try(input, { maxIssues: 1 }))).toEqual(issues.slice(0, 1));
+  });
+
+  test('stops after the maximum number of issues is reached', () => {
+    const cbMock = vi.fn((value: any) => value === 'aaa');
+    const shape = d.object({
+      key1: d.any().refine(cbMock),
+      key2: d.any().refine(cbMock),
+      key3: d.any().refine(cbMock),
+    });
+    const input = { key3: 111, key2: 222, key1: 333 };
+
+    expect(getCodes(shape.try(input, { maxIssues: 2 }))).toEqual([
+      [CODE_ANY_REFINE, ['key1']],
+      [CODE_ANY_REFINE, ['key2']],
+    ]);
+    expect(cbMock).toHaveBeenCalledTimes(2);
+
+    // Issues of an exact object are raised in the order of input keys
+    expect(getCodes(shape.exact().try(input, { maxIssues: 2 }))).toEqual([
+      [CODE_ANY_REFINE, ['key3']],
+      [CODE_ANY_REFINE, ['key2']],
+    ]);
+    expect(cbMock).toHaveBeenCalledTimes(4);
+  });
+
+  test('passes the number of issues that can still be raised to property shapes', () => {
+    const maxIssuesLog: unknown[] = [];
+
+    const valueShape = d.any().check((_value, _param, options) => {
+      maxIssuesLog.push(options.maxIssues);
+      return [{ code: 'xxx' }];
+    });
+
+    const shape = d.object({ key1: valueShape, key2: valueShape, key3: valueShape, key4: valueShape });
+
+    expect(getCodes(shape.try({}, { maxIssues: 3 }))).toEqual([
+      ['xxx', ['key1']],
+      ['xxx', ['key2']],
+      ['xxx', ['key3']],
+    ]);
+    expect(maxIssuesLog).toEqual([3, 2, 1]);
   });
 
   test('applies operations to the changed object', () => {
@@ -839,7 +908,7 @@ describe('collections', () => {
       [CODE_TYPE_STRING, [0]],
       [CODE_TYPE_STRING, [2]],
     ]);
-    expect(getCodes(d.array(shape).try([111, 222], { isEarlyReturn: true }))).toEqual([[CODE_TYPE_STRING, [0]]]);
+    expect(getCodes(d.array(shape).try([111, 222], { maxIssues: 1 }))).toEqual([[CODE_TYPE_STRING, [0]]]);
     expect(getCodes(d.array(shape).try({ length: 0 }))).toEqual([[CODE_TYPE_ARRAY, undefined]]);
     expect(getCodes(d.tuple([shape]).try([]))).toEqual([['type.tuple', undefined]]);
     expect(getCodes(d.tuple([d.number()]).try([111, 222]))).toEqual([['type.tuple', undefined]]);
@@ -847,6 +916,57 @@ describe('collections', () => {
     expect(getCodes(d.map(d.string(), d.number()).try(new Map([['aaa', 'bbb']])))).toEqual([
       [CODE_TYPE_NUMBER, ['aaa']],
     ]);
+  });
+
+  test('stops after the maximum number of issues is reached', () => {
+    const cbMock = vi.fn(() => false);
+    const shape = d.any().refine(cbMock);
+
+    expect(getCodes(d.array(shape).try([111, 222, 333], { maxIssues: 2 }))).toEqual([
+      [CODE_ANY_REFINE, [0]],
+      [CODE_ANY_REFINE, [1]],
+    ]);
+    expect(cbMock).toHaveBeenCalledTimes(2);
+
+    expect(getCodes(d.set(shape).try(new Set([111, 222, 333]), { maxIssues: 2 }))).toEqual([
+      [CODE_ANY_REFINE, [0]],
+      [CODE_ANY_REFINE, [1]],
+    ]);
+    expect(cbMock).toHaveBeenCalledTimes(4);
+
+    expect(getCodes(d.record(shape).try({ aaa: 111, bbb: 222, ccc: 333 }, { maxIssues: 2 }))).toEqual([
+      [CODE_ANY_REFINE, ['aaa']],
+      [CODE_ANY_REFINE, ['bbb']],
+    ]);
+    expect(cbMock).toHaveBeenCalledTimes(6);
+
+    expect(getCodes(d.array(d.string()).try([111, 222, 333], { maxIssues: 2 }))).toEqual([
+      [CODE_TYPE_STRING, [0]],
+      [CODE_TYPE_STRING, [1]],
+    ]);
+  });
+
+  test('passes the number of issues that can still be raised to element shapes', () => {
+    const maxIssuesLog: unknown[] = [];
+
+    const valueShape = d.any().check((_value, _param, options) => {
+      maxIssuesLog.push(options.maxIssues);
+      return [{ code: 'xxx' }];
+    });
+
+    const shape = d.array(d.array(valueShape));
+
+    const input = [
+      [111, 222],
+      [333, 444],
+    ];
+
+    expect(getCodes(shape.try(input, { maxIssues: 3 }))).toEqual([
+      ['xxx', [0, 0]],
+      ['xxx', [0, 1]],
+      ['xxx', [1, 0]],
+    ]);
+    expect(maxIssuesLog).toEqual([3, 2, 1]);
   });
 });
 
@@ -1032,6 +1152,22 @@ describe('unions', () => {
 
     expect(shape.parse('ccccc')).toBe('ccccc');
     expect(getCodes(shape.try('ddddd'))).toEqual([[CODE_TYPE_UNION, undefined]]);
+  });
+
+  test('each option raises the maximum number of issues at most', () => {
+    const shape = d.or([
+      d
+        .string()
+        .check(() => [{ code: 'aaa' }])
+        .check(() => [{ code: 'bbb' }])
+        .check(() => [{ code: 'ccc' }]),
+      d.string().check(() => [{ code: 'ddd' }]),
+    ]);
+
+    const result = shape.try('xxx', { maxIssues: 2 }) as d.Err;
+
+    expect(getCodes(result)).toEqual([[CODE_TYPE_UNION, undefined]]);
+    expect(result.issues[0].param.issueGroups).toEqual([[{ code: 'aaa' }, { code: 'bbb' }], [{ code: 'ddd' }]]);
   });
 
   test('applies operations of the union', () => {

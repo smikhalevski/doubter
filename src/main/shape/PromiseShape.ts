@@ -112,7 +112,7 @@ export class PromiseShape<ValueShape extends AnyShape | null>
         let issues = null;
 
         if (isArray(result)) {
-          if (options.isEarlyReturn || this.operations.length === 0) {
+          if (options.maxIssues !== undefined && result.length >= options.maxIssues) {
             return result;
           }
 

@@ -3,7 +3,7 @@ import { CODE_TYPE_SET, MESSAGE_TYPE_SET } from '../constants.js';
 import { toArrayIndex } from '../internal/arrays.js';
 import { setInputs } from '../internal/inputs.js';
 import { isArray } from '../internal/lang.js';
-import { concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
+import { concatIssues, reduceMaxIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
 import { Type } from '../Type.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
@@ -103,10 +103,11 @@ export class SetShape<ValueShape extends AnyShape>
     // Allocated only if some values were changed
     let outputValues: unknown[] | null = null;
     let issues = null;
+    let childOptions = options;
     let index = -1;
 
     for (const value of values) {
-      const result = valueShape['_apply'](value, options, nonce);
+      const result = valueShape['_apply'](value, childOptions, nonce);
 
       index++;
 
@@ -116,12 +117,16 @@ export class SetShape<ValueShape extends AnyShape>
 
       if (isArray(result)) {
         unshiftIssuesPath(result, index);
+        issues = concatIssues(issues, result);
 
-        if (options.isEarlyReturn) {
-          return result;
+        if (options.maxIssues !== undefined) {
+          if (issues.length >= options.maxIssues) {
+            return issues;
+          }
+
+          childOptions = reduceMaxIssues(options, childOptions, issues.length);
         }
 
-        issues = concatIssues(issues, result);
         continue;
       }
 
@@ -162,10 +167,11 @@ export class SetShape<ValueShape extends AnyShape>
 
     let isChanged = false;
     let issues = null;
+    let childOptions = options;
 
     for (let i = 0; i < outputValues.length; ++i) {
       const value = outputValues[i];
-      const result: Result = await valueShape['_applyAsync'](value, options, nonce);
+      const result: Result = await valueShape['_applyAsync'](value, childOptions, nonce);
 
       if (result === null) {
         continue;
@@ -173,12 +179,16 @@ export class SetShape<ValueShape extends AnyShape>
 
       if (isArray(result)) {
         unshiftIssuesPath(result, i);
+        issues = concatIssues(issues, result);
 
-        if (options.isEarlyReturn) {
-          return result;
+        if (options.maxIssues !== undefined) {
+          if (issues.length >= options.maxIssues) {
+            return issues;
+          }
+
+          childOptions = reduceMaxIssues(options, childOptions, issues.length);
         }
 
-        issues = concatIssues(issues, result);
         continue;
       }
 

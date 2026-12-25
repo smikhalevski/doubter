@@ -15,10 +15,10 @@ import {
   captureIssues,
   composeOperations,
   defaultParseOptions,
-  earlyReturnParseOptions,
   nextNonce,
   ok,
   Promisify,
+  singleIssueParseOptions,
   throwSyncUnsupported,
   toDeepPartialShape,
 } from '../internal/shapes.js';
@@ -1090,8 +1090,8 @@ Object.defineProperties(Shape.prototype, {
         return defineReadonlyProperty<Shape['try']>(this, 'try', throwSyncUnsupported);
       }
 
-      return defineReadonlyProperty<Shape['try']>(this, 'try', (input, options) => {
-        const result = this._apply(input, options || defaultParseOptions, nextNonce());
+      return defineReadonlyProperty<Shape['try']>(this, 'try', (input, options = defaultParseOptions) => {
+        const result = this._apply(input, options, nextNonce());
 
         if (result === null) {
           return ok(input);
@@ -1108,8 +1108,8 @@ Object.defineProperties(Shape.prototype, {
     configurable: true,
 
     get(this: Shape) {
-      return defineReadonlyProperty<Shape['tryAsync']>(this, 'tryAsync', (input, options) => {
-        return this._applyAsync(input, options || defaultParseOptions, nextNonce()).then(result => {
+      return defineReadonlyProperty<Shape['tryAsync']>(this, 'tryAsync', (input, options = defaultParseOptions) => {
+        return this._applyAsync(input, options, nextNonce()).then(result => {
           if (result === null) {
             return ok(input);
           }
@@ -1130,8 +1130,8 @@ Object.defineProperties(Shape.prototype, {
         return defineReadonlyProperty<Shape['parse']>(this, 'parse', throwSyncUnsupported);
       }
 
-      return defineReadonlyProperty<Shape['parse']>(this, 'parse', (input, options) => {
-        const result = this._apply(input, options || defaultParseOptions, nextNonce());
+      return defineReadonlyProperty<Shape['parse']>(this, 'parse', (input, options = defaultParseOptions) => {
+        const result = this._apply(input, options, nextNonce());
 
         if (result === null) {
           return input;
@@ -1148,8 +1148,8 @@ Object.defineProperties(Shape.prototype, {
     configurable: true,
 
     get(this: Shape) {
-      return defineReadonlyProperty<Shape['parseAsync']>(this, 'parseAsync', (input, options) => {
-        return this._applyAsync(input, options || defaultParseOptions, nextNonce()).then(result => {
+      return defineReadonlyProperty<Shape['parseAsync']>(this, 'parseAsync', (input, options = defaultParseOptions) => {
+        return this._applyAsync(input, options, nextNonce()).then(result => {
           if (result === null) {
             return input;
           }
@@ -1173,8 +1173,8 @@ Object.defineProperties(Shape.prototype, {
       return defineReadonlyProperty(
         this,
         'parseOrDefault',
-        (input: unknown, defaultValue?: unknown, options?: ParseOptions) => {
-          const result = this._apply(input, options || earlyReturnParseOptions, nextNonce());
+        (input: unknown, defaultValue?: unknown, options = singleIssueParseOptions) => {
+          const result = this._apply(input, options, nextNonce());
 
           if (result === null) {
             return input;
@@ -1195,8 +1195,8 @@ Object.defineProperties(Shape.prototype, {
       return defineReadonlyProperty(
         this,
         'parseOrDefaultAsync',
-        (input: unknown, defaultValue?: unknown, options?: ParseOptions) => {
-          return this._applyAsync(input, options || earlyReturnParseOptions, nextNonce()).then(result => {
+        (input: unknown, defaultValue?: unknown, options = singleIssueParseOptions) => {
+          return this._applyAsync(input, options, nextNonce()).then(result => {
             if (result === null) {
               return input;
             }

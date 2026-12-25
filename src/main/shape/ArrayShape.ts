@@ -3,7 +3,13 @@ import { CODE_TYPE_ARRAY, CODE_TYPE_TUPLE, MESSAGE_TYPE_ARRAY, MESSAGE_TYPE_TUPL
 import { toArrayIndex } from '../internal/arrays.js';
 import { arrayInputs, unknownInputs } from '../internal/inputs.js';
 import { isArray } from '../internal/lang.js';
-import { areAsyncShapes, concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
+import {
+  areAsyncShapes,
+  concatIssues,
+  reduceMaxIssues,
+  toDeepPartialShape,
+  unshiftIssuesPath,
+} from '../internal/shapes.js';
 import { Type } from '../Type.js';
 import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
@@ -161,6 +167,7 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
 
     let output = this._toArray(input);
     let issues = null;
+    let childOptions = options;
 
     if (output === null) {
       return [this._createTypeIssue(input, options)];
@@ -172,7 +179,7 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
     for (let i = 0; i < outputLength; ++i) {
       const value = output[i];
       const valueShape = i < headShapesLength ? headShapes[i] : restShape!;
-      const result = valueShape['_apply'](value, options, nonce);
+      const result = valueShape['_apply'](value, childOptions, nonce);
 
       if (result === null) {
         continue;
@@ -180,12 +187,16 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
 
       if (isArray(result)) {
         unshiftIssuesPath(result, i);
+        issues = concatIssues(issues, result);
 
-        if (options.isEarlyReturn) {
-          return result;
+        if (options.maxIssues !== undefined) {
+          if (issues.length >= options.maxIssues) {
+            return issues;
+          }
+
+          childOptions = reduceMaxIssues(options, childOptions, issues.length);
         }
 
-        issues = concatIssues(issues, result);
         continue;
       }
 
@@ -215,6 +226,7 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
 
     let output = this._toArray(input);
     let issues = null;
+    let childOptions = options;
 
     if (output === null) {
       return [this._createTypeIssue(input, options)];
@@ -227,8 +239,8 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
       const value = output[i];
       const valueShape = i < headShapesLength ? headShapes[i] : restShape!;
       const result: Result = valueShape.isAsync
-        ? await valueShape['_applyAsync'](value, options, nonce)
-        : valueShape['_apply'](value, options, nonce);
+        ? await valueShape['_applyAsync'](value, childOptions, nonce)
+        : valueShape['_apply'](value, childOptions, nonce);
 
       if (result === null) {
         continue;
@@ -236,12 +248,16 @@ export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extend
 
       if (isArray(result)) {
         unshiftIssuesPath(result, i);
+        issues = concatIssues(issues, result);
 
-        if (options.isEarlyReturn) {
-          return result;
+        if (options.maxIssues !== undefined) {
+          if (issues.length >= options.maxIssues) {
+            return issues;
+          }
+
+          childOptions = reduceMaxIssues(options, childOptions, issues.length);
         }
 
-        issues = concatIssues(issues, result);
         continue;
       }
 

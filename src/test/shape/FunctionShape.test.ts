@@ -121,10 +121,10 @@ describe('FunctionShape', () => {
     test('sets options', () => {
       const cbMock = vi.fn();
 
-      new FunctionShape(emptyArgsShape.check(cbMock), null, null).strict({ isEarlyReturn: true }).ensure(() => null)();
+      new FunctionShape(emptyArgsShape.check(cbMock), null, null).strict({ maxIssues: 1 }).ensure(() => null)();
 
       expect(cbMock).toHaveBeenCalledTimes(1);
-      expect(cbMock).toHaveBeenNthCalledWith(1, [], undefined, { isEarlyReturn: true });
+      expect(cbMock).toHaveBeenNthCalledWith(1, [], undefined, { maxIssues: 1 });
     });
 
     test('ensures a function signature', () => {
@@ -171,7 +171,7 @@ describe('FunctionShape', () => {
       expect(fnMock).toHaveBeenNthCalledWith(1, 'aaa');
 
       expect(argShape._apply).toHaveBeenCalledTimes(1);
-      expect(argShape._apply).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+      expect(argShape._apply).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
     });
 
     test('raises an issue if this is invalid', () => {
@@ -195,10 +195,10 @@ describe('FunctionShape', () => {
       );
     });
 
-    test('raises an issue if an argument is invalid in an early-return mode', () => {
+    test('raises an issue if an argument is invalid when maxIssues is 1', () => {
       const shape = new FunctionShape(new ArrayShape([new StringShape(), new NumberShape()], null), null, null);
 
-      expect(() => shape.ensure(() => null, { isEarlyReturn: true }).call(undefined, 111, 'aaa')).toThrow(
+      expect(() => shape.ensure(() => null, { maxIssues: 1 }).call(undefined, 111, 'aaa')).toThrow(
         new ValidationError([
           {
             code: CODE_TYPE_STRING,
@@ -208,6 +208,22 @@ describe('FunctionShape', () => {
             param: undefined,
             meta: undefined,
           },
+        ])
+      );
+    });
+
+    test('raises the maximum number of issues', () => {
+      const argsShape = new ArrayShape([], null)
+        .check(() => [{ code: 'xxx' }])
+        .check(() => [{ code: 'yyy' }])
+        .check(() => [{ code: 'zzz' }]);
+
+      const shape = new FunctionShape(argsShape, null, null);
+
+      expect(() => shape.ensure(() => null, { maxIssues: 2 })()).toThrow(
+        new ValidationError([
+          { code: 'xxx', path: ['arguments'] },
+          { code: 'yyy', path: ['arguments'] },
         ])
       );
     });
@@ -278,7 +294,7 @@ describe('FunctionShape', () => {
       expect(fnMock).toHaveBeenNthCalledWith(1, 'aaa');
 
       expect(argShape._apply).toHaveBeenCalledTimes(1);
-      expect(argShape._apply).toHaveBeenNthCalledWith(1, 'aaa', { isEarlyReturn: false }, 0);
+      expect(argShape._apply).toHaveBeenNthCalledWith(1, 'aaa', {}, 0);
     });
 
     test('raises an issue if this is invalid', async () => {
@@ -302,10 +318,10 @@ describe('FunctionShape', () => {
       );
     });
 
-    test('raises an issue if an argument is invalid in an early-return mode', async () => {
+    test('raises an issue if an argument is invalid when maxIssues is 1', async () => {
       const shape = new FunctionShape(new ArrayShape([new StringShape(), new NumberShape()], null), null, null);
 
-      await expect(shape.ensureAsync(() => null, { isEarlyReturn: true }).call(undefined, 111, 'aaa')).rejects.toEqual(
+      await expect(shape.ensureAsync(() => null, { maxIssues: 1 }).call(undefined, 111, 'aaa')).rejects.toEqual(
         new ValidationError([
           {
             code: CODE_TYPE_STRING,
@@ -315,6 +331,22 @@ describe('FunctionShape', () => {
             param: undefined,
             meta: undefined,
           },
+        ])
+      );
+    });
+
+    test('raises the maximum number of issues', async () => {
+      const argsShape = new ArrayShape([], null)
+        .check(() => [{ code: 'xxx' }])
+        .check(() => [{ code: 'yyy' }])
+        .check(() => [{ code: 'zzz' }]);
+
+      const shape = new FunctionShape(argsShape, null, null);
+
+      await expect(shape.ensureAsync(() => null, { maxIssues: 2 })()).rejects.toEqual(
+        new ValidationError([
+          { code: 'xxx', path: ['arguments'] },
+          { code: 'yyy', path: ['arguments'] },
         ])
       );
     });

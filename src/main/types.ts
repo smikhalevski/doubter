@@ -337,11 +337,13 @@ export interface ParameterizedRefineOptions<Param> extends RefineOptions {
  */
 export interface ParseOptions {
   /**
-   * If `true` then parsing is aborted after the first issue is encountered.
+   * The maximum number of issues to collect. Parsing is aborted after the limit is reached. By default, all issues are
+   * collected.
    *
-   * @default false
+   * After issues are raised, nested shapes receive options with the number of issues that can still be raised. Issues
+   * returned from a callback aren't removed, so a callback that returns several issues at once may exceed the limit.
    */
-  isEarlyReturn?: boolean;
+  maxIssues?: number;
 
   /**
    * The custom context.

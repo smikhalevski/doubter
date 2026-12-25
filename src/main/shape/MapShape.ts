@@ -3,7 +3,7 @@ import { NEVER } from '../coerce/never.js';
 import { CODE_TYPE_MAP, MESSAGE_TYPE_MAP } from '../constants.js';
 import { mapInputs } from '../internal/inputs.js';
 import { isArray } from '../internal/lang.js';
-import { concatIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
+import { concatIssues, reduceMaxIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
 import { Type } from '../Type.js';
 import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
@@ -122,6 +122,7 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
     // Allocated only if some entries were changed
     let outputEntries: [unknown, unknown][] | null = null;
     let issues = null;
+    let childOptions = options;
     let index = -1;
 
     for (const entry of entries) {
@@ -131,34 +132,40 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
 
       index++;
 
-      const keyResult = keyShape['_apply'](key, options, nonce);
+      const keyResult = keyShape['_apply'](key, childOptions, nonce);
 
       if (keyResult !== null) {
         if (isArray(keyResult)) {
           unshiftIssuesPath(keyResult, key);
-
-          if (options.isEarlyReturn) {
-            return keyResult;
-          }
-
           issues = concatIssues(issues, keyResult);
+
+          if (options.maxIssues !== undefined) {
+            if (issues.length >= options.maxIssues) {
+              return issues;
+            }
+
+            childOptions = reduceMaxIssues(options, childOptions, issues.length);
+          }
         } else {
           isChanged = true;
           key = keyResult.value;
         }
       }
 
-      const valueResult = valueShape['_apply'](value, options, nonce);
+      const valueResult = valueShape['_apply'](value, childOptions, nonce);
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {
           unshiftIssuesPath(valueResult, key);
-
-          if (options.isEarlyReturn) {
-            return valueResult;
-          }
-
           issues = concatIssues(issues, valueResult);
+
+          if (options.maxIssues !== undefined) {
+            if (issues.length >= options.maxIssues) {
+              return issues;
+            }
+
+            childOptions = reduceMaxIssues(options, childOptions, issues.length);
+          }
         } else {
           isChanged = true;
           value = valueResult.value;
@@ -198,6 +205,7 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
 
     let isOutputChanged = !(input instanceof Map);
     let issues = null;
+    let childOptions = options;
 
     for (let i = 0; i < outputEntries.length; ++i) {
       let key = outputEntries[i][0];
@@ -205,18 +213,21 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
       let isChanged = false;
 
       const keyResult: Result = keyShape.isAsync
-        ? await keyShape['_applyAsync'](key, options, nonce)
-        : keyShape['_apply'](key, options, nonce);
+        ? await keyShape['_applyAsync'](key, childOptions, nonce)
+        : keyShape['_apply'](key, childOptions, nonce);
 
       if (keyResult !== null) {
         if (isArray(keyResult)) {
           unshiftIssuesPath(keyResult, key);
-
-          if (options.isEarlyReturn) {
-            return keyResult;
-          }
-
           issues = concatIssues(issues, keyResult);
+
+          if (options.maxIssues !== undefined) {
+            if (issues.length >= options.maxIssues) {
+              return issues;
+            }
+
+            childOptions = reduceMaxIssues(options, childOptions, issues.length);
+          }
         } else {
           isChanged = true;
           key = keyResult.value;
@@ -224,18 +235,21 @@ export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
       }
 
       const valueResult: Result = valueShape.isAsync
-        ? await valueShape['_applyAsync'](value, options, nonce)
-        : valueShape['_apply'](value, options, nonce);
+        ? await valueShape['_applyAsync'](value, childOptions, nonce)
+        : valueShape['_apply'](value, childOptions, nonce);
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {
           unshiftIssuesPath(valueResult, key);
-
-          if (options.isEarlyReturn) {
-            return valueResult;
-          }
-
           issues = concatIssues(issues, valueResult);
+
+          if (options.maxIssues !== undefined) {
+            if (issues.length >= options.maxIssues) {
+              return issues;
+            }
+
+            childOptions = reduceMaxIssues(options, childOptions, issues.length);
+          }
         } else {
           isChanged = true;
           value = valueResult.value;

@@ -46,7 +46,7 @@ describe('PromiseShape', () => {
     });
 
     expect(cbMock).toHaveBeenCalledTimes(1);
-    expect(cbMock).toHaveBeenNthCalledWith(1, input, undefined, { isEarlyReturn: false });
+    expect(cbMock).toHaveBeenNthCalledWith(1, input, undefined, {});
   });
 
   test('returns the same promise if the resolved value did not change', () => {
@@ -130,7 +130,27 @@ describe('PromiseShape', () => {
       });
 
       expect(checkMock).toHaveBeenCalledTimes(1);
-      expect(checkMock).toHaveBeenNthCalledWith(1, input, undefined, { isEarlyReturn: false });
+      expect(checkMock).toHaveBeenNthCalledWith(1, input, undefined, {});
+    });
+
+    test('does not apply operations after the maximum number of issues is reached', async () => {
+      const checkMock = vi.fn(() => [{ code: 'yyy' }]);
+
+      const shape = new PromiseShape(new Shape().check(() => [{ code: 'xxx' }])).check(checkMock);
+
+      await expect(shape.tryAsync(Promise.resolve('aaa'), { maxIssues: 1 })).resolves.toEqual({
+        ok: false,
+        issues: [{ code: 'xxx' }],
+      });
+
+      expect(checkMock).not.toHaveBeenCalled();
+
+      await expect(shape.tryAsync(Promise.resolve('aaa'), { maxIssues: 2 })).resolves.toEqual({
+        ok: false,
+        issues: [{ code: 'xxx' }, { code: 'yyy' }],
+      });
+
+      expect(checkMock).toHaveBeenCalledTimes(1);
     });
 
     test('returns the same promise if the resolved value did not change', async () => {

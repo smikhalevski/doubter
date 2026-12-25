@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import * as d from '../../main/index.js';
-import { addCheckOperation, CheckOperation, unshiftIssuesPath } from '../../main/internal/shapes.js';
+import { addCheckOperation, CheckOperation, reduceMaxIssues, unshiftIssuesPath } from '../../main/internal/shapes.js';
 
 describe('addCheckOperation', () => {
   test('adds an operation that raises an issue if the predicate returns false', () => {
@@ -65,5 +65,33 @@ describe('unshiftIssuesPath', () => {
     unshiftIssuesPath(issues, 111);
 
     expect(issues).toEqual([{ path: [111] }]);
+  });
+});
+
+describe('reduceMaxIssues', () => {
+  test('returns a copy of options with the limit that is left', () => {
+    const options = Object.freeze({ maxIssues: 5, context: 111, messages: { aaa: 'bbb' } });
+
+    const childOptions = reduceMaxIssues(options, options, 2);
+
+    expect(childOptions).not.toBe(options);
+    expect(childOptions).toEqual({ maxIssues: 3, context: 111, messages: { aaa: 'bbb' } });
+    expect(childOptions.messages).toBe(options.messages);
+  });
+
+  test('updates options that were returned by the previous call', () => {
+    const options = { maxIssues: 5 };
+
+    const childOptions = reduceMaxIssues(options, options, 2);
+
+    expect(reduceMaxIssues(options, childOptions, 4)).toBe(childOptions);
+    expect(childOptions.maxIssues).toBe(1);
+    expect(options.maxIssues).toBe(5);
+  });
+
+  test('returns the same options if there is no limit', () => {
+    const options = Object.freeze({ context: 111 });
+
+    expect(reduceMaxIssues(options, options, 2)).toBe(options);
   });
 });

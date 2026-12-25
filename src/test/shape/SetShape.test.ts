@@ -42,16 +42,16 @@ describe('SetShape', () => {
     expect(result).toEqual({ ok: true, value: input });
     expect(result.value).toBe(input);
     expect(valueShape._apply).toHaveBeenCalledTimes(2);
-    expect(valueShape._apply).toHaveBeenNthCalledWith(1, 111, { isEarlyReturn: false }, 0);
-    expect(valueShape._apply).toHaveBeenNthCalledWith(2, 222, { isEarlyReturn: false }, 0);
+    expect(valueShape._apply).toHaveBeenNthCalledWith(1, 111, {}, 0);
+    expect(valueShape._apply).toHaveBeenNthCalledWith(2, 222, {}, 0);
   });
 
-  test('raises a single issue captured by the value shape in an early-return mode', () => {
+  test('raises a single issue captured by the value shape when maxIssues is 1', () => {
     const valueShape = new Shape().check(() => [{ code: 'xxx' }]);
 
     const shape = new SetShape(valueShape);
 
-    expect(shape.try(new Set(['aaa', 'bbb']), { isEarlyReturn: true })).toEqual({
+    expect(shape.try(new Set(['aaa', 'bbb']), { maxIssues: 1 })).toEqual({
       ok: false,
       issues: [{ code: 'xxx', path: [0] }],
     });
@@ -69,6 +69,35 @@ describe('SetShape', () => {
         { code: 'xxx', path: [1] },
       ],
     });
+  });
+
+  test('stops after the maximum number of issues is reached', () => {
+    const valueShape = new MockShape().check(() => [{ code: 'xxx' }]);
+
+    const shape = new SetShape(valueShape);
+
+    expect(shape.try(new Set(['aaa', 'bbb', 'ccc']), { maxIssues: 2 })).toEqual({
+      ok: false,
+      issues: [
+        { code: 'xxx', path: [0] },
+        { code: 'xxx', path: [1] },
+      ],
+    });
+
+    expect(valueShape._apply).toHaveBeenCalledTimes(2);
+  });
+
+  test('passes the number of issues that can still be raised to the value shape', () => {
+    const maxIssuesLog: unknown[] = [];
+
+    const valueShape = new Shape().check((_value, _param, options) => {
+      maxIssuesLog.push(options.maxIssues);
+      return [{ code: 'xxx' }];
+    });
+
+    new SetShape(valueShape).try(new Set(['aaa', 'bbb', 'ccc', 'ddd']), { maxIssues: 3 });
+
+    expect(maxIssuesLog).toEqual([3, 2, 1]);
   });
 
   test('returns a new set if some values were converted', () => {
@@ -223,11 +252,11 @@ describe('SetShape', () => {
       expect(result).toEqual({ ok: true, value: input });
       expect(result.value).toBe(input);
       expect(valueShape._applyAsync).toHaveBeenCalledTimes(2);
-      expect(valueShape._applyAsync).toHaveBeenNthCalledWith(1, 111, { isEarlyReturn: false }, 0);
-      expect(valueShape._applyAsync).toHaveBeenNthCalledWith(2, 222, { isEarlyReturn: false }, 0);
+      expect(valueShape._applyAsync).toHaveBeenNthCalledWith(1, 111, {}, 0);
+      expect(valueShape._applyAsync).toHaveBeenNthCalledWith(2, 222, {}, 0);
     });
 
-    test('does not apply value shape if the previous value raised an issue in an early-return mode', async () => {
+    test('does not apply value shape if the previous value raised an issue when maxIssues is 1', async () => {
       const cbMock = vi
         .fn()
         .mockReturnValueOnce(undefined)
@@ -239,11 +268,40 @@ describe('SetShape', () => {
 
       const input = new Set([111, 222, 333]);
 
-      await shape.tryAsync(input, { isEarlyReturn: true });
+      await shape.tryAsync(input, { maxIssues: 1 });
 
       expect(valueShape._applyAsync).toHaveBeenCalledTimes(2);
-      expect(valueShape._applyAsync).toHaveBeenNthCalledWith(1, 111, { isEarlyReturn: true }, 0);
-      expect(valueShape._applyAsync).toHaveBeenNthCalledWith(2, 222, { isEarlyReturn: true }, 0);
+      expect(valueShape._applyAsync).toHaveBeenNthCalledWith(1, 111, { maxIssues: 1 }, 0);
+      expect(valueShape._applyAsync).toHaveBeenNthCalledWith(2, 222, { maxIssues: 1 }, 0);
+    });
+
+    test('stops after the maximum number of issues is reached', async () => {
+      const valueShape = new AsyncMockShape().check(() => [{ code: 'xxx' }]);
+
+      const shape = new SetShape(valueShape);
+
+      await expect(shape.tryAsync(new Set(['aaa', 'bbb', 'ccc']), { maxIssues: 2 })).resolves.toEqual({
+        ok: false,
+        issues: [
+          { code: 'xxx', path: [0] },
+          { code: 'xxx', path: [1] },
+        ],
+      });
+
+      expect(valueShape._applyAsync).toHaveBeenCalledTimes(2);
+    });
+
+    test('passes the number of issues that can still be raised to the value shape', async () => {
+      const maxIssuesLog: unknown[] = [];
+
+      const valueShape = new AsyncMockShape().check((_value, _param, options) => {
+        maxIssuesLog.push(options.maxIssues);
+        return [{ code: 'xxx' }];
+      });
+
+      await new SetShape(valueShape).tryAsync(new Set(['aaa', 'bbb', 'ccc', 'ddd']), { maxIssues: 3 });
+
+      expect(maxIssuesLog).toEqual([3, 2, 1]);
     });
 
     test('returns a new set if some values were converted', async () => {
