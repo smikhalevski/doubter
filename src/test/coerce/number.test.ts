@@ -20,6 +20,22 @@ describe('coerceToNumber', () => {
     expect(coerceToNumber('aaa')).toBe(NEVER);
   });
 
+  test('does not coerce a blank string', () => {
+    expect(coerceToNumber('')).toBe(NEVER);
+    expect(coerceToNumber(' ')).toBe(NEVER);
+    expect(coerceToNumber('\t\r\n')).toBe(NEVER);
+    expect(coerceToNumber('\u00a0\u2028\ufeff')).toBe(NEVER);
+    expect(coerceToNumber([''])).toBe(NEVER);
+    expect(coerceToNumber([' '])).toBe(NEVER);
+    expect(coerceToNumber(new String(''))).toBe(NEVER);
+    expect(coerceToNumber(new String(' '))).toBe(NEVER);
+
+    expect(coerceToNumber('0')).toBe(0);
+    expect(coerceToNumber(' 0 ')).toBe(0);
+    expect(coerceToNumber([' 0 '])).toBe(0);
+    expect(coerceToNumber(' 111 ')).toBe(111);
+  });
+
   test('does not coerce NaN', () => {
     expect(coerceToNumber(NaN)).toBe(NEVER);
   });

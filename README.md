@@ -2867,6 +2867,13 @@ shape.parse('Unexpected');
 // ❌ ValidationError: type.bigint at /: Must be a bigint
 ```
 
+A blank string isn't converted:
+
+```ts
+shape.parse(' ');
+// ❌ ValidationError: type.bigint at /: Must be a bigint
+```
+
 Arrays with a single element are unwrapped and the value is coerced:
 
 ```ts
@@ -3847,6 +3854,13 @@ shape.parse('42');
 // ⮕ 42
 
 shape.parse('seventeen');
+// ❌ ValidationError: type.number at /: Must be a number
+```
+
+A blank string isn't converted:
+
+```ts
+shape.parse(' ');
 // ❌ ValidationError: type.number at /: Must be a number
 ```
 

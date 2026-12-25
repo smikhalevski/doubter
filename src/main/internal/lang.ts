@@ -66,6 +66,15 @@ export function isMapEntry(value: unknown): value is [unknown, unknown] {
 }
 
 /**
+ * Returns `true` if a string is empty or consists of whitespace characters only.
+ *
+ * @param value The string to check.
+ */
+export function isBlank(value: string): boolean {
+  return value.length === 0 || value.trim().length === 0;
+}
+
+/**
  * Returns the primitive value of
  * [a wrapper object](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures#primitive_values), or
  * returns the value as is.

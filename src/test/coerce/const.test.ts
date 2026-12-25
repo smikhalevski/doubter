@@ -16,6 +16,18 @@ describe('coerceToConst', () => {
     expect(coerceToConst(NaN, NaN)).toBe(NaN);
   });
 
+  test('does not coerce a blank string to a number or a bigint', () => {
+    expect(coerceToConst(0, '0')).toBe(0);
+    expect(coerceToConst(0, '')).toBe(NEVER);
+    expect(coerceToConst(0, ' ')).toBe(NEVER);
+    expect(coerceToConst(0, [''])).toBe(NEVER);
+
+    expect(coerceToConst(BigInt(0), '0')).toBe(BigInt(0));
+    expect(coerceToConst(BigInt(0), '')).toBe(NEVER);
+    expect(coerceToConst(BigInt(0), ' ')).toBe(NEVER);
+    expect(coerceToConst(BigInt(0), [''])).toBe(NEVER);
+  });
+
   test('coerces to a string', () => {
     expect(coerceToConst('111', 111)).toBe('111');
     expect(coerceToConst('111', [111])).toBe('111');

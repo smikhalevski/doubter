@@ -14,6 +14,22 @@ describe('coerceToBigInt', () => {
     expect(coerceToBigInt('aaa')).toBe(NEVER);
   });
 
+  test('does not coerce a blank string', () => {
+    expect(coerceToBigInt('')).toBe(NEVER);
+    expect(coerceToBigInt(' ')).toBe(NEVER);
+    expect(coerceToBigInt('\t\r\n')).toBe(NEVER);
+    expect(coerceToBigInt('\u00a0\u2028\ufeff')).toBe(NEVER);
+    expect(coerceToBigInt([''])).toBe(NEVER);
+    expect(coerceToBigInt([' '])).toBe(NEVER);
+    expect(coerceToBigInt(new String(''))).toBe(NEVER);
+    expect(coerceToBigInt(new String(' '))).toBe(NEVER);
+
+    expect(coerceToBigInt('0')).toBe(BigInt(0));
+    expect(coerceToBigInt(' 0 ')).toBe(BigInt(0));
+    expect(coerceToBigInt([' 0 '])).toBe(BigInt(0));
+    expect(coerceToBigInt(' 111 ')).toBe(BigInt(111));
+  });
+
   test('coerces a number', () => {
     expect(coerceToBigInt(111)).toBe(BigInt(111));
 

@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import {
   CODE_ANY_REFINE,
   CODE_TYPE_ARRAY,
+  CODE_TYPE_BIGINT,
   CODE_TYPE_BOOLEAN,
   CODE_TYPE_CONST,
   CODE_TYPE_NUMBER,
@@ -489,6 +490,9 @@ describe('wrappers', () => {
 
     expect(shape.parse(['111', 222, true])).toEqual([111, 222, 1]);
     expect(getCodes(shape.try(['aaa', 111]))).toEqual([[CODE_TYPE_NUMBER, [0]]]);
+    expect(getCodes(shape.try(['', 111]))).toEqual([[CODE_TYPE_NUMBER, [0]]]);
+    expect(getCodes(shape.try([' ', 111]))).toEqual([[CODE_TYPE_NUMBER, [0]]]);
+    expect(getCodes(d.array(d.bigint().coerce()).try([' ', '111']))).toEqual([[CODE_TYPE_BIGINT, [0]]]);
     expect(d.number().coerce().catch(222).parse('111')).toBe(111);
   });
 

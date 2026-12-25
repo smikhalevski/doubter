@@ -1,4 +1,4 @@
-import { getCanonicalValue, isArray } from '../internal/lang.js';
+import { getCanonicalValue, isArray, isBlank } from '../internal/lang.js';
 import { Type } from '../Type.js';
 import { NEVER } from './never.js';
 
@@ -26,7 +26,15 @@ export const numberCoercibleInputs: readonly unknown[] = Object.freeze([
 export function coerceToNumber(input: unknown): number {
   if (typeof input === 'string') {
     // The most common input is checked first
-    return (input = +input) === input ? (input as number) : NEVER;
+    const output = +input;
+
+    if (output !== 0) {
+      return output === output ? output : NEVER;
+    }
+
+    // A blank string is converted to 0, but it isn't a number. This is checked only if the output is 0,
+    // a check before the conversion slows down every string
+    return isBlank(input) ? NEVER : output;
   }
 
   if (isArray(input) && input.length === 1 && typeof (input = input[0]) === 'number') {
@@ -38,6 +46,10 @@ export function coerceToNumber(input: unknown): number {
   }
 
   input = getCanonicalValue(input);
+
+  if (typeof input === 'string' && isBlank(input)) {
+    return NEVER;
+  }
 
   if (
     (typeof input === 'string' || typeof input === 'boolean' || typeof input === 'number' || input instanceof Date) &&

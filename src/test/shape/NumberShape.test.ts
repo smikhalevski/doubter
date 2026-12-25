@@ -104,5 +104,17 @@ describe('NumberShape', () => {
         issues: [{ code: CODE_TYPE_NUMBER, input: ['aaa'], message: MESSAGE_TYPE_NUMBER }],
       });
     });
+
+    test('raises an issue if an input is a blank string', () => {
+      expect(new NumberShape().coerce().try('')).toEqual({
+        ok: false,
+        issues: [{ code: CODE_TYPE_NUMBER, input: '', message: MESSAGE_TYPE_NUMBER }],
+      });
+
+      expect(new NumberShape().coerce().try(' ')).toEqual({
+        ok: false,
+        issues: [{ code: CODE_TYPE_NUMBER, input: ' ', message: MESSAGE_TYPE_NUMBER }],
+      });
+    });
   });
 });

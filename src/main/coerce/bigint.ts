@@ -1,4 +1,4 @@
-import { getCanonicalValue, isArray } from '../internal/lang.js';
+import { getCanonicalValue, isArray, isBlank } from '../internal/lang.js';
 import { Type } from '../Type.js';
 import { NEVER } from './never.js';
 
@@ -28,17 +28,25 @@ export function coerceToBigInt(input: unknown): bigint {
   }
 
   if (input === null || input === undefined) {
-    return BigInt(0);
+    return 0n;
   }
 
   input = getCanonicalValue(input);
 
-  if (
-    typeof input === 'bigint' ||
-    typeof input === 'number' ||
-    typeof input === 'string' ||
-    typeof input === 'boolean'
-  ) {
+  if (typeof input === 'string') {
+    try {
+      const output = BigInt(input);
+
+      // A blank string is converted to 0n, but it isn't a bigint
+      if (output !== 0n || !isBlank(input)) {
+        return output;
+      }
+    } catch {}
+
+    return NEVER;
+  }
+
+  if (typeof input === 'bigint' || typeof input === 'number' || typeof input === 'boolean') {
     try {
       return BigInt(input);
     } catch {}

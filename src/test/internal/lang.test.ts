@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   getCanonicalValue,
+  isBlank,
   isEqual,
   isEqualOrSubclass,
   isIterableObject,
@@ -74,6 +75,30 @@ describe('isValidDate', () => {
 
   test('returns false if an object has the prototype of a date, but it is not a date', () => {
     expect(isValidDate(Object.create(Date.prototype))).toBe(false);
+  });
+});
+
+describe('isBlank', () => {
+  test('returns true if a string is empty', () => {
+    expect(isBlank('')).toBe(true);
+  });
+
+  test('returns true if a string consists of whitespace characters', () => {
+    expect(isBlank(' ')).toBe(true);
+    expect(isBlank('   ')).toBe(true);
+    expect(isBlank('\t\n\v\f\r')).toBe(true);
+    expect(isBlank('\u00a0\u1680\u2000\u200a\u2028\u2029\u202f\u205f\u3000\ufeff')).toBe(true);
+  });
+
+  test('returns false if a string has a non-whitespace character', () => {
+    expect(isBlank('0')).toBe(false);
+    expect(isBlank(' 0')).toBe(false);
+    expect(isBlank('0 ')).toBe(false);
+    expect(isBlank(' \n0\t ')).toBe(false);
+    expect(isBlank('~')).toBe(false);
+    expect(isBlank('\u007f')).toBe(false);
+    expect(isBlank('\u200b')).toBe(false);
+    expect(isBlank(' \u00e9')).toBe(false);
   });
 });
 

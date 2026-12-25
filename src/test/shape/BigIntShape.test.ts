@@ -50,5 +50,17 @@ describe('BigIntShape', () => {
         issues: [{ code: CODE_TYPE_BIGINT, input: ['aaa'], message: MESSAGE_TYPE_BIGINT }],
       });
     });
+
+    test('raises an issue if an input is a blank string', () => {
+      expect(new BigIntShape().coerce().try('')).toEqual({
+        ok: false,
+        issues: [{ code: CODE_TYPE_BIGINT, input: '', message: MESSAGE_TYPE_BIGINT }],
+      });
+
+      expect(new BigIntShape().coerce().try(' ')).toEqual({
+        ok: false,
+        issues: [{ code: CODE_TYPE_BIGINT, input: ' ', message: MESSAGE_TYPE_BIGINT }],
+      });
+    });
   });
 });
