@@ -2,17 +2,19 @@ import { expectTypeOf, test } from 'vitest';
 import * as d from '../../main/index.js';
 
 test('expected types', () => {
+  expectTypeOf(d.convert(() => 'aaa')).toEqualTypeOf<d.Shape<any, string>>();
+
   expectTypeOf(d.convert(() => 'aaa')['$inferInput']).toEqualTypeOf<any>();
 
   expectTypeOf(d.convert(() => 'aaa')['$inferOutput']).toEqualTypeOf<string>();
 
-  const shape = d
-    .object({
-      years: d.array(d.string()).convert(years => years.map(parseFloat)),
-    })
-    .deepPartial();
+  expectTypeOf(d.convert<string, number>(parseFloat)).toEqualTypeOf<d.Shape<string, number>>();
 
-  expectTypeOf(shape['$inferInput']).toEqualTypeOf<{ years?: string[] }>();
+  expectTypeOf(d.convert<string>(value => value)).toEqualTypeOf<d.Shape<string, string>>();
 
-  expectTypeOf(shape['$inferOutput']).toEqualTypeOf<{ years?: number[] }>();
+  expectTypeOf(d.convertAsync(() => Promise.resolve('aaa'))).toEqualTypeOf<d.Shape<any, string>>();
+
+  expectTypeOf(d.convertAsync<string, number>(value => Promise.resolve(parseFloat(value)))).toEqualTypeOf<
+    d.Shape<string, number>
+  >();
 });

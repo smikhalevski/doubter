@@ -62,17 +62,25 @@ export type InferInput<S extends AnyShape> = S['$inferInput'];
 export type InferOutput<S extends AnyShape> = S['$inferOutput'];
 
 /**
- * Excludes `U` from `T` only if `U` is a literal type.
+ * Excludes `U` from `T` only if `U` is a type of a single value: a literal, a unique symbol, `null` or `undefined`.
+ *
+ * A value is compared by its identity, so an object type, a primitive type or a union describes more values than the
+ * one that is excluded.
  */
 // prettier-ignore
 type ExcludeLiteral<T, U> =
+  [U] extends [object] ? T :
   number extends U ? T :
   string extends U ? T :
   symbol extends U ? T :
   bigint extends U ? T :
-  object extends U ? T :
-  boolean extends U ? T :
+  IsUnion<U> extends true ? T :
   Exclude<T, U>;
+
+/**
+ * `true` if `T` is a union, or `false` otherwise.
+ */
+type IsUnion<T, U = T> = T extends U ? ([U] extends [T] ? false : true) : never;
 
 /**
  * A shape should implement {@link DeepPartialProtocol} to support conversion to a deep partial alternative.
@@ -156,7 +164,7 @@ export type AllowShape<S extends AnyShape, AllowedValue> = ReplaceShape<S, Allow
  * @see {@link Shape.not}
  * @group Shapes
  */
-export interface NotShape<BaseShape extends AnyShape, ExcludedShape extends AnyShape>
+export interface NotShape<out BaseShape extends AnyShape, out ExcludedShape extends AnyShape>
   extends
     Shape<InferInput<BaseShape>, InferOutput<BaseShape>>,
     DeepPartialProtocol<NotShape<DeepPartialShape<BaseShape>, ExcludedShape>> {
@@ -178,7 +186,7 @@ export interface NotShape<BaseShape extends AnyShape, ExcludedShape extends AnyS
  * @template OutputValue The output value.
  * @group Shapes
  */
-export class Shape<InputValue = any, OutputValue = InputValue> {
+export class Shape<out InputValue = any, out OutputValue = InputValue> {
   /**
    * The shape input type.
    *
@@ -399,18 +407,32 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
   }
 
   /**
-   * Returns a shape that narrows the output type.
-   *
-   * @returns The shape with the narrowed output.
+   * Returns the shape as is, since there is no brand to add.
    */
-  brand<OutputBrand>(): BrandShape<this, unknown, OutputBrand>;
+  brand(): this;
+
+  // The shape that brand and refine return is built from the type parameter S, which is the type of the shape the
+  // method is called on. When the compiler checks that a shape is assignable to another shape, it erases type
+  // parameters of methods, so the intersection isn't built for every shape in a project.
 
   /**
    * Returns a shape that narrows both the input and output type.
    *
    * @returns The shape with the narrowed input and output.
+   * @template InputBrand The brand intersected with the input.
+   * @template OutputBrand The brand intersected with the output.
+   * @template S The branded shape.
    */
-  brand<InputBrand, OutputBrand>(): BrandShape<this, InputBrand, OutputBrand>;
+  brand<InputBrand, OutputBrand, S extends AnyShape = this>(): BrandShape<S, InputBrand, OutputBrand>;
+
+  /**
+   * Returns a shape that narrows the output type.
+   *
+   * @returns The shape with the narrowed output.
+   * @template OutputBrand The brand intersected with the output.
+   * @template S The branded shape.
+   */
+  brand<OutputBrand, S extends AnyShape = this>(): BrandShape<S, unknown, OutputBrand>;
 
   brand() {
     return this;
@@ -425,14 +447,16 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
    * @returns The shape with the narrowed output.
    * @template RefinedValue The narrowed output value.
    * @template Param The param that is passed to the operation when it is applied.
+   * @template S The refined shape.
    * @see {@link Shape.check}
    * @see {@link Shape.refineAsync}
    * @see [Refinements](https://megastack.dev/doubter#refinements)
    */
-  refine<RefinedValue extends OutputValue, Param>(
+  refine<RefinedValue extends OutputValue, Param, S extends AnyShape = this>(
+    this: S,
     cb: RefinePredicate<OutputValue, RefinedValue, Param>,
     options: ParameterizedRefineOptions<Param> | Message
-  ): RefineShape<this, RefinedValue>;
+  ): RefineShape<S, RefinedValue>;
 
   /**
    * Adds {@link Shape.addOperation a synchronous operation} that refines the shape output type with the
@@ -442,14 +466,16 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
    * @param options The operation options or the issue message.
    * @returns The shape with the narrowed output.
    * @template RefinedValue The narrowed output value.
+   * @template S The refined shape.
    * @see {@link Shape.check}
    * @see {@link Shape.refineAsync}
    * @see [Refinements](https://megastack.dev/doubter#refinements)
    */
-  refine<RefinedValue extends OutputValue>(
+  refine<RefinedValue extends OutputValue, S extends AnyShape = this>(
+    this: S,
     cb: RefinePredicate<OutputValue, RefinedValue>,
     options?: RefineOptions | Message
-  ): RefineShape<this, RefinedValue>;
+  ): RefineShape<S, RefinedValue>;
 
   /**
    * Adds {@link Shape.addOperation a synchronous operation} that checks that the output value conforms the predicate.
@@ -479,12 +505,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
    */
   refine(cb: OperationCallback<unknown, OutputValue>, options?: RefineOptions | Message): this;
 
-  refine(cb?: OperationCallback<unknown>, issueOptions?: RefineOptions | Message): Shape {
-    if (cb === undefined) {
-      // Unchecked refinement
-      return this;
-    }
-
+  refine(cb: OperationCallback<unknown>, issueOptions?: RefineOptions | Message): Shape {
     const { type = cb, param, tolerance, code = CODE_ANY_REFINE } = toIssueOptions(issueOptions);
 
     return this.addOperation(
@@ -646,7 +667,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
    *
    * @param cb The callback that converts the input value. Throw a {@link ValidationError} to notify that the conversion
    * cannot be successfully completed.
-   * @returns The {@link ConvertShape} instance.
+   * @returns The shape that converts the output.
    * @template ConvertedValue The value returned from the callback that converts the output value of this shape.
    * @see {@link Shape.convertAsync}
    * @see {@link Shape.alter}
@@ -658,7 +679,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
      */
     cb: (value: OutputValue, options: ParseOptions) => ConvertedValue
   ): Shape<InputValue, ConvertedValue> {
-    return this.to(new ConvertShape(cb));
+    return new ConvertPipeShape(this, new ConvertShape(cb));
   }
 
   /**
@@ -668,7 +689,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
    *
    * @param cb The callback that converts the input value asynchronously. The returned promise can be rejected with a
    * {@link ValidationError} to notify that the conversion cannot be successfully completed.
-   * @returns The {@link ConvertShape} instance.
+   * @returns The shape that converts the output.
    * @template ConvertedValue The value returned from the callback that converts the output value of this shape.
    * @see {@link Shape.convert}
    * @see {@link Shape.alterAsync}
@@ -680,7 +701,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
      */
     cb: (value: OutputValue, options: ParseOptions) => PromiseLike<ConvertedValue>
   ): Shape<InputValue, ConvertedValue> {
-    return this.to(new ConvertShape(cb, true));
+    return new ConvertPipeShape(this, new ConvertShape(cb, true));
   }
 
   /**
@@ -778,7 +799,7 @@ export class Shape<InputValue = any, OutputValue = InputValue> {
    * @template DefaultValue The value that is used as the replacement for `undefined` and `null`.
    */
   nullish<DefaultValue extends Any>(
-    defaultValue?: DefaultValue
+    defaultValue: DefaultValue
   ): ReplaceShape<ReplaceShape<this, null, DefaultValue>, undefined, DefaultValue>;
 
   nullish(defaultValue?: any) {
@@ -1217,7 +1238,7 @@ Object.defineProperties(Shape.prototype, {
  * @template ConvertedValue The output value of the callback that converts the input value.
  * @group Shapes
  */
-export class ConvertShape<ConvertedValue> extends Shape<any, ConvertedValue> {
+export class ConvertShape<out ConvertedValue> extends Shape<any, ConvertedValue> {
   /**
    * Creates the new {@link ConvertShape} instance.
    *
@@ -1279,7 +1300,7 @@ export class ConvertShape<ConvertedValue> extends Shape<any, ConvertedValue> {
  * @template OutputShape The output shape.
  * @group Shapes
  */
-export class PipeShape<InputShape extends AnyShape, OutputShape extends AnyShape>
+export class PipeShape<out InputShape extends AnyShape, out OutputShape extends AnyShape>
   extends Shape<InferInput<InputShape>, InferOutput<OutputShape>>
   implements DeepPartialProtocol<PipeShape<DeepPartialShape<InputShape>, DeepPartialShape<OutputShape>>>
 {
@@ -1383,6 +1404,17 @@ export class PipeShape<InputShape extends AnyShape, OutputShape extends AnyShape
 }
 
 /**
+ * The pipe to a converter that {@link Shape.convert} and {@link Shape.convertAsync} return.
+ *
+ * It isn't converted to a deep partial alternative, since the converter expects the output of the unchanged shape.
+ */
+class ConvertPipeShape extends PipeShape<AnyShape, AnyShape> {
+  deepPartial(): this {
+    return this;
+  }
+}
+
+/**
  * The shape that replaces an input value with an output value.
  *
  * @template BaseShape The shape that parses the input without the replaced value.
@@ -1390,7 +1422,7 @@ export class PipeShape<InputShape extends AnyShape, OutputShape extends AnyShape
  * @template OutputValue The output value that is used as the replacement for an input value.
  * @group Shapes
  */
-export class ReplaceShape<BaseShape extends AnyShape, InputValue, OutputValue>
+export class ReplaceShape<out BaseShape extends AnyShape, out InputValue, out OutputValue>
   extends Shape<InferInput<BaseShape> | InputValue, ExcludeLiteral<InferOutput<BaseShape>, InputValue> | OutputValue>
   implements DeepPartialProtocol<ReplaceShape<DeepPartialShape<BaseShape>, InputValue, OutputValue>>
 {
@@ -1478,7 +1510,7 @@ export class ReplaceShape<BaseShape extends AnyShape, InputValue, OutputValue>
  * @template DeniedValue The denied value.
  * @group Shapes
  */
-export class DenyShape<BaseShape extends AnyShape, DeniedValue>
+export class DenyShape<out BaseShape extends AnyShape, in out DeniedValue>
   extends Shape<ExcludeLiteral<InferInput<BaseShape>, DeniedValue>, ExcludeLiteral<InferOutput<BaseShape>, DeniedValue>>
   implements DeepPartialProtocol<DenyShape<DeepPartialShape<BaseShape>, DeniedValue>>
 {
@@ -1575,7 +1607,7 @@ export class DenyShape<BaseShape extends AnyShape, DeniedValue>
  * @template FallbackValue The fallback value.
  * @group Shapes
  */
-export class CatchShape<BaseShape extends AnyShape, FallbackValue>
+export class CatchShape<out BaseShape extends AnyShape, out FallbackValue>
   extends Shape<InferInput<BaseShape>, InferOutput<BaseShape> | FallbackValue>
   implements DeepPartialProtocol<CatchShape<DeepPartialShape<BaseShape>, FallbackValue>>
 {
@@ -1666,7 +1698,7 @@ export class CatchShape<BaseShape extends AnyShape, FallbackValue>
  * @template ExcludedShape The shape to which the output must not conform.
  * @group Shapes
  */
-export class ExcludeShape<BaseShape extends AnyShape, ExcludedShape extends AnyShape>
+export class ExcludeShape<out BaseShape extends AnyShape, in out ExcludedShape extends AnyShape>
   extends Shape<InferInput<BaseShape>, Exclude<InferOutput<BaseShape>, InferInput<ExcludedShape>>>
   implements DeepPartialProtocol<ExcludeShape<DeepPartialShape<BaseShape>, ExcludedShape>>
 {

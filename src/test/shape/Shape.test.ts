@@ -709,6 +709,39 @@ describe('Shape', () => {
       expect(cbMock.mock.calls[0][0]).toBeInstanceOf(Promise);
       await expect(cbMock.mock.calls[0][0]).resolves.toBe('__aaa');
     });
+
+    test('deep partial is not applied to a converted shape', () => {
+      const cbMock = vi.fn(value => value.key2.length);
+
+      const shape = new ObjectShape(
+        { key1: new ObjectShape({ key2: new StringShape() }, null).convert(cbMock) },
+        null
+      ).deepPartial();
+
+      expect(shape.parse({})).toEqual({});
+      expect(shape.parse({ key1: undefined })).toEqual({ key1: undefined });
+      expect(shape.parse({ key1: { key2: 'aaa' } })).toEqual({ key1: 3 });
+
+      expect(shape.try({ key1: {} })).toEqual({
+        ok: false,
+        issues: [{ code: CODE_TYPE_STRING, input: undefined, message: MESSAGE_TYPE_STRING, path: ['key1', 'key2'] }],
+      });
+
+      expect(cbMock).toHaveBeenCalledTimes(1);
+    });
+
+    test('deep partial is not applied to a clone of a converted shape', () => {
+      const convertShape = new ObjectShape({ key2: new StringShape() }, null).convert(value => value.key2.length);
+
+      const shape1 = new ObjectShape({ key1: convertShape.check(() => null) }, null).deepPartial();
+      const shape2 = new ObjectShape({ key1: convertShape.optional() }, null).deepPartial();
+
+      expect(shape1.parse({ key1: { key2: 'aaa' } })).toEqual({ key1: 3 });
+      expect(shape1.try({ key1: {} }).ok).toBe(false);
+
+      expect(shape2.parse({ key1: { key2: 'aaa' } })).toEqual({ key1: 3 });
+      expect(shape2.try({ key1: {} }).ok).toBe(false);
+    });
   });
 
   describe('convertAsync', () => {
@@ -722,6 +755,24 @@ describe('Shape', () => {
       expect((shape as PipeShape<any, any>).outputShape).toBeInstanceOf(ConvertShape);
       expect(((shape as PipeShape<any, any>).outputShape as ConvertShape<any>).converter).toBe(cb);
       expect(((shape as PipeShape<any, any>).outputShape as ConvertShape<any>).isAsync).toBe(true);
+    });
+
+    test('deep partial is not applied to an asynchronously converted shape', async () => {
+      const shape = new ObjectShape(
+        {
+          key1: new ObjectShape({ key2: new StringShape() }, null).convertAsync(value =>
+            Promise.resolve(value.key2.length)
+          ),
+        },
+        null
+      ).deepPartial();
+
+      await expect(shape.parseAsync({ key1: { key2: 'aaa' } })).resolves.toEqual({ key1: 3 });
+
+      await expect(shape.tryAsync({ key1: {} })).resolves.toEqual({
+        ok: false,
+        issues: [{ code: CODE_TYPE_STRING, input: undefined, message: MESSAGE_TYPE_STRING, path: ['key1', 'key2'] }],
+      });
     });
   });
 

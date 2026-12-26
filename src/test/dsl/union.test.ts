@@ -11,4 +11,8 @@ describe('union', () => {
 
     expect(d.or([d.string()])).toBeInstanceOf(d.UnionShape);
   });
+
+  test('unknown absorbs other types in a union', () => {
+    expect(d.or([d.string(), d.any()]).inputs).toEqual([Type.UNKNOWN]);
+  });
 });

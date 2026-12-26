@@ -13,7 +13,7 @@ import { IssueOptions, Message } from '../types.js';
 export function record<ValueShape extends AnyShape>(
   valueShape: ValueShape,
   options?: IssueOptions | Message
-): RecordShape<Shape, ValueShape>;
+): RecordShape<Shape<string>, ValueShape>;
 
 /**
  * Creates the shape that describes an object with keys and values that conform the given shapes.

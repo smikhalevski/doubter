@@ -30,16 +30,13 @@ export function function_<ArgShapes extends readonly [AnyShape, ...AnyShape[]] |
  *
  * @param argsShape The shape of the array of arguments.
  * @param options The issue options or the issue message.
- * @template InputArgs The array of input arguments.
- * @template OutputArgs The array of input arguments.
  * @template ArgsShape The shape of the array of arguments.
  * @group DSL
  */
-export function function_<
-  InputArgs extends readonly any[],
-  OutputArgs extends readonly any[],
-  ArgsShape extends Shape<InputArgs, OutputArgs>,
->(argsShape: ArgsShape, options?: IssueOptions | Message): FunctionShape<ArgsShape, null, null>;
+export function function_<ArgsShape extends Shape<readonly any[], readonly any[]>>(
+  argsShape: ArgsShape,
+  options?: IssueOptions | Message
+): FunctionShape<ArgsShape, null, null>;
 
 export function function_(argsShape?: Shape | AnyShape[] | IssueOptions | Message, options?: IssueOptions | Message) {
   if (isArray(argsShape)) {

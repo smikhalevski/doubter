@@ -11,7 +11,7 @@ const defaultShapeCache = new WeakMap<Function, InstanceShape<any>>();
  * @template Ctor The instance constructor.
  * @group DSL
  */
-export function instanceOf<Ctor extends new (...args: any[]) => any>(
+export function instanceOf<Ctor extends abstract new (...args: any) => any>(
   ctor: Ctor,
   options?: IssueOptions | Message
 ): InstanceShape<Ctor> {

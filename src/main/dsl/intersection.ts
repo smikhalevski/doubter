@@ -10,7 +10,7 @@ import { IssueOptions, Message } from '../types.js';
  * @template Shapes The tuple of intersected shapes.
  * @group DSL
  */
-export function intersection<Shapes extends [AnyShape, ...AnyShape[]]>(
+export function intersection<Shapes extends readonly [AnyShape, ...AnyShape[]]>(
   shapes: Shapes,
   options?: IssueOptions | Message
 ): IntersectionShape<Shapes> {

@@ -10,7 +10,7 @@ import { IssueOptions, Message } from '../types.js';
  * @template Shapes The tuple of united shapes.
  * @group DSL
  */
-export function union<Shapes extends [AnyShape, ...AnyShape[]]>(
+export function union<Shapes extends readonly [AnyShape, ...AnyShape[]]>(
   shapes: Shapes,
   options?: IssueOptions | Message
 ): UnionShape<Shapes> {

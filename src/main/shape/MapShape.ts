@@ -27,7 +27,7 @@ const mapCoercibleInputs: readonly unknown[] = Object.freeze([Type.MAP, Type.OBJ
  * @template ValueShape The value shape.
  * @group Shapes
  */
-export class MapShape<KeyShape extends AnyShape, ValueShape extends AnyShape>
+export class MapShape<out KeyShape extends AnyShape, out ValueShape extends AnyShape>
   extends Shape<Map<InferInput<KeyShape>, InferInput<ValueShape>>, Map<InferOutput<KeyShape>, InferOutput<ValueShape>>>
   implements DeepPartialProtocol<MapShape<DeepPartialShape<KeyShape>, OptionalDeepPartialShape<ValueShape>>>
 {

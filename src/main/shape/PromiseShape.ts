@@ -21,7 +21,7 @@ type DeepPartialPromiseShape<ValueShape extends AnyShape | null> = PromiseShape<
  * @template ValueShape The shape of the resolved value, or `null` if resolved value shouldn't be parsed.
  * @group Shapes
  */
-export class PromiseShape<ValueShape extends AnyShape | null>
+export class PromiseShape<out ValueShape extends AnyShape | null>
   extends Shape<InferPromise<ValueShape, '$inferInput'>, InferPromise<ValueShape, '$inferOutput'>>
   implements DeepPartialProtocol<DeepPartialPromiseShape<ValueShape>>
 {

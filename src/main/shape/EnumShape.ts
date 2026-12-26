@@ -15,7 +15,7 @@ import { Shape } from './Shape.js';
  * @template Value The union of allowed enum values.
  * @group Shapes
  */
-export class EnumShape<Value> extends Shape<Value> {
+export class EnumShape<out Value> extends Shape<Value> {
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
    */

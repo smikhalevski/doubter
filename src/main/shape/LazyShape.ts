@@ -5,6 +5,11 @@ import { captureIssues, copyOperations, ok, toDeepPartialShape } from '../intern
 import { Any, ParseOptions, Result } from '../types.js';
 import { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput, Shape } from './Shape.js';
 
+type DeepPartialLazyShape<ProvidedShape extends AnyShape> = LazyShape<
+  DeepPartialShape<ProvidedShape>,
+  InferInput<DeepPartialShape<ProvidedShape>>
+>;
+
 /**
  * Lazily loads a shape using the provider callback.
  *
@@ -12,10 +17,15 @@ import { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutpu
  * @template Pointer The value returned when a cyclic reference is detected.
  * @group Shapes
  */
-export class LazyShape<ProvidedShape extends AnyShape, Pointer>
+export class LazyShape<out ProvidedShape extends AnyShape, out Pointer>
   extends Shape<InferInput<ProvidedShape>, InferOutput<ProvidedShape> | Pointer>
-  implements DeepPartialProtocol<LazyShape<DeepPartialShape<ProvidedShape>, Pointer>>
+  implements DeepPartialProtocol<DeepPartialLazyShape<ProvidedShape>>
 {
+  /**
+   * The provider callback that returns the value that is used instead of a circular reference.
+   */
+  readonly pointerProvider: (value: any, options: ParseOptions) => Pointer;
+
   /**
    * The provider that caches the returned shape.
    */
@@ -52,12 +62,11 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
      * The provider callback that returns the shape to which {@link LazyShape} delegates input handling.
      */
     readonly shapeProvider: () => ProvidedShape,
-    /**
-     * The provider callback that returns the value that is used instead of a circular reference.
-     */
-    readonly pointerProvider: (value: InferInput<ProvidedShape>, options: ParseOptions) => Pointer
+    pointerProvider: (value: InferInput<ProvidedShape>, options: ParseOptions) => Pointer
   ) {
     super();
+
+    this.pointerProvider = pointerProvider;
 
     let providedShape: ProvidedShape | null = null;
     let isResolving = false;
@@ -100,7 +109,7 @@ export class LazyShape<ProvidedShape extends AnyShape, Pointer>
     return this.providedShape.at(key);
   }
 
-  deepPartial(): LazyShape<DeepPartialShape<ProvidedShape>, InferInput<DeepPartialShape<ProvidedShape>>> {
+  deepPartial(): DeepPartialLazyShape<ProvidedShape> {
     const { _cachingShapeProvider } = this;
 
     // The same shape must be returned every time, otherwise circular references cannot be detected

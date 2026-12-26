@@ -18,7 +18,7 @@ const setCoercibleInputs: readonly unknown[] = Object.freeze([Type.SET, Type.OBJ
  * @template ValueShape The value shape.
  * @group Shapes
  */
-export class SetShape<ValueShape extends AnyShape>
+export class SetShape<out ValueShape extends AnyShape>
   extends Shape<Set<InferInput<ValueShape>>, Set<InferOutput<ValueShape>>>
   implements DeepPartialProtocol<SetShape<OptionalDeepPartialShape<ValueShape>>>
 {

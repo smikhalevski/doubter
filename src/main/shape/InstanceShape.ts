@@ -19,7 +19,7 @@ import { Shape } from './Shape.js';
  * @template Ctor The class constructor.
  * @group Shapes
  */
-export class InstanceShape<Ctor extends new (...args: any) => any> extends Shape<InstanceType<Ctor>> {
+export class InstanceShape<out Ctor extends abstract new (...args: any) => any> extends Shape<InstanceType<Ctor>> {
   /**
    * The issue options or the issue message.
    */

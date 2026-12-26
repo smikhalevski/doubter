@@ -20,7 +20,7 @@ type DeepPartialUnionShape<Shapes extends readonly AnyShape[]> = UnionShape<{
  * @template Shapes The array of shapes that comprise a union.
  * @group Shapes
  */
-export class UnionShape<Shapes extends readonly AnyShape[]>
+export class UnionShape<out Shapes extends readonly AnyShape[]>
   extends Shape<InferInput<Shapes[number]>, InferOutput<Shapes[number]>>
   implements DeepPartialProtocol<DeepPartialUnionShape<Shapes>>
 {

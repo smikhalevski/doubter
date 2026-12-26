@@ -6,8 +6,6 @@ import { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutpu
 
 // prettier-ignore
 type ToReadonly<T> =
-  T extends null | undefined ? T :
-  T extends Array<infer V> ? readonly V[] :
   T extends Set<infer V> ? ReadonlySet<V> :
   T extends Map<infer K, infer V> ? ReadonlyMap<K, V> :
   T extends object ? Readonly<T> :
@@ -20,7 +18,7 @@ type ToReadonly<T> =
  * @template BaseShape The shape that parses the input.
  * @group Shapes
  */
-export class ReadonlyShape<BaseShape extends AnyShape>
+export class ReadonlyShape<out BaseShape extends AnyShape>
   extends Shape<InferInput<BaseShape>, ToReadonly<InferOutput<BaseShape>>>
   implements DeepPartialProtocol<ReadonlyShape<DeepPartialShape<BaseShape>>>
 {

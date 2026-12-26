@@ -46,7 +46,7 @@ type DeepPartialArrayShape<HeadShapes extends readonly AnyShape[], RestShape ext
  * @template RestShape The shape of rest elements, or `null` if there are no rest elements.
  * @group Shapes
  */
-export class ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extends AnyShape | null>
+export class ArrayShape<out HeadShapes extends readonly AnyShape[], out RestShape extends AnyShape | null>
   extends Shape<InferArray<HeadShapes, RestShape, '$inferInput'>, InferArray<HeadShapes, RestShape, '$inferOutput'>>
   implements DeepPartialProtocol<DeepPartialArrayShape<HeadShapes, RestShape>>
 {

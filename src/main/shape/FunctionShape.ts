@@ -24,12 +24,10 @@ export const KEY_RETURN = 'return';
 
 // prettier-ignore
 type InferOrDefault<
-  Shape extends AnyShape | null,
+  S extends AnyShape | null,
   InferSide extends '$inferInput' | '$inferOutput',
   DefaultValue = any,
-> = Shape extends null | undefined ? DefaultValue : Shape extends AnyShape ? Shape[InferSide] : DefaultValue;
-
-type ThisType<F> = F extends (this: infer T, ...args: any[]) => any ? T : any;
+> = S extends null | undefined ? DefaultValue : S extends AnyShape ? S[InferSide] : DefaultValue;
 
 /**
  * The shape of a function.
@@ -165,7 +163,7 @@ export class FunctionShape<
     fn: F,
     options?: ParseOptions
   ): (
-    this: InferOrDefault<ThisShape, '$inferInput', ThisType<F>>,
+    this: InferOrDefault<ThisShape, '$inferInput', ThisParameterType<F>>,
     ...args: InferInput<ArgsShape>
   ) => InferOrDefault<ReturnShape, '$inferOutput', ReturnType<F>>;
 
@@ -210,7 +208,7 @@ export class FunctionShape<
     fn: F,
     options?: ParseOptions
   ): (
-    this: InferOrDefault<ThisShape, '$inferInput', ThisType<F>>,
+    this: InferOrDefault<ThisShape, '$inferInput', ThisParameterType<F>>,
     ...args: InferInput<ArgsShape>
   ) => Promisify<InferOrDefault<ReturnShape, '$inferOutput', ReturnType<F>>>;
 

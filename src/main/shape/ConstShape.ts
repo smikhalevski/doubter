@@ -15,7 +15,7 @@ const undefinedInputs: readonly unknown[] = Object.freeze([undefined]);
  * @template Value The expected constant value.
  * @group Shapes
  */
-export class ConstShape<Value> extends Shape<Value> {
+export class ConstShape<out Value> extends Shape<Value> {
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
    */
