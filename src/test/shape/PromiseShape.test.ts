@@ -4,10 +4,11 @@ import {
   CODE_TYPE_STRING,
   MESSAGE_TYPE_PROMISE,
   MESSAGE_TYPE_STRING,
-} from '../../main/constants.js';
-import { ObjectShape, Ok, PromiseShape, Shape, StringShape } from '../../main/index.js';
-import { Type } from '../../main/Type.js';
-import { AsyncMockShape } from './mocks.js';
+} from '../../main/constants.ts';
+import type { Ok } from '../../main/index.ts';
+import { ObjectShape, PromiseShape, Shape, StringShape } from '../../main/index.ts';
+import { Type } from '../../main/Type.ts';
+import { AsyncMockShape } from './mocks.ts';
 
 describe('PromiseShape', () => {
   test('creates a PromiseShape', () => {

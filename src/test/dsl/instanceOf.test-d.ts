@@ -1,5 +1,5 @@
 import { expectTypeOf, test } from 'vitest';
-import * as d from '../../main/index.js';
+import * as d from '../../main/index.ts';
 
 class TestClass {
   aaa = 111;

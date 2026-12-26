@@ -1,6 +1,7 @@
-import { ArrayShape } from '../shape/ArrayShape.js';
-import { AnyShape, Shape } from '../shape/Shape.js';
-import { IssueOptions, Message } from '../types.js';
+import { ArrayShape } from '../shape/ArrayShape.ts';
+import type { AnyShape } from '../shape/Shape.ts';
+import { Shape } from '../shape/Shape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 /**
  * Creates the tuple shape.

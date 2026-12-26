@@ -22,12 +22,12 @@ import {
   MESSAGE_BIGINT_LT,
   MESSAGE_BIGINT_LTE,
   MESSAGE_BIGINT_MULTIPLE_OF,
-} from '../constants.js';
-import { addCheckOperation } from '../internal/shapes.js';
-import { BigIntShape } from '../shape/BigIntShape.js';
-import { IssueOptions, Message } from '../types.js';
+} from '../constants.ts';
+import { addCheckOperation } from '../internal/shapes.ts';
+import { BigIntShape } from '../shape/BigIntShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
-declare module '../core.js' {
+declare module '../core.ts' {
   export interface BigIntShape {
     /**
      * Constrains the bigint to be greater than zero.

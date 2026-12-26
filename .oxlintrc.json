@@ -3,6 +3,7 @@
   "plugins": ["import", "typescript", "unicorn", "oxc"],
   "rules": {
     "import/no-cycle": ["error", { "ignoreTypes": true }],
+    "typescript/consistent-type-imports": "error",
     "no-unused-vars": "off",
     "no-unsafe-finally": "off",
     "no-irregular-whitespace": "off",

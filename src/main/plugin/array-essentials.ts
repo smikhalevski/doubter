@@ -18,14 +18,15 @@ import {
   MESSAGE_ARRAY_INCLUDES,
   MESSAGE_ARRAY_MAX,
   MESSAGE_ARRAY_MIN,
-} from '../constants.js';
-import { addCheckOperation } from '../internal/shapes.js';
-import { ArrayShape } from '../shape/ArrayShape.js';
-import { AnyShape, Shape } from '../shape/Shape.js';
-import { IssueOptions, Message } from '../types.js';
-import { createIssue } from '../utils.js';
+} from '../constants.ts';
+import { addCheckOperation } from '../internal/shapes.ts';
+import { ArrayShape } from '../shape/ArrayShape.ts';
+import type { AnyShape } from '../shape/Shape.ts';
+import { Shape } from '../shape/Shape.ts';
+import type { IssueOptions, Message } from '../types.ts';
+import { createIssue } from '../utils.ts';
 
-declare module '../core.js' {
+declare module '../core.ts' {
   export interface ArrayShape<THeadShapes extends readonly AnyShape[], TRestShape extends AnyShape | null> {
     /**
      * Constrains the array length.

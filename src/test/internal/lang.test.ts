@@ -6,7 +6,7 @@ import {
   isEqualOrSubclass,
   isIterableObject,
   isValidDate,
-} from '../../main/internal/lang.js';
+} from '../../main/internal/lang.ts';
 
 describe('isEqual', () => {
   test('checks equality', () => {

@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { NeverShape, Shape } from '../../main/index.js';
+import type { Shape } from '../../main/index.ts';
+import { NeverShape } from '../../main/index.ts';
 
 test('NeverShape', () => {
   expectTypeOf(new NeverShape()['$inferInput']).toEqualTypeOf<never>();

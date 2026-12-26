@@ -1,12 +1,13 @@
-import { CODE_TYPE_OBJECT, MESSAGE_TYPE_OBJECT } from '../constants.js';
-import { objectInputs } from '../internal/inputs.js';
-import { isArray, isObject } from '../internal/lang.js';
-import { cloneRecord, restorePrototype, setProperty } from '../internal/objects.js';
-import { concatIssues, reduceMaxIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
-import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { ReadonlyShape } from './ReadonlyShape.js';
-import { AnyShape, DeepPartialProtocol, InferInput, InferOutput, OptionalDeepPartialShape, Shape } from './Shape.js';
+import { CODE_TYPE_OBJECT, MESSAGE_TYPE_OBJECT } from '../constants.ts';
+import { objectInputs } from '../internal/inputs.ts';
+import { isArray, isObject } from '../internal/lang.ts';
+import { cloneRecord, restorePrototype, setProperty } from '../internal/objects.ts';
+import { concatIssues, reduceMaxIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.ts';
+import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { ReadonlyShape } from './ReadonlyShape.ts';
+import type { AnyShape, DeepPartialProtocol, InferInput, InferOutput, OptionalDeepPartialShape } from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 /**
  * When this shape is used, keys of a record aren't checked.
@@ -28,6 +29,16 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
   implements DeepPartialProtocol<RecordShape<TKeyShape, OptionalDeepPartialShape<TValueShape>>>
 {
   /**
+   * The shape of record keys.
+   */
+  readonly keyShape: TKeyShape;
+
+  /**
+   * The shape of record values.
+   */
+  readonly valueShape: TValueShape;
+
+  /**
    * The issue options or the issue message.
    */
   protected _options;
@@ -41,18 +52,11 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
    * @template TKeyShape The shape of record keys.
    * @template TValueShape The shape of record values.
    */
-  constructor(
-    /**
-     * The shape of record keys.
-     */
-    readonly keyShape: TKeyShape,
-    /**
-     * The shape of record values.
-     */
-    readonly valueShape: TValueShape,
-    options?: IssueOptions | Message
-  ) {
+  constructor(keyShape: TKeyShape, valueShape: TValueShape, options?: IssueOptions | Message) {
     super();
+
+    this.keyShape = keyShape;
+    this.valueShape = valueShape;
 
     this._options = options;
   }

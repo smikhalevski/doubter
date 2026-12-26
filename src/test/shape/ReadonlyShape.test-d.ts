@@ -1,6 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
+import type { AnyShape } from '../../main/index.ts';
 import {
-  AnyShape,
   ArrayShape,
   BooleanShape,
   MapShape,
@@ -11,7 +11,7 @@ import {
   SetShape,
   Shape,
   StringShape,
-} from '../../main/index.js';
+} from '../../main/index.ts';
 
 const arrayShape = new ArrayShape<[], StringShape>([], new StringShape());
 

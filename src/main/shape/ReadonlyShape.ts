@@ -1,8 +1,9 @@
-import { isArray, isPlainObject } from '../internal/lang.js';
-import { restorePrototype } from '../internal/objects.js';
-import { toDeepPartialShape } from '../internal/shapes.js';
-import { ParseOptions, Result } from '../types.js';
-import { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput, Shape } from './Shape.js';
+import { isArray, isPlainObject } from '../internal/lang.ts';
+import { restorePrototype } from '../internal/objects.ts';
+import { toDeepPartialShape } from '../internal/shapes.ts';
+import type { ParseOptions, Result } from '../types.ts';
+import type { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput } from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 // prettier-ignore
 type ToReadonly<T> =
@@ -23,18 +24,20 @@ export class ReadonlyShape<out TBaseShape extends AnyShape>
   implements DeepPartialProtocol<ReadonlyShape<DeepPartialShape<TBaseShape>>>
 {
   /**
+   * The shape that parses the input.
+   */
+  readonly baseShape: TBaseShape;
+
+  /**
    * Creates the new {@link ReadonlyShape} instance.
    *
    * @param baseShape The shape that parses the input.
    * @template TBaseShape The shape that parses the input.
    */
-  constructor(
-    /**
-     * The shape that parses the input.
-     */
-    readonly baseShape: TBaseShape
-  ) {
+  constructor(baseShape: TBaseShape) {
     super();
+
+    this.baseShape = baseShape;
   }
 
   deepPartial(): ReadonlyShape<DeepPartialShape<TBaseShape>> {

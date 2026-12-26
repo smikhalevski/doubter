@@ -9,8 +9,8 @@ import {
   CODE_STRING_STARTS_WITH,
   CODE_STRING_URL,
   MESSAGE_STRING_NON_BLANK,
-} from '../../main/constants.js';
-import { StringShape } from '../../main/index.js';
+} from '../../main/constants.ts';
+import { StringShape } from '../../main/index.ts';
 
 describe('length', () => {
   test('raises if string length is not equal to', () => {

@@ -1,6 +1,6 @@
-import { getCanonicalValue, isArray, isBlank } from '../internal/lang.js';
-import { Type } from '../Type.js';
-import { NEVER } from './never.js';
+import { getCanonicalValue, isArray, isBlank } from '../internal/lang.ts';
+import { Type } from '../Type.ts';
+import { NEVER } from './never.ts';
 
 /**
  * The array of inputs that are coercible to a bigint with {@link coerceToBigInt}.

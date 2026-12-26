@@ -1,4 +1,4 @@
-import { getCanonicalValue, isArray, isIterableObject } from '../internal/lang.js';
+import { getCanonicalValue, isArray, isIterableObject } from '../internal/lang.ts';
 
 /**
  * Coerces a value to an array.

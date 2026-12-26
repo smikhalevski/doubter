@@ -1,9 +1,10 @@
-import { ERROR_SHAPE_EXPECTED } from '../constants.js';
-import { identity, isArray, isEqual } from '../internal/lang.js';
-import { defineReadonlyProperty } from '../internal/objects.js';
-import { captureIssues, copyOperations, ok, toDeepPartialShape } from '../internal/shapes.js';
-import { Any, ParseOptions, Result } from '../types.js';
-import { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput, Shape } from './Shape.js';
+import { ERROR_SHAPE_EXPECTED } from '../constants.ts';
+import { identity, isArray, isEqual } from '../internal/lang.ts';
+import { defineReadonlyProperty } from '../internal/objects.ts';
+import { captureIssues, copyOperations, ok, toDeepPartialShape } from '../internal/shapes.ts';
+import type { Any, ParseOptions, Result } from '../types.ts';
+import type { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput } from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 type DeepPartialLazyShape<TProvidedShape extends AnyShape> = LazyShape<
   DeepPartialShape<TProvidedShape>,
@@ -21,6 +22,11 @@ export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
   extends Shape<InferInput<TProvidedShape>, InferOutput<TProvidedShape> | TPointer>
   implements DeepPartialProtocol<DeepPartialLazyShape<TProvidedShape>>
 {
+  /**
+   * The provider callback that returns the shape to which {@link LazyShape} delegates input handling.
+   */
+  readonly shapeProvider: () => TProvidedShape;
+
   /**
    * The provider callback that returns the value that is used instead of a circular reference.
    */
@@ -58,14 +64,12 @@ export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
    * @template TPointer The value returned when a cyclic reference is detected.
    */
   constructor(
-    /**
-     * The provider callback that returns the shape to which {@link LazyShape} delegates input handling.
-     */
-    readonly shapeProvider: () => TProvidedShape,
+    shapeProvider: () => TProvidedShape,
     pointerProvider: (value: InferInput<TProvidedShape>, options: ParseOptions) => TPointer
   ) {
     super();
 
+    this.shapeProvider = shapeProvider;
     this.pointerProvider = pointerProvider;
 
     let providedShape: TProvidedShape | null = null;

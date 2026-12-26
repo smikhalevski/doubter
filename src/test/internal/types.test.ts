@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { distributeTypes, unionTypes } from '../../main/internal/types.js';
-import { Type } from '../../main/Type.js';
+import { distributeTypes, unionTypes } from '../../main/internal/types.ts';
+import { Type } from '../../main/Type.ts';
 
 test('unionTypes', () => {
   expect(unionTypes([])).toEqual([]);

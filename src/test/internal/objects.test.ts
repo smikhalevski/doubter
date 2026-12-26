@@ -6,7 +6,7 @@ import {
   restoreClone,
   restorePrototype,
   setProperty,
-} from '../../main/internal/objects.js';
+} from '../../main/internal/objects.ts';
 
 describe('setProperty', () => {
   test('sets object value', () => {
@@ -41,7 +41,7 @@ describe('hasOwn', () => {
     vi.resetModules();
     Object.hasOwn = undefined!;
 
-    const { hasOwn } = await import('../../main/internal/objects.js').finally(() => {
+    const { hasOwn } = await import('../../main/internal/objects.ts').finally(() => {
       Object.hasOwn = nativeHasOwn;
     });
 

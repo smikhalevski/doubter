@@ -1,5 +1,5 @@
-import { InstanceShape } from '../shape/InstanceShape.js';
-import { IssueOptions, Message } from '../types.js';
+import { InstanceShape } from '../shape/InstanceShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 const defaultShapeCache = new WeakMap<Function, InstanceShape<any>>();
 

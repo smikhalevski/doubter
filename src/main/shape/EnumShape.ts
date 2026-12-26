@@ -1,13 +1,13 @@
-import { coerceToConst, getConstCoercibleInputs } from '../coerce/const.js';
-import { NEVER } from '../coerce/never.js';
-import { CODE_TYPE_ENUM, MESSAGE_TYPE_ENUM } from '../constants.js';
-import { unique } from '../internal/arrays.js';
-import { getCanonicalValue, isArray } from '../internal/lang.js';
-import { hasOwn } from '../internal/objects.js';
-import { Type } from '../Type.js';
-import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { Shape } from './Shape.js';
+import { coerceToConst, getConstCoercibleInputs } from '../coerce/const.ts';
+import { NEVER } from '../coerce/never.ts';
+import { CODE_TYPE_ENUM, MESSAGE_TYPE_ENUM } from '../constants.ts';
+import { unique } from '../internal/arrays.ts';
+import { getCanonicalValue, isArray } from '../internal/lang.ts';
+import { hasOwn } from '../internal/objects.ts';
+import { Type } from '../Type.ts';
+import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { Shape } from './Shape.ts';
 
 /**
  * The shape of a value enumeration.
@@ -16,6 +16,11 @@ import { Shape } from './Shape.js';
  * @group Shapes
  */
 export class EnumShape<out TValue> extends Shape<TValue> {
+  /**
+   * The array of allowed values, a const key-value mapping, or a TypeScript enum object.
+   */
+  readonly source: readonly TValue[] | Record<string, TValue>;
+
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
    */
@@ -43,18 +48,13 @@ export class EnumShape<out TValue> extends Shape<TValue> {
    * @param options The issue options or the issue message.
    * @template TValue The union of allowed enum values.
    */
-  constructor(
-    /**
-     * The array of allowed values, a const key-value mapping, or a TypeScript enum object.
-     */
-    readonly source: readonly TValue[] | Record<string, TValue>,
-    options?: IssueOptions | Message
-  ) {
+  constructor(source: readonly TValue[] | Record<string, TValue>, options?: IssueOptions | Message) {
     super();
 
+    this.source = source;
     this.values = getEnumValues(source);
-    this._valueSet = new Set(this.values);
 
+    this._valueSet = new Set(this.values);
     this._options = options;
   }
 

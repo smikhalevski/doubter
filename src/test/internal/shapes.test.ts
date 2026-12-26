@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import * as d from '../../main/index.js';
-import { addCheckOperation, CheckOperation, reduceMaxIssues, unshiftIssuesPath } from '../../main/internal/shapes.js';
+import * as d from '../../main/index.ts';
+import { addCheckOperation, CheckOperation, reduceMaxIssues, unshiftIssuesPath } from '../../main/internal/shapes.ts';
 
 describe('addCheckOperation', () => {
   test('adds an operation that raises an issue if the predicate returns false', () => {

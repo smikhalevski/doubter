@@ -1,4 +1,4 @@
-import { isArray } from './internal/lang.js';
+import { isArray } from './internal/lang.ts';
 
 /**
  * The enum-like class that describes a value type.
@@ -24,12 +24,14 @@ export class Type<TName extends string = string> {
   static readonly UNDEFINED = new Type('undefined');
   static readonly UNKNOWN = new Type('unknown');
 
-  private constructor(
-    /**
-     * The name of the type.
-     */
-    readonly name: TName
-  ) {}
+  /**
+   * The name of the type.
+   */
+  readonly name: TName;
+
+  private constructor(name: TName) {
+    this.name = name;
+  }
 
   /**
    * Returns the type of the given value. If value is a type itself, it is returned as is.

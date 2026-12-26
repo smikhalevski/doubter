@@ -1,6 +1,6 @@
-import { identity } from '../internal/lang.js';
-import { LazyShape } from '../shape/LazyShape.js';
-import { AnyShape, InferInput } from '../shape/Shape.js';
+import { identity } from '../internal/lang.ts';
+import { LazyShape } from '../shape/LazyShape.ts';
+import type { AnyShape, InferInput } from '../shape/Shape.ts';
 
 /**
  * Creates the shape that resolves the underlying shape on-demand.

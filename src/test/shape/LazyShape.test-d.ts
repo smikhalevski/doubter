@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { AnyShape, ArrayShape, LazyShape, NumberShape, ObjectShape, Shape, StringShape } from '../../main/index.js';
+import type { AnyShape, NumberShape, Shape } from '../../main/index.ts';
+import { ArrayShape, LazyShape, ObjectShape, StringShape } from '../../main/index.ts';
 
 const lazyShape = new LazyShape(
   () => new StringShape(),

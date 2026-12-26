@@ -11,13 +11,13 @@ import {
   CODE_TYPE_UNION,
   ERROR_ASYNC_SIGNATURE,
   ERROR_SYNC_UNSUPPORTED,
-} from '../../main/constants.js';
-import { ObjectShape, ReadonlyShape, StringShape } from '../../main/core.js';
-import * as d from '../../main/index.js';
-import { ok } from '../../main/internal/shapes.js';
-import '../../main/plugin/aot.js';
+} from '../../main/constants.ts';
+import { ObjectShape, ReadonlyShape, StringShape } from '../../main/core.ts';
+import * as d from '../../main/index.ts';
+import { ok } from '../../main/internal/shapes.ts';
+import '../../main/plugin/aot.ts';
 // Runs ObjectShape tests with runtime code evaluation enabled
-import '../shape/ObjectShape.test.js';
+import '../shape/ObjectShape.test.ts';
 
 const getCodes = (result: d.Err | d.Ok) => (result.ok ? null : result.issues.map(issue => [issue.code, issue.path]));
 

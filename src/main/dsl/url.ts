@@ -1,7 +1,7 @@
-import '../plugin/string-essentials.js';
-import { StringShape } from '../shape/StringShape.js';
-import { IssueOptions, Message } from '../types.js';
-import { string } from './string.js';
+import '../plugin/string-essentials.ts';
+import type { StringShape } from '../shape/StringShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
+import { string } from './string.ts';
 
 const defaultShape = string().url();
 

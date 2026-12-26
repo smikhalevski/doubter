@@ -1,14 +1,15 @@
-import { CODE_TYPE_UNION, MESSAGE_TYPE_UNION } from '../constants.js';
-import { unique } from '../internal/arrays.js';
-import { isArray, isObject } from '../internal/lang.js';
-import { defineReadonlyProperty } from '../internal/objects.js';
-import { areAsyncShapes, toDeepPartialShape } from '../internal/shapes.js';
-import { isType } from '../internal/types.js';
-import { Type } from '../Type.js';
-import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { ObjectShape } from './ObjectShape.js';
-import { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput, Shape } from './Shape.js';
+import { CODE_TYPE_UNION, MESSAGE_TYPE_UNION } from '../constants.ts';
+import { unique } from '../internal/arrays.ts';
+import { isArray, isObject } from '../internal/lang.ts';
+import { defineReadonlyProperty } from '../internal/objects.ts';
+import { areAsyncShapes, toDeepPartialShape } from '../internal/shapes.ts';
+import { isType } from '../internal/types.ts';
+import { Type } from '../Type.ts';
+import type { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { ObjectShape } from './ObjectShape.ts';
+import type { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput } from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 type DeepPartialUnionShape<TShapes extends readonly AnyShape[]> = UnionShape<{
   [K in keyof TShapes]: DeepPartialShape<TShapes[K]>;
@@ -25,6 +26,11 @@ export class UnionShape<out TShapes extends readonly AnyShape[]>
   implements DeepPartialProtocol<DeepPartialUnionShape<TShapes>>
 {
   /**
+   * The array of shapes that comprise a union.
+   */
+  readonly shapes: TShapes;
+
+  /**
    * The issue options or the issue message.
    */
   protected _options;
@@ -36,14 +42,10 @@ export class UnionShape<out TShapes extends readonly AnyShape[]>
    * @param options The issue options or the issue message.
    * @template TShapes The array of shapes that comprise a union.
    */
-  constructor(
-    /**
-     * The array of shapes that comprise a union.
-     */
-    readonly shapes: TShapes,
-    options?: IssueOptions | Message
-  ) {
+  constructor(shapes: TShapes, options?: IssueOptions | Message) {
     super();
+
+    this.shapes = shapes;
 
     this._options = options;
   }

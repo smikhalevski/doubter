@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { BooleanShape, Shape } from '../../main/index.js';
+import type { Shape } from '../../main/index.ts';
+import { BooleanShape } from '../../main/index.ts';
 
 test('BooleanShape', () => {
   expectTypeOf(new BooleanShape()['$inferInput']).toEqualTypeOf<boolean>();

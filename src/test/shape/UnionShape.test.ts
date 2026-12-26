@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { CODE_TYPE_UNION, MESSAGE_TYPE_UNION } from '../../main/constants.js';
+import { CODE_TYPE_UNION, MESSAGE_TYPE_UNION } from '../../main/constants.ts';
+import type { AnyShape } from '../../main/index.ts';
 import {
-  AnyShape,
   ArrayShape,
   BooleanShape,
   ConstShape,
@@ -13,10 +13,10 @@ import {
   Shape,
   StringShape,
   UnionShape,
-} from '../../main/index.js';
-import { createDiscriminatorLookup, createLookup, getDiscriminator } from '../../main/shape/UnionShape.js';
-import { Type } from '../../main/Type.js';
-import { AsyncMockShape, MockShape, spyOnShape } from './mocks.js';
+} from '../../main/index.ts';
+import { createDiscriminatorLookup, createLookup, getDiscriminator } from '../../main/shape/UnionShape.ts';
+import { Type } from '../../main/Type.ts';
+import { AsyncMockShape, MockShape, spyOnShape } from './mocks.ts';
 
 describe('UnionShape', () => {
   test('distributes buckets by inputs', () => {

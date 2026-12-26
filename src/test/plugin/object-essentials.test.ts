@@ -8,9 +8,9 @@ import {
   CODE_OBJECT_PLAIN,
   CODE_OBJECT_XOR_KEYS,
   MESSAGE_OBJECT_PLAIN,
-} from '../../main/constants.js';
-import { ObjectShape } from '../../main/index.js';
-import { MockShape } from '../shape/mocks.js';
+} from '../../main/constants.ts';
+import { ObjectShape } from '../../main/index.ts';
+import { MockShape } from '../shape/mocks.ts';
 
 describe('plain', () => {
   const shape = new ObjectShape({}, null).plain();

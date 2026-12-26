@@ -1,5 +1,5 @@
-import { Shape } from '../shape/Shape.js';
-import { any } from './any.js';
+import type { Shape } from '../shape/Shape.ts';
+import { any } from './any.ts';
 
 /**
  * Creates the unconstrained shape with unknown value.

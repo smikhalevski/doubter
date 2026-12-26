@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { numberCoercibleInputs } from '../../main/coerce/number.js';
+import { numberCoercibleInputs } from '../../main/coerce/number.ts';
 import {
   CODE_NUMBER_GT,
   CODE_NUMBER_MULTIPLE_OF,
   CODE_TYPE_NUMBER,
   MESSAGE_TYPE_NUMBER,
-} from '../../main/constants.js';
-import { NumberShape } from '../../main/index.js';
-import { Type } from '../../main/Type.js';
+} from '../../main/constants.ts';
+import { NumberShape } from '../../main/index.ts';
+import { Type } from '../../main/Type.ts';
 
 describe('NumberShape', () => {
   test('creates a NumberShape', () => {

@@ -31,15 +31,15 @@ import {
   MESSAGE_OBJECT_OXOR_KEYS,
   MESSAGE_OBJECT_PLAIN,
   MESSAGE_OBJECT_XOR_KEYS,
-} from '../constants.js';
-import { isPlainObject } from '../internal/lang.js';
-import { addCheckOperation } from '../internal/shapes.js';
-import { ObjectShape } from '../shape/ObjectShape.js';
-import { RecordShape } from '../shape/RecordShape.js';
-import { AnyShape, InferOutput } from '../shape/Shape.js';
-import { IssueOptions, Message } from '../types.js';
+} from '../constants.ts';
+import { isPlainObject } from '../internal/lang.ts';
+import { addCheckOperation } from '../internal/shapes.ts';
+import { ObjectShape } from '../shape/ObjectShape.ts';
+import { RecordShape } from '../shape/RecordShape.ts';
+import type { AnyShape, InferOutput } from '../shape/Shape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
-declare module '../core.js' {
+declare module '../core.ts' {
   export interface ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShape extends AnyShape | null> {
     /**
      * Constrains an object to have a `null` or {@link Object} prototype.

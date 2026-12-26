@@ -1,7 +1,8 @@
-import { ArrayShape } from '../shape/ArrayShape.js';
-import { AnyShape, Shape } from '../shape/Shape.js';
-import { IssueOptions, Message } from '../types.js';
-import { any } from './any.js';
+import { ArrayShape } from '../shape/ArrayShape.ts';
+import type { AnyShape } from '../shape/Shape.ts';
+import { Shape } from '../shape/Shape.ts';
+import type { IssueOptions, Message } from '../types.ts';
+import { any } from './any.ts';
 
 /**
  * Creates the unconstrained array shape.

@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { SymbolShape, Shape } from '../../main/index.js';
+import type { Shape } from '../../main/index.ts';
+import { SymbolShape } from '../../main/index.ts';
 
 test('SymbolShape', () => {
   expectTypeOf(new SymbolShape()['$inferInput']).toEqualTypeOf<symbol>();

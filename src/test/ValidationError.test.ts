@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { ValidationError } from '../main/index.js';
+import { ValidationError } from '../main/index.ts';
 
 describe('ValidationError', () => {
   test('creates message from issues', () => {

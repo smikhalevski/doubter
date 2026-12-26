@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
-import { ParseOptions, Result, Shape } from '../../main/core.js';
+import type { ParseOptions, Result } from '../../main/core.ts';
+import { Shape } from '../../main/core.ts';
 
 export class MockShape extends Shape {
   constructor() {

@@ -5,10 +5,11 @@ import {
   MESSAGE_ANY_DENY,
   MESSAGE_ANY_EXCLUDE,
   MESSAGE_ANY_REFINE,
-} from '../constants.js';
-import { unknownInputs } from '../internal/inputs.js';
-import { isArray, isEqual } from '../internal/lang.js';
-import { defineReadonlyProperty } from '../internal/objects.js';
+} from '../constants.ts';
+import { unknownInputs } from '../internal/inputs.ts';
+import { isArray, isEqual } from '../internal/lang.ts';
+import { defineReadonlyProperty } from '../internal/objects.ts';
+import type { Promisify } from '../internal/shapes.ts';
 import {
   adaptCheckResult,
   AlterOperation,
@@ -17,14 +18,13 @@ import {
   defaultParseOptions,
   nextNonce,
   ok,
-  Promisify,
   singleIssueParseOptions,
   throwSyncUnsupported,
   toDeepPartialShape,
-} from '../internal/shapes.js';
-import { isType, unionTypes } from '../internal/types.js';
-import { Type } from '../Type.js';
-import {
+} from '../internal/shapes.ts';
+import { isType, unionTypes } from '../internal/types.ts';
+import { Type } from '../Type.ts';
+import type {
   Any,
   CheckResult,
   Err,
@@ -41,9 +41,9 @@ import {
   RefineOptions,
   RefinePredicate,
   Result,
-} from '../types.js';
-import { createIssue, toIssueOptions } from '../utils.js';
-import { ValidationError } from '../ValidationError.js';
+} from '../types.ts';
+import { createIssue, toIssueOptions } from '../utils.ts';
+import { ValidationError } from '../ValidationError.ts';
 
 /**
  * Extracts the shape input type.
@@ -1241,6 +1241,14 @@ Object.defineProperties(Shape.prototype, {
  */
 export class ConvertShape<out TConvertedValue> extends Shape<any, TConvertedValue> {
   /**
+   * The converter that is applied to the shape output value.
+   *
+   * @param value The input value.
+   * @param options Parsing options.
+   */
+  readonly converter: (value: any, options: ParseOptions) => PromiseLike<TConvertedValue> | TConvertedValue;
+
+  /**
    * Creates the new {@link ConvertShape} instance.
    *
    * @param converter The callback that converts the input value. Converters can throw or reject with a
@@ -1250,16 +1258,12 @@ export class ConvertShape<out TConvertedValue> extends Shape<any, TConvertedValu
    * @template TConvertedValue The output value of the callback that converts the input value.
    */
   constructor(
-    /**
-     * The converter that is applied to the shape output value.
-     *
-     * @param value The input value.
-     * @param options Parsing options.
-     */
-    readonly converter: (value: any, options: ParseOptions) => PromiseLike<TConvertedValue> | TConvertedValue,
+    converter: (value: any, options: ParseOptions) => PromiseLike<TConvertedValue> | TConvertedValue,
     isAsync?: boolean
   ) {
     super();
+
+    this.converter = converter;
 
     if (isAsync) {
       this._isAsync = () => true;
@@ -1306,6 +1310,16 @@ export class PipeShape<out TInputShape extends AnyShape, out TOutputShape extend
   implements DeepPartialProtocol<PipeShape<DeepPartialShape<TInputShape>, DeepPartialShape<TOutputShape>>>
 {
   /**
+   * The input shape.
+   */
+  readonly inputShape: TInputShape;
+
+  /**
+   * The output shape.
+   */
+  readonly outputShape: TOutputShape;
+
+  /**
    * Creates the new {@link PipeShape} instance.
    *
    * @param inputShape The shape that parses the input value.
@@ -1313,17 +1327,11 @@ export class PipeShape<out TInputShape extends AnyShape, out TOutputShape extend
    * @template TInputShape The input shape.
    * @template TOutputShape The output shape.
    */
-  constructor(
-    /**
-     * The input shape.
-     */
-    readonly inputShape: TInputShape,
-    /**
-     * The output shape.
-     */
-    readonly outputShape: TOutputShape
-  ) {
+  constructor(inputShape: TInputShape, outputShape: TOutputShape) {
     super();
+
+    this.inputShape = inputShape;
+    this.outputShape = outputShape;
   }
 
   deepPartial(): PipeShape<DeepPartialShape<TInputShape>, DeepPartialShape<TOutputShape>> {
@@ -1430,6 +1438,21 @@ export class ReplaceShape<out TBaseShape extends AnyShape, out TInputValue, out 
   >
   implements DeepPartialProtocol<ReplaceShape<DeepPartialShape<TBaseShape>, TInputValue, TOutputValue>>
 {
+  /**
+   * The shape that parses the input without the replaced value.
+   */
+  readonly baseShape: TBaseShape;
+
+  /**
+   * The input value to replace.
+   */
+  readonly inputValue: TInputValue;
+
+  /**
+   * The output value that is returned if an {@link ReplaceShape.inputValue} is received.
+   */
+  readonly outputValue: TOutputValue;
+
   private _result: Result<TOutputValue>;
 
   /**
@@ -1442,21 +1465,12 @@ export class ReplaceShape<out TBaseShape extends AnyShape, out TInputValue, out 
    * @template TInputValue The input value to replace.
    * @template TOutputValue The output value that is used as the replacement for an input value.
    */
-  constructor(
-    /**
-     * The shape that parses the input without the replaced value.
-     */
-    readonly baseShape: TBaseShape,
-    /**
-     * The input value to replace.
-     */
-    readonly inputValue: TInputValue,
-    /**
-     * The output value that is returned if an {@link ReplaceShape.inputValue} is received.
-     */
-    readonly outputValue: TOutputValue
-  ) {
+  constructor(baseShape: TBaseShape, inputValue: TInputValue, outputValue: TOutputValue) {
     super();
+
+    this.baseShape = baseShape;
+    this.inputValue = inputValue;
+    this.outputValue = outputValue;
 
     this._result = isEqual(inputValue, outputValue) ? null : ok(outputValue);
   }
@@ -1522,6 +1536,16 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
   implements DeepPartialProtocol<DenyShape<DeepPartialShape<TBaseShape>, TDeniedValue>>
 {
   /**
+   * The shape that parses the input without the denied value.
+   */
+  readonly baseShape: TBaseShape;
+
+  /**
+   * The denied value.
+   */
+  readonly deniedValue: TDeniedValue;
+
+  /**
    * The issue options or the issue message.
    */
   protected _options;
@@ -1535,18 +1559,11 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
    * @template TBaseShape The shape that parses the input without the denied value.
    * @template TDeniedValue The denied value.
    */
-  constructor(
-    /**
-     * The shape that parses the input without the denied value.
-     */
-    readonly baseShape: TBaseShape,
-    /**
-     * The denied value.
-     */
-    readonly deniedValue: TDeniedValue,
-    options?: IssueOptions | Message
-  ) {
+  constructor(baseShape: TBaseShape, deniedValue: TDeniedValue, options?: IssueOptions | Message) {
     super();
+
+    this.baseShape = baseShape;
+    this.deniedValue = deniedValue;
 
     this._options = options;
   }
@@ -1619,6 +1636,18 @@ export class CatchShape<out TBaseShape extends AnyShape, out TFallbackValue>
   implements DeepPartialProtocol<CatchShape<DeepPartialShape<TBaseShape>, TFallbackValue>>
 {
   /**
+   * The shape that parses the input.
+   */
+  readonly baseShape: TBaseShape;
+
+  /**
+   * The value or a callback that returns a value that is returned if parsing has failed.
+   *
+   *  A callback receives an input value, an array of raised issues, and {@link ParseOptions parsing options}.
+   */
+  readonly fallback: TFallbackValue | ((input: any, issues: Issue[], options: ParseOptions) => TFallbackValue);
+
+  /**
    * Creates the new {@link CatchShape} instance.
    *
    * @param baseShape The shape that parses the input.
@@ -1627,18 +1656,13 @@ export class CatchShape<out TBaseShape extends AnyShape, out TFallbackValue>
    * @template TFallbackValue The fallback value.
    */
   constructor(
-    /**
-     * The shape that parses the input.
-     */
-    readonly baseShape: TBaseShape,
-    /**
-     * The value or a callback that returns a value that is returned if parsing has failed.
-     *
-     *  A callback receives an input value, an array of raised issues, and {@link ParseOptions parsing options}.
-     */
-    readonly fallback: TFallbackValue | ((input: any, issues: Issue[], options: ParseOptions) => TFallbackValue)
+    baseShape: TBaseShape,
+    fallback: TFallbackValue | ((input: any, issues: Issue[], options: ParseOptions) => TFallbackValue)
   ) {
     super();
+
+    this.baseShape = baseShape;
+    this.fallback = fallback;
   }
 
   deepPartial(): CatchShape<DeepPartialShape<TBaseShape>, TFallbackValue> {
@@ -1710,6 +1734,16 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
   implements DeepPartialProtocol<ExcludeShape<DeepPartialShape<TBaseShape>, TExcludedShape>>
 {
   /**
+   * The base shape.
+   */
+  readonly baseShape: TBaseShape;
+
+  /**
+   * The shape to which the output must not conform.
+   */
+  readonly excludedShape: TExcludedShape;
+
+  /**
    * The issue options or the issue message.
    */
   protected _options;
@@ -1723,18 +1757,11 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
    * @template TBaseShape The base shape.
    * @template TExcludedShape The shape to which the output must not conform.
    */
-  constructor(
-    /**
-     * The base shape.
-     */
-    readonly baseShape: TBaseShape,
-    /**
-     * The shape to which the output must not conform.
-     */
-    readonly excludedShape: TExcludedShape,
-    options?: IssueOptions | Message
-  ) {
+  constructor(baseShape: TBaseShape, excludedShape: TExcludedShape, options?: IssueOptions | Message) {
     super();
+
+    this.baseShape = baseShape;
+    this.excludedShape = excludedShape;
 
     this._options = options;
   }

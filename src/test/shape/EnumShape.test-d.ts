@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { AnyShape, EnumShape, Shape } from '../../main/index.js';
+import type { AnyShape, Shape } from '../../main/index.ts';
+import { EnumShape } from '../../main/index.ts';
 
 test('EnumShape', () => {
   const enumShape = new EnumShape<111 | 'aaa'>([111, 'aaa']);

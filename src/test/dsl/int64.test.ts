@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import * as d from '../../main/index.js';
+import * as d from '../../main/index.ts';
 
 test('accepts values in the range', () => {
   const values = [-9223372036854775808n, 0n, 9223372036854775807n];

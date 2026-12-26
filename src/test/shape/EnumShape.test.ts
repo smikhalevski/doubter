@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { CODE_TYPE_ENUM } from '../../main/constants.js';
-import { EnumShape } from '../../main/index.js';
-import { getEnumValues } from '../../main/shape/EnumShape.js';
-import { Type } from '../../main/Type.js';
+import { CODE_TYPE_ENUM } from '../../main/constants.ts';
+import { EnumShape } from '../../main/index.ts';
+import { getEnumValues } from '../../main/shape/EnumShape.ts';
+import { Type } from '../../main/Type.ts';
 
 enum NumberMockEnum {
   AAA,

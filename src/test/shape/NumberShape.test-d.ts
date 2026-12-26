@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { AllowShape, NumberShape, ReplaceShape } from '../../main/index.js';
+import type { AllowShape, ReplaceShape } from '../../main/index.ts';
+import { NumberShape } from '../../main/index.ts';
 
 const numberShape = new NumberShape();
 

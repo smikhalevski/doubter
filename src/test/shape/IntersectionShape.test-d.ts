@@ -1,16 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import {
-  AnyShape,
-  ArrayShape,
-  BooleanShape,
-  IntersectionShape,
-  NeverShape,
-  NumberShape,
-  ObjectShape,
-  Shape,
-  StringShape,
-  UnionShape,
-} from '../../main/index.js';
+import type { AnyShape, BooleanShape, NeverShape, Shape, UnionShape } from '../../main/index.ts';
+import { ArrayShape, IntersectionShape, NumberShape, ObjectShape, StringShape } from '../../main/index.ts';
 
 const objectShape1 = new ObjectShape({ key1: new StringShape() }, null);
 

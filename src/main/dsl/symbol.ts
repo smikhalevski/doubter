@@ -1,5 +1,5 @@
-import { SymbolShape } from '../shape/SymbolShape.js';
-import { IssueOptions, Message } from '../types.js';
+import { SymbolShape } from '../shape/SymbolShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 const defaultShape = new SymbolShape();
 

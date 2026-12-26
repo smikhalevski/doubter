@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { CODE_TYPE_SET, CODE_TYPE_STRING, MESSAGE_TYPE_SET, MESSAGE_TYPE_STRING } from '../../main/constants.js';
-import { ObjectShape, Ok, SetShape, Shape, StringShape } from '../../main/index.js';
-import { resetNonce } from '../../main/internal/shapes.js';
-import { Type } from '../../main/Type.js';
-import { AsyncMockShape, MockShape } from './mocks.js';
+import { CODE_TYPE_SET, CODE_TYPE_STRING, MESSAGE_TYPE_SET, MESSAGE_TYPE_STRING } from '../../main/constants.ts';
+import type { Ok } from '../../main/index.ts';
+import { ObjectShape, SetShape, Shape, StringShape } from '../../main/index.ts';
+import { resetNonce } from '../../main/internal/shapes.ts';
+import { Type } from '../../main/Type.ts';
+import { AsyncMockShape, MockShape } from './mocks.ts';
 
 describe('SetShape', () => {
   beforeEach(() => {

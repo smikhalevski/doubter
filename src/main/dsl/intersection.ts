@@ -1,6 +1,6 @@
-import { IntersectionShape } from '../shape/IntersectionShape.js';
-import { AnyShape } from '../shape/Shape.js';
-import { IssueOptions, Message } from '../types.js';
+import { IntersectionShape } from '../shape/IntersectionShape.ts';
+import type { AnyShape } from '../shape/Shape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 /**
  * Creates an intersection shape that tries to parse the input with all provided shapes and merge parsing results.

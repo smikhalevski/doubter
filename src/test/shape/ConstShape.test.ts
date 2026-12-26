@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { CODE_TYPE_CONST } from '../../main/constants.js';
-import { ConstShape } from '../../main/index.js';
+import { CODE_TYPE_CONST } from '../../main/constants.ts';
+import { ConstShape } from '../../main/index.ts';
 
 describe('ConstShape', () => {
   test('parses exact value', () => {

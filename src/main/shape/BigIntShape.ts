@@ -1,10 +1,10 @@
-import { bigintCoercibleInputs, coerceToBigInt } from '../coerce/bigint.js';
-import { NEVER } from '../coerce/never.js';
-import { CODE_TYPE_BIGINT, MESSAGE_TYPE_BIGINT } from '../constants.js';
-import { bigintInputs } from '../internal/inputs.js';
-import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { Shape } from './Shape.js';
+import { bigintCoercibleInputs, coerceToBigInt } from '../coerce/bigint.ts';
+import { NEVER } from '../coerce/never.ts';
+import { CODE_TYPE_BIGINT, MESSAGE_TYPE_BIGINT } from '../constants.ts';
+import { bigintInputs } from '../internal/inputs.ts';
+import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { Shape } from './Shape.ts';
 
 /**
  * The shape of a bigint value.

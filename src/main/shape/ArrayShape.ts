@@ -1,20 +1,21 @@
-import { coerceToArray } from '../coerce/array.js';
-import { CODE_TYPE_ARRAY, CODE_TYPE_TUPLE, MESSAGE_TYPE_ARRAY, MESSAGE_TYPE_TUPLE } from '../constants.js';
-import { toArrayIndex } from '../internal/arrays.js';
-import { arrayInputs, unknownInputs } from '../internal/inputs.js';
-import { isArray } from '../internal/lang.js';
+import { coerceToArray } from '../coerce/array.ts';
+import { CODE_TYPE_ARRAY, CODE_TYPE_TUPLE, MESSAGE_TYPE_ARRAY, MESSAGE_TYPE_TUPLE } from '../constants.ts';
+import { toArrayIndex } from '../internal/arrays.ts';
+import { arrayInputs, unknownInputs } from '../internal/inputs.ts';
+import { isArray } from '../internal/lang.ts';
 import {
   areAsyncShapes,
   concatIssues,
   reduceMaxIssues,
   toDeepPartialShape,
   unshiftIssuesPath,
-} from '../internal/shapes.js';
-import { Type } from '../Type.js';
-import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { ReadonlyShape } from './ReadonlyShape.js';
-import { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape, Shape } from './Shape.js';
+} from '../internal/shapes.ts';
+import { Type } from '../Type.ts';
+import type { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { ReadonlyShape } from './ReadonlyShape.ts';
+import type { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape } from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 const arrayCoercibleInputs: readonly unknown[] = Object.freeze([Type.OBJECT, Type.ARRAY, Type.SET, Type.MAP]);
 
@@ -55,6 +56,16 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
   implements DeepPartialProtocol<DeepPartialArrayShape<THeadShapes, TRestShape>>
 {
   /**
+   * The array of positioned element shapes.
+   */
+  readonly headShapes: THeadShapes;
+
+  /**
+   * The shape of rest elements or `null` if there are no rest elements.
+   */
+  readonly restShape: TRestShape;
+
+  /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
    */
   isCoercing = false;
@@ -73,18 +84,11 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
    * @template THeadShapes The array of positioned element shapes.
    * @template TRestShape The shape of rest elements, or `null` if there are no rest elements.
    */
-  constructor(
-    /**
-     * The array of positioned element shapes.
-     */
-    readonly headShapes: THeadShapes,
-    /**
-     * The shape of rest elements or `null` if there are no rest elements.
-     */
-    readonly restShape: TRestShape,
-    options?: IssueOptions | Message
-  ) {
+  constructor(headShapes: THeadShapes, restShape: TRestShape, options?: IssueOptions | Message) {
     super();
+
+    this.headShapes = headShapes;
+    this.restShape = restShape;
 
     this._options = options;
   }

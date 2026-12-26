@@ -1,22 +1,22 @@
-import { coerceToMapEntries } from '../coerce/map.js';
-import { NEVER } from '../coerce/never.js';
-import { CODE_TYPE_MAP, MESSAGE_TYPE_MAP } from '../constants.js';
-import { mapInputs } from '../internal/inputs.js';
-import { isArray } from '../internal/lang.js';
-import { concatIssues, reduceMaxIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
-import { Type } from '../Type.js';
-import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { ReadonlyShape } from './ReadonlyShape.js';
-import {
+import { coerceToMapEntries } from '../coerce/map.ts';
+import { NEVER } from '../coerce/never.ts';
+import { CODE_TYPE_MAP, MESSAGE_TYPE_MAP } from '../constants.ts';
+import { mapInputs } from '../internal/inputs.ts';
+import { isArray } from '../internal/lang.ts';
+import { concatIssues, reduceMaxIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.ts';
+import { Type } from '../Type.ts';
+import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { ReadonlyShape } from './ReadonlyShape.ts';
+import type {
   AnyShape,
   DeepPartialProtocol,
   DeepPartialShape,
   InferInput,
   InferOutput,
   OptionalDeepPartialShape,
-  Shape,
-} from './Shape.js';
+} from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 const mapCoercibleInputs: readonly unknown[] = Object.freeze([Type.MAP, Type.OBJECT, Type.ARRAY, Type.SET]);
 
@@ -34,6 +34,16 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
   >
   implements DeepPartialProtocol<MapShape<DeepPartialShape<TKeyShape>, OptionalDeepPartialShape<TValueShape>>>
 {
+  /**
+   * The key shape.
+   */
+  readonly keyShape: TKeyShape;
+
+  /**
+   * The value shape.
+   */
+  readonly valueShape: TValueShape;
+
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
    */
@@ -53,18 +63,11 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
    * @template TKeyShape The key shape.
    * @template TValueShape The value shape.
    */
-  constructor(
-    /**
-     * The key shape.
-     */
-    readonly keyShape: TKeyShape,
-    /**
-     * The value shape.
-     */
-    readonly valueShape: TValueShape,
-    options?: IssueOptions | Message
-  ) {
+  constructor(keyShape: TKeyShape, valueShape: TValueShape, options?: IssueOptions | Message) {
     super();
+
+    this.keyShape = keyShape;
+    this.valueShape = valueShape;
 
     this._options = options;
   }

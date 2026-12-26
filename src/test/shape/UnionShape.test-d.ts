@@ -1,6 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
+import type { AnyShape } from '../../main/index.ts';
 import {
-  AnyShape,
   ArrayShape,
   BooleanShape,
   NeverShape,
@@ -9,7 +9,7 @@ import {
   Shape,
   StringShape,
   UnionShape,
-} from '../../main/index.js';
+} from '../../main/index.ts';
 
 test('UnionShape', () => {
   const unionShape = new UnionShape([new StringShape(), new NumberShape(), new BooleanShape()]);

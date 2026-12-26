@@ -11,21 +11,21 @@
  * @module plugin/aot
  */
 
-import { coerceToBigInt } from '../coerce/bigint.js';
-import { coerceToBoolean } from '../coerce/boolean.js';
-import { coerceToDate } from '../coerce/date.js';
-import { NEVER } from '../coerce/never.js';
-import { coerceToNumber } from '../coerce/number.js';
-import { coerceToString } from '../coerce/string.js';
-import { unique } from '../internal/arrays.js';
-import { isArray, isEqual, isObject, isPlainObject, isValidDate } from '../internal/lang.js';
+import { coerceToBigInt } from '../coerce/bigint.ts';
+import { coerceToBoolean } from '../coerce/boolean.ts';
+import { coerceToDate } from '../coerce/date.ts';
+import { NEVER } from '../coerce/never.ts';
+import { coerceToNumber } from '../coerce/number.ts';
+import { coerceToString } from '../coerce/string.ts';
+import { unique } from '../internal/arrays.ts';
+import { isArray, isEqual, isObject, isPlainObject, isValidDate } from '../internal/lang.ts';
 import {
   cloneRecord,
   defineReadonlyProperty,
   restoreClone,
   restorePrototype,
   setProperty,
-} from '../internal/objects.js';
+} from '../internal/objects.ts';
 import {
   AlterOperation,
   captureIssues,
@@ -37,28 +37,28 @@ import {
   reduceMaxIssues,
   singleIssueParseOptions,
   unshiftIssuesPath,
-} from '../internal/shapes.js';
-import { ArrayShape } from '../shape/ArrayShape.js';
-import { BigIntShape } from '../shape/BigIntShape.js';
-import { BooleanShape } from '../shape/BooleanShape.js';
-import { ConstShape } from '../shape/ConstShape.js';
-import { DateShape } from '../shape/DateShape.js';
-import { EnumShape } from '../shape/EnumShape.js';
-import { FunctionShape, KEY_RETURN, parseValue } from '../shape/FunctionShape.js';
-import { InstanceShape } from '../shape/InstanceShape.js';
-import { IntersectionShape } from '../shape/IntersectionShape.js';
-import { MapShape } from '../shape/MapShape.js';
-import { NumberShape } from '../shape/NumberShape.js';
-import { ObjectShape } from '../shape/ObjectShape.js';
-import { freezeOutput, ReadonlyShape } from '../shape/ReadonlyShape.js';
-import { anyKeyShape, RecordShape } from '../shape/RecordShape.js';
-import { SetShape } from '../shape/SetShape.js';
-import { CatchShape, ConvertShape, DenyShape, PipeShape, ReplaceShape, Shape } from '../shape/Shape.js';
-import { StringShape } from '../shape/StringShape.js';
-import { SymbolShape } from '../shape/SymbolShape.js';
-import { getDiscriminator, UnionShape } from '../shape/UnionShape.js';
-import { Issue, Operation, ParseOptions, Result } from '../types.js';
-import { ValidationError } from '../ValidationError.js';
+} from '../internal/shapes.ts';
+import { ArrayShape } from '../shape/ArrayShape.ts';
+import { BigIntShape } from '../shape/BigIntShape.ts';
+import { BooleanShape } from '../shape/BooleanShape.ts';
+import { ConstShape } from '../shape/ConstShape.ts';
+import { DateShape } from '../shape/DateShape.ts';
+import { EnumShape } from '../shape/EnumShape.ts';
+import { FunctionShape, KEY_RETURN, parseValue } from '../shape/FunctionShape.ts';
+import { InstanceShape } from '../shape/InstanceShape.ts';
+import { IntersectionShape } from '../shape/IntersectionShape.ts';
+import { MapShape } from '../shape/MapShape.ts';
+import { NumberShape } from '../shape/NumberShape.ts';
+import { ObjectShape } from '../shape/ObjectShape.ts';
+import { freezeOutput, ReadonlyShape } from '../shape/ReadonlyShape.ts';
+import { anyKeyShape, RecordShape } from '../shape/RecordShape.ts';
+import { SetShape } from '../shape/SetShape.ts';
+import { CatchShape, ConvertShape, DenyShape, PipeShape, ReplaceShape, Shape } from '../shape/Shape.ts';
+import { StringShape } from '../shape/StringShape.ts';
+import { SymbolShape } from '../shape/SymbolShape.ts';
+import { getDiscriminator, UnionShape } from '../shape/UnionShape.ts';
+import type { Issue, Operation, ParseOptions, Result } from '../types.ts';
+import { ValidationError } from '../ValidationError.ts';
 
 // The generated code works at three levels:
 //

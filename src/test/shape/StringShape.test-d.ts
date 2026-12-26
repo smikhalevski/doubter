@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { StringShape, Shape } from '../../main/index.js';
+import type { Shape } from '../../main/index.ts';
+import { StringShape } from '../../main/index.ts';
 
 test('StringShape', () => {
   expectTypeOf(new StringShape()['$inferInput']).toEqualTypeOf<string>();

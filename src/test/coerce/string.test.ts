@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { coerceToString } from '../../main/coerce/string.js';
-import { NEVER } from '../../main/index.js';
+import { coerceToString } from '../../main/coerce/string.ts';
+import { NEVER } from '../../main/index.ts';
 
 describe('coerceToString', () => {
   test('returns a string as is', () => {

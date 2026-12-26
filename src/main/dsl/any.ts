@@ -1,5 +1,6 @@
-import { AnyShape, Shape } from '../shape/Shape.js';
-import { Message, OperationCallback, RefineOptions, RefinePredicate } from '../types.js';
+import type { AnyShape } from '../shape/Shape.ts';
+import { Shape } from '../shape/Shape.ts';
+import type { Message, OperationCallback, RefineOptions, RefinePredicate } from '../types.ts';
 
 const defaultShape = new Shape();
 

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { dateCoercibleInputs } from '../../main/coerce/date.js';
-import { CODE_TYPE_DATE, MESSAGE_TYPE_DATE } from '../../main/constants.js';
-import { BooleanShape, DateShape, UnionShape, ValidationError } from '../../main/index.js';
-import { Type } from '../../main/Type.js';
+import { dateCoercibleInputs } from '../../main/coerce/date.ts';
+import { CODE_TYPE_DATE, MESSAGE_TYPE_DATE } from '../../main/constants.ts';
+import { BooleanShape, DateShape, UnionShape, ValidationError } from '../../main/index.ts';
+import { Type } from '../../main/Type.ts';
 
 describe('DateShape', () => {
   test('creates a DateShape', () => {

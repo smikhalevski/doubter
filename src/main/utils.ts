@@ -8,10 +8,10 @@
  * @module utils
  */
 
-import type { Issue, IssueOptions, Message, ParseOptions } from './core.js';
-import { isObjectLike } from './internal/lang.js';
+import type { Issue, IssueOptions, Message, ParseOptions } from './core.ts';
+import { isObjectLike } from './internal/lang.ts';
 
-export { inspect } from './inspect.js';
+export { inspect } from './inspect.ts';
 
 export function toIssueOptions<T extends IssueOptions>(options: T | Message | undefined): Partial<T> {
   return isObjectLike<T>(options) ? options : ({ message: options } as T);

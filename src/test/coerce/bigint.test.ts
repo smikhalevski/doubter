@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { coerceToBigInt } from '../../main/coerce/bigint.js';
-import { NEVER } from '../../main/index.js';
+import { coerceToBigInt } from '../../main/coerce/bigint.ts';
+import { NEVER } from '../../main/index.ts';
 
 describe('coerceToBigInt', () => {
   test('coerces a String object', () => {

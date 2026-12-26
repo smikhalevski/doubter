@@ -1,14 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import {
-  AllowShape,
-  AnyShape,
-  MapShape,
-  NumberShape,
-  ObjectShape,
-  ReadonlyShape,
-  Shape,
-  StringShape,
-} from '../../main/index.js';
+import type { AllowShape, AnyShape, ReadonlyShape, Shape } from '../../main/index.ts';
+import { MapShape, NumberShape, ObjectShape, StringShape } from '../../main/index.ts';
 
 const mapShape = new MapShape(new StringShape(), new NumberShape());
 

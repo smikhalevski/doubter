@@ -1,7 +1,7 @@
-import '../plugin/number-essentials.js';
-import { NumberShape } from '../shape/NumberShape.js';
-import { IssueOptions, Message } from '../types.js';
-import { int } from './int.js';
+import '../plugin/number-essentials.ts';
+import type { NumberShape } from '../shape/NumberShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
+import { int } from './int.ts';
 
 const defaultShape = int().nonNegative();
 

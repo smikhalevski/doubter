@@ -1,8 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
-import { CODE_TYPE_MAP, CODE_TYPE_STRING, MESSAGE_TYPE_MAP, MESSAGE_TYPE_STRING } from '../../main/constants.js';
-import { MapShape, ObjectShape, Ok, Shape, StringShape, UnionShape } from '../../main/index.js';
-import { Type } from '../../main/Type.js';
-import { AsyncMockShape, MockShape } from './mocks.js';
+import { CODE_TYPE_MAP, CODE_TYPE_STRING, MESSAGE_TYPE_MAP, MESSAGE_TYPE_STRING } from '../../main/constants.ts';
+import type { Ok } from '../../main/index.ts';
+import { MapShape, ObjectShape, Shape, StringShape, UnionShape } from '../../main/index.ts';
+import { Type } from '../../main/Type.ts';
+import { AsyncMockShape, MockShape } from './mocks.ts';
 
 describe('MapShape', () => {
   test('creates a MapShape', () => {

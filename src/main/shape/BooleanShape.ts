@@ -1,10 +1,10 @@
-import { booleanCoercibleInputs, coerceToBoolean } from '../coerce/boolean.js';
-import { NEVER } from '../coerce/never.js';
-import { CODE_TYPE_BOOLEAN, MESSAGE_TYPE_BOOLEAN } from '../constants.js';
-import { booleanInputs } from '../internal/inputs.js';
-import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { Shape } from './Shape.js';
+import { booleanCoercibleInputs, coerceToBoolean } from '../coerce/boolean.ts';
+import { NEVER } from '../coerce/never.ts';
+import { CODE_TYPE_BOOLEAN, MESSAGE_TYPE_BOOLEAN } from '../constants.ts';
+import { booleanInputs } from '../internal/inputs.ts';
+import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { Shape } from './Shape.ts';
 
 /**
  * The shape of a boolean value.

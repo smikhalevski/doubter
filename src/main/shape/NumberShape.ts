@@ -1,10 +1,11 @@
-import { NEVER } from '../coerce/never.js';
-import { coerceToNumber, numberCoercibleInputs } from '../coerce/number.js';
-import { CODE_TYPE_NUMBER, MESSAGE_TYPE_NUMBER } from '../constants.js';
-import { numberInputs } from '../internal/inputs.js';
-import { Any, IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { AllowShape, ReplaceShape, Shape } from './Shape.js';
+import { NEVER } from '../coerce/never.ts';
+import { coerceToNumber, numberCoercibleInputs } from '../coerce/number.ts';
+import { CODE_TYPE_NUMBER, MESSAGE_TYPE_NUMBER } from '../constants.ts';
+import { numberInputs } from '../internal/inputs.ts';
+import type { Any, IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import type { AllowShape, ReplaceShape } from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 /**
  * The shape of a number value.

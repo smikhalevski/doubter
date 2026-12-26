@@ -9,8 +9,8 @@ import {
   CODE_NUMBER_MULTIPLE_OF,
   MESSAGE_NUMBER_FINITE,
   MESSAGE_NUMBER_INT,
-} from '../../main/constants.js';
-import { NumberShape } from '../../main/index.js';
+} from '../../main/constants.ts';
+import { NumberShape } from '../../main/index.ts';
 
 describe('finite', () => {
   test('allows finite numbers', () => {

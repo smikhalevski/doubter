@@ -1,6 +1,6 @@
-import { SetShape } from '../shape/SetShape.js';
-import { AnyShape } from '../shape/Shape.js';
-import { IssueOptions, Message } from '../types.js';
+import { SetShape } from '../shape/SetShape.ts';
+import type { AnyShape } from '../shape/Shape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 /**
  * Creates the {@link Set} instance shape.

@@ -1,9 +1,9 @@
 import qs from 'qs';
 import { describe, expect, test } from 'vitest';
-import { CODE_TYPE_UNION, MESSAGE_TYPE_UNION } from '../main/constants.js';
-import * as d from '../main/index.js';
-import { Result } from '../main/index.js';
-import { Type } from '../main/Type.js';
+import { CODE_TYPE_UNION, MESSAGE_TYPE_UNION } from '../main/constants.ts';
+import * as d from '../main/index.ts';
+import type { Result } from '../main/index.ts';
+import { Type } from '../main/Type.ts';
 
 describe('Cookbook', () => {
   test('Type-safe URL query params', () => {

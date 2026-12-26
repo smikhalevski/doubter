@@ -1,6 +1,6 @@
-import { AnyShape, NotShape, Shape } from '../shape/Shape.js';
-import { IssueOptions, Message } from '../types.js';
-import { any } from './any.js';
+import type { AnyShape, NotShape, Shape } from '../shape/Shape.ts';
+import type { IssueOptions, Message } from '../types.ts';
+import { any } from './any.ts';
 
 /**
  * Creates the shape that only allows values that don't conform the shape.

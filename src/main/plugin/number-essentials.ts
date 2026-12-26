@@ -26,11 +26,11 @@ import {
   MESSAGE_NUMBER_LT,
   MESSAGE_NUMBER_LTE,
   MESSAGE_NUMBER_MULTIPLE_OF,
-} from '../constants.js';
-import { addCheckOperation } from '../internal/shapes.js';
-import { NumberShape } from '../shape/NumberShape.js';
-import { IssueOptions, Message } from '../types.js';
-import { toIssueOptions } from '../utils.js';
+} from '../constants.ts';
+import { addCheckOperation } from '../internal/shapes.ts';
+import { NumberShape } from '../shape/NumberShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
+import { toIssueOptions } from '../utils.ts';
 
 export interface MultipleOfOptions extends IssueOptions {
   /**
@@ -53,7 +53,7 @@ export interface MultipleOfOptions extends IssueOptions {
   precision?: number;
 }
 
-declare module '../core.js' {
+declare module '../core.ts' {
   export interface NumberShape {
     /**
      * Constrains the number to be a finite number.

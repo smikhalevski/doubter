@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { inspect, isUnquotedKey } from '../main/inspect.js';
+import { inspect, isUnquotedKey } from '../main/inspect.ts';
 
 describe('isUnquotedKey', () => {
   test('returns true if string is an identifier', () => {

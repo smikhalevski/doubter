@@ -1,6 +1,6 @@
-import { ObjectShape } from '../shape/ObjectShape.js';
-import { AnyShape } from '../shape/Shape.js';
-import { IssueOptions, Message } from '../types.js';
+import { ObjectShape } from '../shape/ObjectShape.ts';
+import type { AnyShape } from '../shape/Shape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 /**
  * Creates the object shape.

@@ -1,7 +1,7 @@
-import '../plugin/number-essentials.js';
-import { NumberShape } from '../shape/NumberShape.js';
-import { IssueOptions, Message } from '../types.js';
-import { number } from './number.js';
+import '../plugin/number-essentials.ts';
+import type { NumberShape } from '../shape/NumberShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
+import { number } from './number.ts';
 
 const MAX_VALUE = 0xffffff00000000000000000000000000;
 const MIN_VALUE = -MAX_VALUE;

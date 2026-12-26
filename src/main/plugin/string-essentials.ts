@@ -28,12 +28,12 @@ import {
   MESSAGE_STRING_REGEX,
   MESSAGE_STRING_STARTS_WITH,
   MESSAGE_STRING_URL,
-} from '../constants.js';
-import { addCheckOperation } from '../internal/shapes.js';
-import { StringShape } from '../shape/StringShape.js';
-import { IssueOptions, Message } from '../types.js';
+} from '../constants.ts';
+import { addCheckOperation } from '../internal/shapes.ts';
+import { StringShape } from '../shape/StringShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
-declare module '../core.js' {
+declare module '../core.ts' {
   export interface StringShape {
     /**
      * The shortcut to apply both {@link StringShape.min} and {@link StringShape.max} constraints.

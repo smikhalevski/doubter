@@ -1,7 +1,7 @@
-import '../plugin/bigint-essentials.js';
-import { BigIntShape } from '../shape/BigIntShape.js';
-import { IssueOptions, Message } from '../types.js';
-import { bigint } from './bigint.js';
+import '../plugin/bigint-essentials.ts';
+import type { BigIntShape } from '../shape/BigIntShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
+import { bigint } from './bigint.ts';
 
 const MIN_VALUE = 0n;
 const MAX_VALUE = 0xffffffffffffffffn;

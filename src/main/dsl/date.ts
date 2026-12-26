@@ -1,5 +1,5 @@
-import { DateShape } from '../shape/DateShape.js';
-import { IssueOptions, Message } from '../types.js';
+import { DateShape } from '../shape/DateShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 const defaultShape = new DateShape();
 

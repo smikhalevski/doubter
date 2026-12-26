@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { AnyShape, ConstShape, Shape } from '../../main/index.js';
+import type { AnyShape, Shape } from '../../main/index.ts';
+import { ConstShape } from '../../main/index.ts';
 
 test('ConstShape', () => {
   const constShape = new ConstShape<111>(111);

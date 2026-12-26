@@ -1,14 +1,15 @@
-import { coerceToSet } from '../coerce/array.js';
-import { CODE_TYPE_SET, MESSAGE_TYPE_SET } from '../constants.js';
-import { toArrayIndex } from '../internal/arrays.js';
-import { setInputs } from '../internal/inputs.js';
-import { isArray } from '../internal/lang.js';
-import { concatIssues, reduceMaxIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.js';
-import { Type } from '../Type.js';
-import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { ReadonlyShape } from './ReadonlyShape.js';
-import { AnyShape, DeepPartialProtocol, InferInput, InferOutput, OptionalDeepPartialShape, Shape } from './Shape.js';
+import { coerceToSet } from '../coerce/array.ts';
+import { CODE_TYPE_SET, MESSAGE_TYPE_SET } from '../constants.ts';
+import { toArrayIndex } from '../internal/arrays.ts';
+import { setInputs } from '../internal/inputs.ts';
+import { isArray } from '../internal/lang.ts';
+import { concatIssues, reduceMaxIssues, toDeepPartialShape, unshiftIssuesPath } from '../internal/shapes.ts';
+import { Type } from '../Type.ts';
+import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { ReadonlyShape } from './ReadonlyShape.ts';
+import type { AnyShape, DeepPartialProtocol, InferInput, InferOutput, OptionalDeepPartialShape } from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 const setCoercibleInputs: readonly unknown[] = Object.freeze([Type.SET, Type.OBJECT, Type.ARRAY, Type.MAP]);
 
@@ -22,6 +23,11 @@ export class SetShape<out TValueShape extends AnyShape>
   extends Shape<Set<InferInput<TValueShape>>, Set<InferOutput<TValueShape>>>
   implements DeepPartialProtocol<SetShape<OptionalDeepPartialShape<TValueShape>>>
 {
+  /**
+   * The value shape.
+   */
+  readonly valueShape: TValueShape;
+
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
    */
@@ -39,14 +45,10 @@ export class SetShape<out TValueShape extends AnyShape>
    * @param options The issue options or the issue message.
    * @template TValueShape The value shape.
    */
-  constructor(
-    /**
-     * The value shape.
-     */
-    readonly valueShape: TValueShape,
-    options?: IssueOptions | Message
-  ) {
+  constructor(valueShape: TValueShape, options?: IssueOptions | Message) {
     super();
+
+    this.valueShape = valueShape;
 
     this._options = options;
   }

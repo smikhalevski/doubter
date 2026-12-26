@@ -1,6 +1,6 @@
-import { ERROR_SYNC_UNSUPPORTED } from '../constants.js';
-import type { AnyShape, DeepPartialProtocol, DeepPartialShape, InferOutput, Shape } from '../shape/Shape.js';
-import {
+import { ERROR_SYNC_UNSUPPORTED } from '../constants.ts';
+import type { AnyShape, DeepPartialProtocol, DeepPartialShape, InferOutput, Shape } from '../shape/Shape.ts';
+import type {
   CheckResult,
   Issue,
   IssueOptions,
@@ -11,10 +11,10 @@ import {
   OperationTolerance,
   ParseOptions,
   Result,
-} from '../types.js';
-import { createIssue } from '../utils.js';
-import { ValidationError } from '../ValidationError.js';
-import { isArray, isEqual, isObjectLike } from './lang.js';
+} from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { ValidationError } from '../ValidationError.ts';
+import { isArray, isEqual, isObjectLike } from './lang.ts';
 
 export type Promisify<T> = Promise<Awaited<T>>;
 
@@ -216,36 +216,55 @@ export function copyOperations<TShape extends Shape>(baseShape: Shape, shape: TS
  * The operation that raises an issue if the output doesn't conform the predicate.
  */
 export class CheckOperation implements Operation {
+  readonly type: string;
+  readonly param: unknown;
+  readonly callback: OperationCallback<Result>;
+
+  /**
+   * Returns `true` if the output is valid, so the operation can be skipped. Must not have side effects.
+   */
+  readonly predicate: (value: any) => boolean;
+
   readonly isAsync = false;
   readonly tolerance = 'auto';
 
-  constructor(
-    readonly type: string,
-    readonly param: unknown,
-    readonly callback: OperationCallback<Result>,
-    /**
-     * Returns `true` if the output is valid, so the operation can be skipped. Must not have side effects.
-     */
-    readonly predicate: (value: any) => boolean
-  ) {}
+  constructor(type: string, param: unknown, callback: OperationCallback<Result>, predicate: (value: any) => boolean) {
+    this.type = type;
+    this.param = param;
+    this.callback = callback;
+    this.predicate = predicate;
+  }
 }
 
 /**
  * The operation that replaces the output with the value returned by the alteration callback.
  */
 export class AlterOperation implements Operation {
+  readonly type: unknown;
+  readonly param: unknown;
+  readonly tolerance: OperationTolerance;
+  readonly callback: OperationCallback<Result>;
+
+  /**
+   * Returns the altered output.
+   */
+  readonly alterCallback: OperationCallback;
+
   readonly isAsync = false;
 
   constructor(
-    readonly type: unknown,
-    readonly param: unknown,
-    readonly tolerance: OperationTolerance,
-    readonly callback: OperationCallback<Result>,
-    /**
-     * Returns the altered output.
-     */
-    readonly alterCallback: OperationCallback
-  ) {}
+    type: unknown,
+    param: unknown,
+    tolerance: OperationTolerance,
+    callback: OperationCallback<Result>,
+    alterCallback: OperationCallback
+  ) {
+    this.type = type;
+    this.param = param;
+    this.tolerance = tolerance;
+    this.callback = callback;
+    this.alterCallback = alterCallback;
+  }
 }
 
 /**

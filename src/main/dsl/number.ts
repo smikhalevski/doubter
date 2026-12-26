@@ -1,5 +1,5 @@
-import { NumberShape } from '../shape/NumberShape.js';
-import { IssueOptions, Message } from '../types.js';
+import { NumberShape } from '../shape/NumberShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 const defaultShape = new NumberShape();
 

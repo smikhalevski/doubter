@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { AnyShape, NumberShape, ObjectShape, PromiseShape, Shape, StringShape } from '../../main/index.js';
+import type { AnyShape, NumberShape, Shape } from '../../main/index.ts';
+import { ObjectShape, PromiseShape, StringShape } from '../../main/index.ts';
 
 const promiseShape = new PromiseShape(new StringShape());
 

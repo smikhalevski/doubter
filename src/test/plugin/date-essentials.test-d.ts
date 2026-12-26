@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { DateShape, Shape } from '../../main/index.js';
+import type { Shape } from '../../main/index.ts';
+import { DateShape } from '../../main/index.ts';
 
 test('toISOString', () => {
   expectTypeOf(new DateShape().toISOString()).toEqualTypeOf<Shape<Date, string>>();

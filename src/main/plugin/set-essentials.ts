@@ -10,13 +10,13 @@
  *
  * @module plugin/set-essentials
  */
-import { CODE_SET_MAX, CODE_SET_MIN, MESSAGE_SET_MAX, MESSAGE_SET_MIN } from '../constants.js';
-import { addCheckOperation } from '../internal/shapes.js';
-import { SetShape } from '../shape/SetShape.js';
-import { AnyShape } from '../shape/Shape.js';
-import { IssueOptions, Message } from '../types.js';
+import { CODE_SET_MAX, CODE_SET_MIN, MESSAGE_SET_MAX, MESSAGE_SET_MIN } from '../constants.ts';
+import { addCheckOperation } from '../internal/shapes.ts';
+import { SetShape } from '../shape/SetShape.ts';
+import type { AnyShape } from '../shape/Shape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
-declare module '../core.js' {
+declare module '../core.ts' {
   export interface SetShape<TValueShape extends AnyShape> {
     /**
      * Constrains the set size.

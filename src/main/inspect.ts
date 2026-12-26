@@ -1,4 +1,4 @@
-import { isArray, isValidDate } from './internal/lang.js';
+import { isArray, isValidDate } from './internal/lang.ts';
 
 /**
  * Returns human-readable stringified value representation.

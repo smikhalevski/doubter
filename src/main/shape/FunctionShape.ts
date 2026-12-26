@@ -1,21 +1,21 @@
-import { CODE_TYPE_FUNCTION, ERROR_ASYNC_SIGNATURE, MESSAGE_TYPE_FUNCTION } from '../constants.js';
-import { functionInputs } from '../internal/inputs.js';
-import { isArray } from '../internal/lang.js';
+import { CODE_TYPE_FUNCTION, ERROR_ASYNC_SIGNATURE, MESSAGE_TYPE_FUNCTION } from '../constants.ts';
+import { functionInputs } from '../internal/inputs.ts';
+import { isArray } from '../internal/lang.ts';
+import type { Awaitable, Promisify } from '../internal/shapes.ts';
 import {
   applyShape,
-  Awaitable,
   copyOperations,
   defaultParseOptions,
   nextNonce,
   ok,
-  Promisify,
   unshiftIssuesPath,
-} from '../internal/shapes.js';
-import { Type } from '../Type.js';
-import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { ValidationError } from '../ValidationError.js';
-import { AnyShape, InferInput, InferOutput, Shape } from './Shape.js';
+} from '../internal/shapes.ts';
+import { Type } from '../Type.ts';
+import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { ValidationError } from '../ValidationError.ts';
+import type { AnyShape, InferInput, InferOutput } from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 const KEY_THIS = 'this';
 const KEY_ARGS = 'arguments';
@@ -52,6 +52,21 @@ export class FunctionShape<
   ) => InferOrDefault<TReturnShape, '$inferOutput'>
 > {
   /**
+   * The shape of the array of arguments.
+   */
+  readonly argsShape: TArgsShape;
+
+  /**
+   * The return value shape, or `null` if unconstrained.
+   */
+  readonly returnShape: TReturnShape;
+
+  /**
+   * The shape of `this` value, or `null` if unconstrained.
+   */
+  readonly thisShape: TThisShape;
+
+  /**
    * `true` if input functions are wrapped during parsing to ensure runtime signature type-safety, or `false` otherwise.
    */
   isStrict = false;
@@ -78,21 +93,16 @@ export class FunctionShape<
    * @template TThisShape The shape of `this` argument, or `null` if unconstrained.
    */
   constructor(
-    /**
-     * The shape of the array of arguments.
-     */
-    readonly argsShape: TArgsShape,
-    /**
-     * The return value shape, or `null` if unconstrained.
-     */
-    readonly returnShape: TReturnShape,
-    /**
-     * The shape of `this` value, or `null` if unconstrained.
-     */
-    readonly thisShape: TThisShape,
+    argsShape: TArgsShape,
+    returnShape: TReturnShape,
+    thisShape: TThisShape,
     options?: IssueOptions | Message
   ) {
     super();
+
+    this.argsShape = argsShape;
+    this.returnShape = returnShape;
+    this.thisShape = thisShape;
 
     this._options = options;
   }

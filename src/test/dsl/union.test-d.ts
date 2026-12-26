@@ -1,5 +1,5 @@
 import { expectTypeOf, test } from 'vitest';
-import * as d from '../../main/index.js';
+import * as d from '../../main/index.ts';
 
 test('expected types', () => {
   expectTypeOf(d.union([d.string(), d.number()])).toEqualTypeOf<d.UnionShape<[d.StringShape, d.NumberShape]>>();

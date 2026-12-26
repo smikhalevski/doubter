@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { CODE_STRING_MIN } from '../../main/constants.js';
-import { PromiseShape, StringShape } from '../../main/index.js';
-import '../../main/plugin/standard-schema.js';
+import { CODE_STRING_MIN } from '../../main/constants.ts';
+import { PromiseShape, StringShape } from '../../main/index.ts';
+import '../../main/plugin/standard-schema.ts';
 
 test('synchronously validates using a standard schema API', () => {
   expect(new StringShape().min(2)['~standard'].validate('a')).toEqual({

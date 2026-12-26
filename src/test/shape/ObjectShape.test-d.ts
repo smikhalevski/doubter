@@ -1,17 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import {
-  AllowShape,
-  AnyShape,
-  ArrayShape,
-  BooleanShape,
-  DenyShape,
-  EnumShape,
-  NumberShape,
-  ObjectShape,
-  ReadonlyShape,
-  Shape,
-  StringShape,
-} from '../../main/index.js';
+import type { AllowShape, AnyShape, DenyShape, EnumShape, ReadonlyShape } from '../../main/index.ts';
+import { ArrayShape, BooleanShape, NumberShape, ObjectShape, Shape, StringShape } from '../../main/index.ts';
 
 const objectShape = new ObjectShape({ aaa: new StringShape(), bbb: new NumberShape() }, null);
 

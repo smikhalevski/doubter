@@ -8,6 +8,6 @@
  * @module core
  */
 
-import './plugin/aot.js';
+import './plugin/aot.ts';
 
-export * from './index.browser.js';
+export * from './index.browser.ts';

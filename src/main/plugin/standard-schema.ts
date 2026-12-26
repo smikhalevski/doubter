@@ -11,11 +11,11 @@
  * @module plugin/standard-schema
  */
 
-import { defineReadonlyProperty } from '../internal/objects.js';
-import { Shape } from '../shape/Shape.js';
-import { StandardSchemaV1 } from '../vendor/standard-schema.js';
+import { defineReadonlyProperty } from '../internal/objects.ts';
+import { Shape } from '../shape/Shape.ts';
+import type { StandardSchemaV1 } from '../vendor/standard-schema.ts';
 
-declare module '../core.js' {
+declare module '../core.ts' {
   export interface Shape<TInputValue, TOutputValue> extends StandardSchemaV1<TInputValue, TOutputValue> {
     /**
      * The Standard Schema properties.

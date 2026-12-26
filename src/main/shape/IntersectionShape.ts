@@ -1,13 +1,14 @@
-import { NEVER } from '../coerce/never.js';
-import { CODE_TYPE_INTERSECTION, MESSAGE_TYPE_INTERSECTION } from '../constants.js';
-import { isArray, isEqual, isValidDate } from '../internal/lang.js';
-import { hasOwn, setProperty } from '../internal/objects.js';
-import { areAsyncShapes, concatIssues, reduceMaxIssues, toDeepPartialShape } from '../internal/shapes.js';
-import { distributeTypes } from '../internal/types.js';
-import { Type } from '../Type.js';
-import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { AnyShape, DeepPartialProtocol, DeepPartialShape, Shape } from './Shape.js';
+import { NEVER } from '../coerce/never.ts';
+import { CODE_TYPE_INTERSECTION, MESSAGE_TYPE_INTERSECTION } from '../constants.ts';
+import { isArray, isEqual, isValidDate } from '../internal/lang.ts';
+import { hasOwn, setProperty } from '../internal/objects.ts';
+import { areAsyncShapes, concatIssues, reduceMaxIssues, toDeepPartialShape } from '../internal/shapes.ts';
+import { distributeTypes } from '../internal/types.ts';
+import { Type } from '../Type.ts';
+import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import type { AnyShape, DeepPartialProtocol, DeepPartialShape } from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 /**
  * Intersects inputs or outputs of shapes.
@@ -31,6 +32,11 @@ export class IntersectionShape<out TShapes extends readonly AnyShape[]>
   implements DeepPartialProtocol<DeepPartialIntersectionShape<TShapes>>
 {
   /**
+   * The array of shapes that comprise an intersection.
+   */
+  readonly shapes: TShapes;
+
+  /**
    * The issue options or the issue message.
    */
   protected _options;
@@ -42,14 +48,10 @@ export class IntersectionShape<out TShapes extends readonly AnyShape[]>
    * @param options The issue options or the issue message.
    * @template TShapes The array of shapes that comprise an intersection.
    */
-  constructor(
-    /**
-     * The array of shapes that comprise an intersection.
-     */
-    readonly shapes: TShapes,
-    options?: IssueOptions | Message
-  ) {
+  constructor(shapes: TShapes, options?: IssueOptions | Message) {
     super();
+
+    this.shapes = shapes;
 
     this._options = options;
   }

@@ -1,5 +1,5 @@
-import { StringShape } from '../shape/StringShape.js';
-import { IssueOptions, Message } from '../types.js';
+import { StringShape } from '../shape/StringShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 const defaultShape = new StringShape();
 

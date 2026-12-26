@@ -1,11 +1,13 @@
-import { CODE_TYPE_PROMISE, MESSAGE_TYPE_PROMISE } from '../constants.js';
-import { promiseInputs, unknownInputs } from '../internal/inputs.js';
-import { isArray } from '../internal/lang.js';
-import { applyShape, Promisify, toDeepPartialShape } from '../internal/shapes.js';
-import { Type } from '../Type.js';
-import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape, Shape } from './Shape.js';
+import { CODE_TYPE_PROMISE, MESSAGE_TYPE_PROMISE } from '../constants.ts';
+import { promiseInputs, unknownInputs } from '../internal/inputs.ts';
+import { isArray } from '../internal/lang.ts';
+import type { Promisify } from '../internal/shapes.ts';
+import { applyShape, toDeepPartialShape } from '../internal/shapes.ts';
+import { Type } from '../Type.ts';
+import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import type { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape } from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 type InferPromise<TValueShape extends AnyShape | null, TInferSide extends '$inferInput' | '$inferOutput'> = Promisify<
   TValueShape extends null | undefined ? any : TValueShape extends AnyShape ? TValueShape[TInferSide] : any
@@ -29,6 +31,8 @@ export class PromiseShape<out TValueShape extends AnyShape | null>
   extends Shape<InferPromise<TValueShape, '$inferInput'>, InferPromise<TValueShape, '$inferOutput'>>
   implements DeepPartialProtocol<DeepPartialPromiseShape<TValueShape>>
 {
+  readonly valueShape: TValueShape;
+
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
    */
@@ -46,11 +50,10 @@ export class PromiseShape<out TValueShape extends AnyShape | null>
    * @param options The issue options or the issue message.
    * @template TValueShape The shape of the resolved value.
    */
-  constructor(
-    readonly valueShape: TValueShape,
-    options?: IssueOptions | Message
-  ) {
+  constructor(valueShape: TValueShape, options?: IssueOptions | Message) {
     super();
+
+    this.valueShape = valueShape;
 
     this._options = options;
   }

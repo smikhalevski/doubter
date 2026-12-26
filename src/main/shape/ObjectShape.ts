@@ -1,7 +1,8 @@
-import { CODE_OBJECT_EXACT, CODE_TYPE_OBJECT, MESSAGE_OBJECT_EXACT, MESSAGE_TYPE_OBJECT } from '../constants.js';
-import { Bitmask, getBit, toggleBit } from '../internal/bitmasks.js';
-import { objectInputs } from '../internal/inputs.js';
-import { isArray, isObject } from '../internal/lang.js';
+import { CODE_OBJECT_EXACT, CODE_TYPE_OBJECT, MESSAGE_OBJECT_EXACT, MESSAGE_TYPE_OBJECT } from '../constants.ts';
+import type { Bitmask } from '../internal/bitmasks.ts';
+import { getBit, toggleBit } from '../internal/bitmasks.ts';
+import { objectInputs } from '../internal/inputs.ts';
+import { isArray, isObject } from '../internal/lang.ts';
 import {
   defineReadonlyProperty,
   hasOwn,
@@ -9,7 +10,7 @@ import {
   restoreClone,
   restorePrototype,
   setProperty,
-} from '../internal/objects.js';
+} from '../internal/objects.ts';
 import {
   areAsyncShapes,
   concatIssues,
@@ -17,12 +18,13 @@ import {
   reduceMaxIssues,
   toDeepPartialShape,
   unshiftIssuesPath,
-} from '../internal/shapes.js';
-import { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { EnumShape } from './EnumShape.js';
-import { ReadonlyShape } from './ReadonlyShape.js';
-import { AllowShape, AnyShape, DeepPartialProtocol, DenyShape, OptionalDeepPartialShape, Shape } from './Shape.js';
+} from '../internal/shapes.ts';
+import type { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { EnumShape } from './EnumShape.ts';
+import { ReadonlyShape } from './ReadonlyShape.ts';
+import type { AllowShape, AnyShape, DeepPartialProtocol, DenyShape, OptionalDeepPartialShape } from './Shape.ts';
+import { Shape } from './Shape.ts';
 
 type InferObject<
   TPropShapes extends Record<string, AnyShape>,
@@ -98,6 +100,35 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
   implements DeepPartialProtocol<DeepPartialObjectShape<TPropShapes, TRestShape>>
 {
   /**
+   * The mapping from an object key to a corresponding value shape.
+   */
+  readonly propShapes: TPropShapes;
+
+  /**
+   * The shape that constrains values of
+   * [a string index signature](https://www.typescriptlang.org/docs/handbook/2/objects.html#index-signatures).
+   *
+   * @see {@link rest}
+   */
+  readonly restShape: TRestShape;
+
+  /**
+   * The mode of unknown keys handling.
+   *
+   * <dl>
+   *   <dt>"preserved"</dt>
+   *   <dd>Unknown object keys are preserved as-is or checked with {@link ObjectShape.restShape}.</dd>
+   *   <dt>"stripped"</dt>
+   *   <dd>If there are unknown keys, the input object is cloned without them.</dd>
+   *   <dt>"exact"</dt>
+   *   <dd>An issue is raised if an unknown key is met.</dd>
+   * </dl>
+   *
+   * @default 'preserved'
+   */
+  readonly keysMode: ObjectKeysMode;
+
+  /**
    * The array of known object keys.
    */
   readonly keys: readonly string[];
@@ -131,35 +162,16 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
    * [a string index signature](https://www.typescriptlang.org/docs/handbook/2/objects.html#index-signatures).
    */
   constructor(
-    /**
-     * The mapping from an object key to a corresponding value shape.
-     */
-    readonly propShapes: TPropShapes,
-    /**
-     * The shape that constrains values of
-     * [a string index signature](https://www.typescriptlang.org/docs/handbook/2/objects.html#index-signatures).
-     *
-     * @see {@link rest}
-     */
-    readonly restShape: TRestShape,
+    propShapes: TPropShapes,
+    restShape: TRestShape,
     options?: IssueOptions | Message,
-    /**
-     * The mode of unknown keys handling.
-     *
-     * <dl>
-     *   <dt>"preserved"</dt>
-     *   <dd>Unknown object keys are preserved as-is or checked with {@link ObjectShape.restShape}.</dd>
-     *   <dt>"stripped"</dt>
-     *   <dd>If there are unknown keys, the input object is cloned without them.</dd>
-     *   <dt>"exact"</dt>
-     *   <dd>An issue is raised if an unknown key is met.</dd>
-     * </dl>
-     *
-     * @default 'preserved'
-     */
-    readonly keysMode: ObjectKeysMode = 'preserved'
+    keysMode: ObjectKeysMode = 'preserved'
   ) {
     super();
+
+    this.propShapes = propShapes;
+    this.restShape = restShape;
+    this.keysMode = keysMode;
 
     this.keys = Object.keys(propShapes);
     this.valueShapes = Object.values(propShapes);

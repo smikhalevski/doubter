@@ -6,9 +6,9 @@ import {
   MESSAGE_TYPE_BOOLEAN,
   MESSAGE_TYPE_INTERSECTION,
   MESSAGE_TYPE_NUMBER,
-} from '../../main/constants.js';
+} from '../../main/constants.ts';
+import type { AnyShape } from '../../main/index.ts';
 import {
-  AnyShape,
   ArrayShape,
   BooleanShape,
   EnumShape,
@@ -20,10 +20,10 @@ import {
   Shape,
   StringShape,
   UnionShape,
-} from '../../main/index.js';
-import { mergeValues } from '../../main/shape/IntersectionShape.js';
-import { Type } from '../../main/Type.js';
-import { AsyncMockShape, MockShape } from './mocks.js';
+} from '../../main/index.ts';
+import { mergeValues } from '../../main/shape/IntersectionShape.ts';
+import { Type } from '../../main/Type.ts';
+import { AsyncMockShape, MockShape } from './mocks.ts';
 
 describe('IntersectionShape', () => {
   test('returns the input as is if it matches all intersected shapes', () => {

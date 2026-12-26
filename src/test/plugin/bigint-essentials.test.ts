@@ -5,8 +5,8 @@ import {
   CODE_BIGINT_LT,
   CODE_BIGINT_LTE,
   CODE_BIGINT_MULTIPLE_OF,
-} from '../../main/constants.js';
-import { BigIntShape } from '../../main/index.js';
+} from '../../main/constants.ts';
+import { BigIntShape } from '../../main/index.ts';
 
 describe('between', () => {
   test('raises if value is not in the range', () => {

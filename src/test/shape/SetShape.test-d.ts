@@ -1,16 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import {
-  AllowShape,
-  AnyShape,
-  ConstShape,
-  NumberShape,
-  ObjectShape,
-  ReadonlyShape,
-  SetShape,
-  Shape,
-  StringShape,
-  UnionShape,
-} from '../../main/index.js';
+import type { AllowShape, AnyShape, ReadonlyShape, Shape } from '../../main/index.ts';
+import { ConstShape, NumberShape, ObjectShape, SetShape, StringShape, UnionShape } from '../../main/index.ts';
 
 const setShape = new SetShape(new StringShape());
 

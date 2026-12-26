@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { BigIntShape, Shape } from '../../main/index.js';
+import type { Shape } from '../../main/index.ts';
+import { BigIntShape } from '../../main/index.ts';
 
 test('BigIntShape', () => {
   expectTypeOf(new BigIntShape()['$inferInput']).toEqualTypeOf<bigint>();

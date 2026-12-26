@@ -1,15 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import {
-  AllowShape,
-  AnyShape,
-  ArrayShape,
-  BooleanShape,
-  NumberShape,
-  ObjectShape,
-  ReadonlyShape,
-  Shape,
-  StringShape,
-} from '../../main/index.js';
+import type { AllowShape, AnyShape, ReadonlyShape, Shape } from '../../main/index.ts';
+import { ArrayShape, BooleanShape, NumberShape, ObjectShape, StringShape } from '../../main/index.ts';
 
 const arrayShape = new ArrayShape<[], StringShape>([], new StringShape());
 

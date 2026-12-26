@@ -1,4 +1,4 @@
-import { Type } from '../Type.js';
+import { Type } from '../Type.ts';
 
 // Inputs of shapes that accept a single type. Arrays are shared, since inputs of a shape are frozen
 

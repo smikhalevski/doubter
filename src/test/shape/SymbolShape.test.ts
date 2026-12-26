@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { CODE_TYPE_SYMBOL, MESSAGE_TYPE_SYMBOL } from '../../main/constants.js';
-import { SymbolShape } from '../../main/index.js';
-import { Type } from '../../main/Type.js';
+import { CODE_TYPE_SYMBOL, MESSAGE_TYPE_SYMBOL } from '../../main/constants.ts';
+import { SymbolShape } from '../../main/index.ts';
+import { Type } from '../../main/Type.ts';
 
 describe('SymbolShape', () => {
   test('creates a SymbolShape', () => {

@@ -1,5 +1,6 @@
-import { ConvertShape, Shape } from '../shape/Shape.js';
-import { ParseOptions } from '../types.js';
+import type { Shape } from '../shape/Shape.ts';
+import { ConvertShape } from '../shape/Shape.ts';
+import type { ParseOptions } from '../types.ts';
 
 /**
  * Creates the shape that synchronously converts the input value.

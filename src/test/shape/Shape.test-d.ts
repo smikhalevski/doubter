@@ -1,30 +1,32 @@
 import { expectTypeOf, test } from 'vitest';
-import {
+import type {
   AllowShape,
   AnyShape,
-  ArrayShape,
   BrandShape,
   CatchShape,
-  ConstShape,
   DeepPartialShape,
   DenyShape,
-  EnumShape,
   Err,
   ExcludeShape,
   InferInput,
   InferOutput,
   NeverShape,
   NotShape,
-  NumberShape,
-  ObjectShape,
   Ok,
   PipeShape,
   RefineShape,
   ReplaceShape,
+} from '../../main/index.ts';
+import {
+  ArrayShape,
+  ConstShape,
+  EnumShape,
+  NumberShape,
+  ObjectShape,
   Shape,
   StringShape,
   UnionShape,
-} from '../../main/index.js';
+} from '../../main/index.ts';
 
 enum NumberEnum {
   AAA,

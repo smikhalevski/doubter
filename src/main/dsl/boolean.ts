@@ -1,5 +1,5 @@
-import { BooleanShape } from '../shape/BooleanShape.js';
-import { IssueOptions, Message } from '../types.js';
+import { BooleanShape } from '../shape/BooleanShape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 const defaultShape = new BooleanShape();
 

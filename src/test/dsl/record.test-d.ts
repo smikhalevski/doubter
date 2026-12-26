@@ -1,5 +1,5 @@
 import { expectTypeOf, test } from 'vitest';
-import * as d from '../../main/index.js';
+import * as d from '../../main/index.ts';
 
 test('a record with any keys', () => {
   expectTypeOf(d.record(d.number())).toEqualTypeOf<d.RecordShape<d.Shape<string>, d.NumberShape>>();

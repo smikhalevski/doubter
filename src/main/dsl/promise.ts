@@ -1,6 +1,7 @@
-import { PromiseShape } from '../shape/PromiseShape.js';
-import { AnyShape, Shape } from '../shape/Shape.js';
-import { IssueOptions, Message } from '../types.js';
+import { PromiseShape } from '../shape/PromiseShape.ts';
+import type { AnyShape } from '../shape/Shape.ts';
+import { Shape } from '../shape/Shape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 /**
  * Creates the {@link Promise} instance shape.

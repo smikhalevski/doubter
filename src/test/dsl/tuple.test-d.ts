@@ -1,5 +1,5 @@
 import { expectTypeOf, test } from 'vitest';
-import * as d from '../../main/index.js';
+import * as d from '../../main/index.ts';
 
 test('expected types', () => {
   expectTypeOf(d.tuple([d.string(), d.number()])).toEqualTypeOf<d.ArrayShape<[d.StringShape, d.NumberShape], null>>();

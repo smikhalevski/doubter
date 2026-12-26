@@ -1,5 +1,5 @@
 import { expectTypeOf, test } from 'vitest';
-import * as d from '../../main/index.js';
+import * as d from '../../main/index.ts';
 
 test('expected types', () => {
   expectTypeOf(d.enum([111, 'aaa'])).toEqualTypeOf<d.EnumShape<111 | 'aaa'>>();

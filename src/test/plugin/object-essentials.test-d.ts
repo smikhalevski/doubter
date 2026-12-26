@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { EnumShape, NumberShape, ObjectShape, RecordShape, Shape, StringShape } from '../../main/index.js';
+import type { Shape } from '../../main/index.ts';
+import { EnumShape, NumberShape, ObjectShape, RecordShape, StringShape } from '../../main/index.ts';
 
 test('keys of an object', () => {
   const objectShape = new ObjectShape({ aaa: new StringShape(), bbb: new NumberShape() }, null);

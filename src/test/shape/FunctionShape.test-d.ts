@@ -1,15 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import {
-  AnyShape,
-  ArrayShape,
-  BooleanShape,
-  FunctionShape,
-  NumberShape,
-  PromiseShape,
-  Shape,
-  StringShape,
-  UnionShape,
-} from '../../main/index.js';
+import type { AnyShape, Shape, UnionShape } from '../../main/index.ts';
+import { ArrayShape, BooleanShape, FunctionShape, NumberShape, PromiseShape, StringShape } from '../../main/index.ts';
 
 const functionShape = new FunctionShape(new ArrayShape<[], null>([], null), null, null);
 

@@ -1,8 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
-import { CODE_TYPE_OBJECT, CODE_TYPE_STRING, MESSAGE_TYPE_OBJECT, MESSAGE_TYPE_STRING } from '../../main/constants.js';
-import { ObjectShape, Ok, RecordShape, Shape, StringShape } from '../../main/index.js';
-import { anyKeyShape } from '../../main/shape/RecordShape.js';
-import { AsyncMockShape, MockShape } from './mocks.js';
+import { CODE_TYPE_OBJECT, CODE_TYPE_STRING, MESSAGE_TYPE_OBJECT, MESSAGE_TYPE_STRING } from '../../main/constants.ts';
+import type { Ok } from '../../main/index.ts';
+import { ObjectShape, RecordShape, Shape, StringShape } from '../../main/index.ts';
+import { anyKeyShape } from '../../main/shape/RecordShape.ts';
+import { AsyncMockShape, MockShape } from './mocks.ts';
 
 describe('RecordShape', () => {
   test('raises an issue for a non-object input value', () => {

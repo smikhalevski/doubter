@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from 'vitest';
-import { AnyShape, InstanceShape, Shape } from '../../main/index.js';
+import type { AnyShape, Shape } from '../../main/index.ts';
+import { InstanceShape } from '../../main/index.ts';
 
 class TestClass {
   aaa = 111;

@@ -1,6 +1,7 @@
-import { anyKeyShape, RecordShape } from '../shape/RecordShape.js';
-import { AnyShape, Shape } from '../shape/Shape.js';
-import { IssueOptions, Message } from '../types.js';
+import { anyKeyShape, RecordShape } from '../shape/RecordShape.ts';
+import type { AnyShape } from '../shape/Shape.ts';
+import { Shape } from '../shape/Shape.ts';
+import type { IssueOptions, Message } from '../types.ts';
 
 /**
  * Creates the shape that describes an object with string keys and values that conform the given shape.

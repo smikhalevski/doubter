@@ -1,5 +1,5 @@
-import { EnumShape } from '../shape/EnumShape.js';
-import { Any, IssueOptions, Message } from '../types.js';
+import { EnumShape } from '../shape/EnumShape.ts';
+import type { Any, IssueOptions, Message } from '../types.ts';
 
 /**
  * Creates the shape that constrains input with the array of values.

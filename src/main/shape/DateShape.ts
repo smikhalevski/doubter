@@ -1,11 +1,11 @@
-import { coerceToDate, dateCoercibleInputs } from '../coerce/date.js';
-import { NEVER } from '../coerce/never.js';
-import { CODE_TYPE_DATE, MESSAGE_TYPE_DATE } from '../constants.js';
-import { dateInputs } from '../internal/inputs.js';
-import { isValidDate } from '../internal/lang.js';
-import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
-import { createIssue } from '../utils.js';
-import { Shape } from './Shape.js';
+import { coerceToDate, dateCoercibleInputs } from '../coerce/date.ts';
+import { NEVER } from '../coerce/never.ts';
+import { CODE_TYPE_DATE, MESSAGE_TYPE_DATE } from '../constants.ts';
+import { dateInputs } from '../internal/inputs.ts';
+import { isValidDate } from '../internal/lang.ts';
+import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
+import { createIssue } from '../utils.ts';
+import { Shape } from './Shape.ts';
 
 /**
  * The shape of the {@link Date} object.

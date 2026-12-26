@@ -1,5 +1,5 @@
-import { ConstShape } from '../shape/ConstShape.js';
-import { Any, IssueOptions, Message } from '../types.js';
+import { ConstShape } from '../shape/ConstShape.ts';
+import type { Any, IssueOptions, Message } from '../types.ts';
 
 /**
  * Creates the constant value shape.
