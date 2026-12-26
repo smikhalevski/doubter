@@ -119,7 +119,7 @@ export type BrandShape<S extends AnyShape, InputBrand, OutputBrand> = Shape<
   InferInput<S> & InputBrand,
   InferOutput<S> & OutputBrand
 > &
-  Omit<S, keyof Shape>;
+  S;
 
 /**
  * Returns the deep partial alternative of the shape if it implements {@link DeepPartialProtocol}, or returns shape as

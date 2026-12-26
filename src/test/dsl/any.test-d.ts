@@ -98,6 +98,24 @@ test('BrandShape', () => {
     d.InferOutput<typeof brandShape>
   >();
 
+  // Methods of the branded shape preserve the brand
+  expectTypeOf(d.number().brand<{ BRAND: 'zzz' }>().int()['$inferOutput']).toEqualTypeOf<number & { BRAND: 'zzz' }>();
+
+  expectTypeOf(d.number().brand<{ BRAND: 'zzz' }>().nan(111)['$inferOutput']).toEqualTypeOf<
+    (number & { BRAND: 'zzz' }) | 111
+  >();
+
+  expectTypeOf(d.number().brand<{ BRAND: 'zzz' }>().coerce()['$inferOutput']).toEqualTypeOf<
+    number & { BRAND: 'zzz' }
+  >();
+
+  expectTypeOf(d.number().coerce().brand<{ BRAND: 'zzz' }>()['$inferOutput']).toEqualTypeOf<
+    number & { BRAND: 'zzz' }
+  >();
+
+  // The branded shape extends the base shape
+  expectTypeOf(d.number().brand<{ BRAND: 'zzz' }>()).toExtend<d.NumberShape>();
+
   // deepPartial is visible on branded shapes
   expectTypeOf(d.object({ aaa: d.string() }).brand().deepPartial()['$inferOutput']).toEqualTypeOf<{ aaa?: string }>();
 
@@ -105,6 +123,59 @@ test('BrandShape', () => {
   expectTypeOf(d.object({ aaa: d.object({ bbb: d.string() }).brand() }).deepPartial()['$inferOutput']).toEqualTypeOf<{
     aaa?: { bbb?: string };
   }>();
+});
+
+test('BrandShape of an object', () => {
+  const brandShape = d.object({ aaa: d.string(), bbb: d.number().optional() }).brand<{ BRAND: 'zzz' }>();
+
+  expectTypeOf(brandShape['$inferInput']).toEqualTypeOf<{ aaa: string; bbb?: number }>();
+
+  expectTypeOf(brandShape['$inferOutput']).toEqualTypeOf<{ aaa: string; bbb?: number } & { BRAND: 'zzz' }>();
+
+  expectTypeOf(brandShape.parse({})).toEqualTypeOf<{ aaa: string; bbb?: number } & { BRAND: 'zzz' }>();
+
+  // The branded shape extends the object shape
+  expectTypeOf(brandShape).toExtend<d.ObjectShape<{ aaa: d.StringShape; bbb: d.Shape<number | undefined> }, null>>();
+
+  expectTypeOf(brandShape.propShapes.aaa).toEqualTypeOf<d.StringShape>();
+
+  expectTypeOf(brandShape.keys).toEqualTypeOf<readonly string[]>();
+
+  // Methods that return the same shape preserve the brand
+  expectTypeOf(brandShape.plain()['$inferOutput']).toEqualTypeOf<{ aaa: string; bbb?: number } & { BRAND: 'zzz' }>();
+
+  expectTypeOf(brandShape.allKeys(['aaa', 'bbb'])['$inferOutput']).toEqualTypeOf<
+    { aaa: string; bbb?: number } & { BRAND: 'zzz' }
+  >();
+
+  expectTypeOf(brandShape.check(() => null)['$inferOutput']).toEqualTypeOf<
+    { aaa: string; bbb?: number } & { BRAND: 'zzz' }
+  >();
+
+  expectTypeOf(brandShape.optional()['$inferOutput']).toEqualTypeOf<
+    ({ aaa: string; bbb?: number } & { BRAND: 'zzz' }) | undefined
+  >();
+
+  // Methods that return a new object shape don't preserve the brand
+  expectTypeOf(brandShape.pick(['aaa'])['$inferOutput']).toEqualTypeOf<{ aaa: string }>();
+
+  expectTypeOf(brandShape.exact()['$inferOutput']).toEqualTypeOf<{ aaa: string; bbb?: number }>();
+
+  // Only the output of a nested branded shape is branded
+  expectTypeOf(d.object({ ccc: brandShape })['$inferInput']).toEqualTypeOf<{ ccc: { aaa: string; bbb?: number } }>();
+
+  expectTypeOf(d.object({ ccc: brandShape })['$inferOutput']).toEqualTypeOf<{
+    ccc: { aaa: string; bbb?: number } & { BRAND: 'zzz' };
+  }>();
+
+  expectTypeOf(d.array(brandShape)['$inferOutput']).toEqualTypeOf<
+    Array<{ aaa: string; bbb?: number } & { BRAND: 'zzz' }>
+  >();
+
+  // The input is branded if two brands are provided
+  expectTypeOf(d.object({ aaa: d.string() }).brand<{ BRAND: 'zzz' }, { BRAND: 'zzz' }>()['$inferInput']).toEqualTypeOf<
+    { aaa: string } & { BRAND: 'zzz' }
+  >();
 });
 
 test('not', () => {
