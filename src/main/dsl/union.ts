@@ -7,12 +7,12 @@ import { IssueOptions, Message } from '../types.js';
  *
  * @param shapes The array of shapes to try.
  * @param options The issue options or the issue message.
- * @template Shapes The tuple of united shapes.
+ * @template TShapes The tuple of united shapes.
  * @group DSL
  */
-export function union<Shapes extends readonly [AnyShape, ...AnyShape[]]>(
-  shapes: Shapes,
+export function union<TShapes extends readonly [AnyShape, ...AnyShape[]]>(
+  shapes: TShapes,
   options?: IssueOptions | Message
-): UnionShape<Shapes> {
-  return new UnionShape<Shapes>(shapes, options);
+): UnionShape<TShapes> {
+  return new UnionShape<TShapes>(shapes, options);
 }

@@ -48,18 +48,18 @@ import { ValidationError } from '../ValidationError.js';
 /**
  * Extracts the shape input type.
  *
- * @template S The shape from which the input type must be inferred.
+ * @template TShape The shape from which the input type must be inferred.
  * @group Type Inference
  */
-export type InferInput<S extends AnyShape> = S['$inferInput'];
+export type InferInput<TShape extends AnyShape> = TShape['$inferInput'];
 
 /**
  * Extracts the shape output type.
  *
- * @template S The shape from which the output type must be inferred.
+ * @template TShape The shape from which the output type must be inferred.
  * @group Type Inference
  */
-export type InferOutput<S extends AnyShape> = S['$inferOutput'];
+export type InferOutput<TShape extends AnyShape> = TShape['$inferOutput'];
 
 /**
  * Excludes `U` from `T` only if `U` is a type of a single value: a literal, a unique symbol, `null` or `undefined`.
@@ -85,10 +85,10 @@ type IsUnion<T, U = T> = T extends U ? ([U] extends [T] ? false : true) : never;
 /**
  * A shape should implement {@link DeepPartialProtocol} to support conversion to a deep partial alternative.
  *
- * @template S The deep partial alternative of the shape.
+ * @template TShape The deep partial alternative of the shape.
  * @group Other
  */
-export interface DeepPartialProtocol<S extends AnyShape> {
+export interface DeepPartialProtocol<TShape extends AnyShape> {
   /**
    * Converts the shape and its child shapes to deep partial alternatives.
    *
@@ -96,7 +96,7 @@ export interface DeepPartialProtocol<S extends AnyShape> {
    *
    * @returns The deep partial clone of the shape.
    */
-  deepPartial(): S;
+  deepPartial(): TShape;
 }
 
 /**
@@ -109,97 +109,98 @@ export type AnyShape = Shape | Shape<never>;
 /**
  * Returns the shape that refines the shape output.
  *
- * @template S The base shape.
- * @template RefinedValue The refined output value.
+ * @template TShape The base shape.
+ * @template TRefinedValue The refined output value.
  * @group Shapes
  */
-export type RefineShape<S extends AnyShape, RefinedValue> = Shape<InferInput<S>, RefinedValue> & Omit<S, keyof Shape>;
+export type RefineShape<TShape extends AnyShape, TRefinedValue> = Shape<InferInput<TShape>, TRefinedValue> &
+  Omit<TShape, keyof Shape>;
 
 /**
  * Returns the shape that brand the shape input and output.
  *
- * @template S The base shape.
- * @template InputBrand The brand intersected with the input.
- * @template OutputBrand The brand intersected with the output.
+ * @template TShape The base shape.
+ * @template TInputBrand The brand intersected with the input.
+ * @template TOutputBrand The brand intersected with the output.
  * @group Shapes
  */
-export type BrandShape<S extends AnyShape, InputBrand, OutputBrand> = Shape<
-  InferInput<S> & InputBrand,
-  InferOutput<S> & OutputBrand
+export type BrandShape<TShape extends AnyShape, TInputBrand, TOutputBrand> = Shape<
+  InferInput<TShape> & TInputBrand,
+  InferOutput<TShape> & TOutputBrand
 > &
-  S;
+  TShape;
 
 /**
  * Returns the deep partial alternative of the shape if it implements {@link DeepPartialProtocol}, or returns shape as
  * is if it doesn't.
  *
- * @template S The shape to convert to a deep partial alternative.
+ * @template TShape The shape to convert to a deep partial alternative.
  * @group Shapes
  */
-export type DeepPartialShape<S extends AnyShape> = S extends DeepPartialProtocol<infer T> ? T : S;
+export type DeepPartialShape<TShape extends AnyShape> = TShape extends DeepPartialProtocol<infer T> ? T : TShape;
 
 /**
  * Shape that is both optional and deep partial.
  *
- * @template S The shape to convert to an optional deep partial alternative.
+ * @template TShape The shape to convert to an optional deep partial alternative.
  * @group Shapes
  */
-export type OptionalDeepPartialShape<S extends AnyShape> = AllowShape<DeepPartialShape<S>, undefined>;
+export type OptionalDeepPartialShape<TShape extends AnyShape> = AllowShape<DeepPartialShape<TShape>, undefined>;
 
 /**
  * Shortcut for {@link ReplaceShape} that allows the same value as both an input and an output.
  *
- * @template S The shape that parses the input without the replaced value.
- * @template AllowedValue The value that is allowed as an input and output.
+ * @template TShape The shape that parses the input without the replaced value.
+ * @template TAllowedValue The value that is allowed as an input and output.
  * @see {@link Shape.allow}
  * @group Shapes
  */
-export type AllowShape<S extends AnyShape, AllowedValue> = ReplaceShape<S, AllowedValue, AllowedValue>;
+export type AllowShape<TShape extends AnyShape, TAllowedValue> = ReplaceShape<TShape, TAllowedValue, TAllowedValue>;
 
 /**
  * Shortcut for {@link ExcludeShape} that doesn't impose the exclusion on the type level.
  *
- * @template BaseShape The base shape.
- * @template ExcludedShape The shape to which the output must not conform.
+ * @template TBaseShape The base shape.
+ * @template TExcludedShape The shape to which the output must not conform.
  * @see {@link Shape.not}
  * @group Shapes
  */
-export interface NotShape<out BaseShape extends AnyShape, out ExcludedShape extends AnyShape>
+export interface NotShape<out TBaseShape extends AnyShape, out TExcludedShape extends AnyShape>
   extends
-    Shape<InferInput<BaseShape>, InferOutput<BaseShape>>,
-    DeepPartialProtocol<NotShape<DeepPartialShape<BaseShape>, ExcludedShape>> {
+    Shape<InferInput<TBaseShape>, InferOutput<TBaseShape>>,
+    DeepPartialProtocol<NotShape<DeepPartialShape<TBaseShape>, TExcludedShape>> {
   /**
    * The base shape.
    */
-  readonly baseShape: BaseShape;
+  readonly baseShape: TBaseShape;
 
   /**
    * The shape to which the output must not conform.
    */
-  readonly excludedShape: ExcludedShape;
+  readonly excludedShape: TExcludedShape;
 }
 
 /**
  * The baseline shape implementation.
  *
- * @template InputValue The input value.
- * @template OutputValue The output value.
+ * @template TInputValue The input value.
+ * @template TOutputValue The output value.
  * @group Shapes
  */
-export class Shape<out InputValue = any, out OutputValue = InputValue> {
+export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
   /**
    * The shape input type.
    *
    * @internal
    */
-  declare readonly ['$inferInput']: InputValue;
+  declare readonly ['$inferInput']: TInputValue;
 
   /**
    * The shape output type.
    *
    * @internal
    */
-  declare readonly ['$inferOutput']: OutputValue;
+  declare readonly ['$inferOutput']: TOutputValue;
 
   /**
    * The dictionary of shape annotations.
@@ -257,12 +258,12 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @param cb The callback that synchronously applies an operation to the shape output value.
    * @param options The operation options.
    * @returns The clone of the shape.
-   * @template Param The param that is passed to the operation when it is applied.
+   * @template TParam The param that is passed to the operation when it is applied.
    * @see [Operations](https://megastack.dev/doubter#operations)
    */
-  addOperation<Param>(
-    cb: OperationCallback<Result<OutputValue>, OutputValue, Param>,
-    options?: ParameterizedOperationOptions<Param>
+  addOperation<TParam>(
+    cb: OperationCallback<Result<TOutputValue>, TOutputValue, TParam>,
+    options?: ParameterizedOperationOptions<TParam>
   ): this;
 
   /**
@@ -273,7 +274,7 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @returns The clone of the shape.
    * @see [Operations](https://megastack.dev/doubter#operations)
    */
-  addOperation(cb: OperationCallback<Result<OutputValue>, OutputValue>, options?: OperationOptions): this;
+  addOperation(cb: OperationCallback<Result<TOutputValue>, TOutputValue>, options?: OperationOptions): this;
 
   addOperation(cb: OperationCallback, options: OperationOptions = {}): this {
     const { type = cb, param, tolerance = 'auto' } = options;
@@ -287,12 +288,12 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @param cb The callback that asynchronously applies an operation to the shape output value.
    * @param options The operation options.
    * @returns The clone of the shape.
-   * @template Param The param that is passed to the operation when it is applied.
+   * @template TParam The param that is passed to the operation when it is applied.
    * @see [Operations](https://megastack.dev/doubter#operations)
    */
-  addAsyncOperation<Param>(
-    cb: OperationCallback<PromiseLike<Result<OutputValue>>, OutputValue, Param>,
-    options?: ParameterizedOperationOptions<Param>
+  addAsyncOperation<TParam>(
+    cb: OperationCallback<PromiseLike<Result<TOutputValue>>, TOutputValue, TParam>,
+    options?: ParameterizedOperationOptions<TParam>
   ): this;
 
   /**
@@ -304,7 +305,7 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @see [Operations](https://megastack.dev/doubter#operations)
    */
   addAsyncOperation(
-    cb: OperationCallback<PromiseLike<Result<OutputValue>>, OutputValue>,
+    cb: OperationCallback<PromiseLike<Result<TOutputValue>>, TOutputValue>,
     options?: OperationOptions
   ): this;
 
@@ -323,14 +324,14 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @param cb The callback that checks that a value satisfies a requirement and returns issues if it doesn't.
    * @param options The operation options.
    * @returns The clone of the shape.
-   * @template Param The param that is passed to the operation when it is applied.
+   * @template TParam The param that is passed to the operation when it is applied.
    * @see {@link Shape.refine}
    * @see {@link Shape.checkAsync}
    * @see [Checks](https://megastack.dev/doubter#checks)
    */
-  check<Param>(
-    cb: OperationCallback<CheckResult, OutputValue, Param>,
-    options: ParameterizedOperationOptions<Param>
+  check<TParam>(
+    cb: OperationCallback<CheckResult, TOutputValue, TParam>,
+    options: ParameterizedOperationOptions<TParam>
   ): this;
 
   /**
@@ -346,7 +347,7 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @see {@link Shape.checkAsync}
    * @see [Checks](https://megastack.dev/doubter#checks)
    */
-  check(cb: OperationCallback<CheckResult, OutputValue>, options?: OperationOptions): this;
+  check(cb: OperationCallback<CheckResult, TOutputValue>, options?: OperationOptions): this;
 
   check(cb: OperationCallback<CheckResult>, options: OperationOptions = {}): this {
     const { type = cb, param, tolerance } = options;
@@ -369,14 +370,14 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @param cb The callback that checks that a value satisfies a requirement and returns issues if it doesn't.
    * @param options The operation options.
    * @returns The clone of the shape.
-   * @template Param The param that is passed to the operation when it is applied.
+   * @template TParam The param that is passed to the operation when it is applied.
    * @see {@link Shape.check}
    * @see {@link Shape.refineAsync}
    * @see [Checks](https://megastack.dev/doubter#checks)
    */
-  checkAsync<Param>(
-    cb: OperationCallback<PromiseLike<CheckResult>, OutputValue, Param>,
-    options: ParameterizedOperationOptions<Param>
+  checkAsync<TParam>(
+    cb: OperationCallback<PromiseLike<CheckResult>, TOutputValue, TParam>,
+    options: ParameterizedOperationOptions<TParam>
   ): this;
 
   /**
@@ -394,7 +395,7 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @see {@link Shape.refineAsync}
    * @see [Checks](https://megastack.dev/doubter#checks)
    */
-  checkAsync(cb: OperationCallback<PromiseLike<CheckResult>, OutputValue>, options?: OperationOptions): this;
+  checkAsync(cb: OperationCallback<PromiseLike<CheckResult>, TOutputValue>, options?: OperationOptions): this;
 
   checkAsync(cb: OperationCallback<PromiseLike<CheckResult>>, options: OperationOptions = {}): this {
     const { type = cb, param, tolerance } = options;
@@ -411,7 +412,7 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    */
   brand(): this;
 
-  // The shape that brand and refine return is built from the type parameter S, which is the type of the shape the
+  // The shape that brand and refine return is built from the type parameter TShape, which is the type of the shape the
   // method is called on. When the compiler checks that a shape is assignable to another shape, it erases type
   // parameters of methods, so the intersection isn't built for every shape in a project.
 
@@ -419,20 +420,20 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * Returns a shape that narrows both the input and output type.
    *
    * @returns The shape with the narrowed input and output.
-   * @template InputBrand The brand intersected with the input.
-   * @template OutputBrand The brand intersected with the output.
-   * @template S The branded shape.
+   * @template TInputBrand The brand intersected with the input.
+   * @template TOutputBrand The brand intersected with the output.
+   * @template TShape The branded shape.
    */
-  brand<InputBrand, OutputBrand, S extends AnyShape = this>(): BrandShape<S, InputBrand, OutputBrand>;
+  brand<TInputBrand, TOutputBrand, TShape extends AnyShape = this>(): BrandShape<TShape, TInputBrand, TOutputBrand>;
 
   /**
    * Returns a shape that narrows the output type.
    *
    * @returns The shape with the narrowed output.
-   * @template OutputBrand The brand intersected with the output.
-   * @template S The branded shape.
+   * @template TOutputBrand The brand intersected with the output.
+   * @template TShape The branded shape.
    */
-  brand<OutputBrand, S extends AnyShape = this>(): BrandShape<S, unknown, OutputBrand>;
+  brand<TOutputBrand, TShape extends AnyShape = this>(): BrandShape<TShape, unknown, TOutputBrand>;
 
   brand() {
     return this;
@@ -445,18 +446,18 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @param cb The predicate that returns `true` if the value conforms the required type, or `false` otherwise.
    * @param options The operation options or the issue message.
    * @returns The shape with the narrowed output.
-   * @template RefinedValue The narrowed output value.
-   * @template Param The param that is passed to the operation when it is applied.
-   * @template S The refined shape.
+   * @template TRefinedValue The narrowed output value.
+   * @template TParam The param that is passed to the operation when it is applied.
+   * @template TShape The refined shape.
    * @see {@link Shape.check}
    * @see {@link Shape.refineAsync}
    * @see [Refinements](https://megastack.dev/doubter#refinements)
    */
-  refine<RefinedValue extends OutputValue, Param, S extends AnyShape = this>(
-    this: S,
-    cb: RefinePredicate<OutputValue, RefinedValue, Param>,
-    options: ParameterizedRefineOptions<Param> | Message
-  ): RefineShape<S, RefinedValue>;
+  refine<TRefinedValue extends TOutputValue, TParam, TShape extends AnyShape = this>(
+    this: TShape,
+    cb: RefinePredicate<TOutputValue, TRefinedValue, TParam>,
+    options: ParameterizedRefineOptions<TParam> | Message
+  ): RefineShape<TShape, TRefinedValue>;
 
   /**
    * Adds {@link Shape.addOperation a synchronous operation} that refines the shape output type with the
@@ -465,17 +466,17 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @param cb The predicate that returns `true` if the value conforms the required type, or `false` otherwise.
    * @param options The operation options or the issue message.
    * @returns The shape with the narrowed output.
-   * @template RefinedValue The narrowed output value.
-   * @template S The refined shape.
+   * @template TRefinedValue The narrowed output value.
+   * @template TShape The refined shape.
    * @see {@link Shape.check}
    * @see {@link Shape.refineAsync}
    * @see [Refinements](https://megastack.dev/doubter#refinements)
    */
-  refine<RefinedValue extends OutputValue, S extends AnyShape = this>(
-    this: S,
-    cb: RefinePredicate<OutputValue, RefinedValue>,
+  refine<TRefinedValue extends TOutputValue, TShape extends AnyShape = this>(
+    this: TShape,
+    cb: RefinePredicate<TOutputValue, TRefinedValue>,
     options?: RefineOptions | Message
-  ): RefineShape<S, RefinedValue>;
+  ): RefineShape<TShape, TRefinedValue>;
 
   /**
    * Adds {@link Shape.addOperation a synchronous operation} that checks that the output value conforms the predicate.
@@ -483,14 +484,14 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @param cb The predicate that returns truthy result if the value is valid, or returns falsy result otherwise.
    * @param options The operation options or the issue message.
    * @returns The clone of the shape.
-   * @template Param The param that is passed to the operation when it is applied.
+   * @template TParam The param that is passed to the operation when it is applied.
    * @see {@link Shape.check}
    * @see {@link Shape.refineAsync}
    * @see [Refinements](https://megastack.dev/doubter#refinements)
    */
-  refine<Param>(
-    cb: OperationCallback<unknown, OutputValue, Param>,
-    options?: ParameterizedRefineOptions<Param> | Message
+  refine<TParam>(
+    cb: OperationCallback<unknown, TOutputValue, TParam>,
+    options?: ParameterizedRefineOptions<TParam> | Message
   ): this;
 
   /**
@@ -503,7 +504,7 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @see {@link Shape.refineAsync}
    * @see [Refinements](https://megastack.dev/doubter#refinements)
    */
-  refine(cb: OperationCallback<unknown, OutputValue>, options?: RefineOptions | Message): this;
+  refine(cb: OperationCallback<unknown, TOutputValue>, options?: RefineOptions | Message): this;
 
   refine(cb: OperationCallback<unknown>, issueOptions?: RefineOptions | Message): Shape {
     const { type = cb, param, tolerance, code = CODE_ANY_REFINE } = toIssueOptions(issueOptions);
@@ -528,14 +529,14 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * result otherwise.
    * @param options The operation options or the issue message.
    * @returns The clone of the shape.
-   * @template Param The param that is passed to the operation when it is applied.
+   * @template TParam The param that is passed to the operation when it is applied.
    * @see {@link Shape.checkAsync}
    * @see {@link Shape.refine}
    * @see [Refinements](https://megastack.dev/doubter#refinements)
    */
-  refineAsync<Param>(
-    cb: OperationCallback<PromiseLike<unknown>, OutputValue, Param>,
-    options?: ParameterizedRefineOptions<Param> | Message
+  refineAsync<TParam>(
+    cb: OperationCallback<PromiseLike<unknown>, TOutputValue, TParam>,
+    options?: ParameterizedRefineOptions<TParam> | Message
   ): this;
 
   /**
@@ -550,7 +551,7 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @see {@link Shape.refine}
    * @see [Refinements](https://megastack.dev/doubter#refinements)
    */
-  refineAsync(cb: OperationCallback<PromiseLike<unknown>, OutputValue>, options?: RefineOptions | Message): this;
+  refineAsync(cb: OperationCallback<PromiseLike<unknown>, TOutputValue>, options?: RefineOptions | Message): this;
 
   refineAsync(cb: OperationCallback<PromiseLike<unknown>>, issueOptions?: RefineOptions | Message): Shape {
     const { type = cb, param, tolerance, code = CODE_ANY_REFINE } = toIssueOptions(issueOptions);
@@ -577,14 +578,14 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * cannot be successfully completed.
    * @param options The operation options.
    * @returns The clone of the shape.
-   * @template Param The param that is passed to the operation when it is applied.
+   * @template TParam The param that is passed to the operation when it is applied.
    * @see {@link Shape.convert}
    * @see {@link Shape.alterAsync}
    * @see [Alterations](https://megastack.dev/doubter#alterations)
    */
-  alter<Param>(
-    cb: OperationCallback<OutputValue, OutputValue, Param>,
-    options: ParameterizedOperationOptions<Param>
+  alter<TParam>(
+    cb: OperationCallback<TOutputValue, TOutputValue, TParam>,
+    options: ParameterizedOperationOptions<TParam>
   ): this;
 
   /**
@@ -600,9 +601,9 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @see {@link Shape.alterAsync}
    * @see [Alterations](https://megastack.dev/doubter#alterations)
    */
-  alter(cb: OperationCallback<OutputValue, OutputValue>, options?: OperationOptions): this;
+  alter(cb: OperationCallback<TOutputValue, TOutputValue>, options?: OperationOptions): this;
 
-  alter(cb: OperationCallback<OutputValue>, options: OperationOptions = {}): Shape {
+  alter(cb: OperationCallback<TOutputValue>, options: OperationOptions = {}): Shape {
     const { type = cb, param, tolerance = 'auto' } = options;
 
     const callback: OperationCallback<Result> = (value, param, options) => {
@@ -624,14 +625,14 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * cannot be successfully completed.
    * @param options The operation options.
    * @returns The clone of the shape.
-   * @template Param The param that is passed to the operation when it is applied.
+   * @template TParam The param that is passed to the operation when it is applied.
    * @see {@link Shape.convertAsync}
    * @see {@link Shape.alter}
    * @see [Alterations](https://megastack.dev/doubter#alterations)
    */
-  alterAsync<Param>(
-    cb: OperationCallback<PromiseLike<OutputValue>, OutputValue, Param>,
-    options: ParameterizedOperationOptions<Param>
+  alterAsync<TParam>(
+    cb: OperationCallback<PromiseLike<TOutputValue>, TOutputValue, TParam>,
+    options: ParameterizedOperationOptions<TParam>
   ): this;
 
   /**
@@ -648,9 +649,9 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @see {@link Shape.alter}
    * @see [Alterations](https://megastack.dev/doubter#alterations)
    */
-  alterAsync(cb: OperationCallback<PromiseLike<OutputValue>, OutputValue>, options?: OperationOptions): this;
+  alterAsync(cb: OperationCallback<PromiseLike<TOutputValue>, TOutputValue>, options?: OperationOptions): this;
 
-  alterAsync(cb: OperationCallback<PromiseLike<OutputValue>>, options: OperationOptions = {}): Shape {
+  alterAsync(cb: OperationCallback<PromiseLike<TOutputValue>>, options: OperationOptions = {}): Shape {
     const { type = cb, param, tolerance } = options;
 
     return this.addAsyncOperation((value, param, options) => cb(value, param, options).then(ok), {
@@ -668,17 +669,17 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @param cb The callback that converts the input value. Throw a {@link ValidationError} to notify that the conversion
    * cannot be successfully completed.
    * @returns The shape that converts the output.
-   * @template ConvertedValue The value returned from the callback that converts the output value of this shape.
+   * @template TConvertedValue The value returned from the callback that converts the output value of this shape.
    * @see {@link Shape.convertAsync}
    * @see {@link Shape.alter}
    */
-  convert<ConvertedValue>(
+  convert<TConvertedValue>(
     /**
      * @param value The shape output value.
      * @param options Parsing options.
      */
-    cb: (value: OutputValue, options: ParseOptions) => ConvertedValue
-  ): Shape<InputValue, ConvertedValue> {
+    cb: (value: TOutputValue, options: ParseOptions) => TConvertedValue
+  ): Shape<TInputValue, TConvertedValue> {
     return new ConvertPipeShape(this, new ConvertShape(cb));
   }
 
@@ -690,17 +691,17 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @param cb The callback that converts the input value asynchronously. The returned promise can be rejected with a
    * {@link ValidationError} to notify that the conversion cannot be successfully completed.
    * @returns The shape that converts the output.
-   * @template ConvertedValue The value returned from the callback that converts the output value of this shape.
+   * @template TConvertedValue The value returned from the callback that converts the output value of this shape.
    * @see {@link Shape.convert}
    * @see {@link Shape.alterAsync}
    */
-  convertAsync<ConvertedValue>(
+  convertAsync<TConvertedValue>(
     /**
      * @param value The shape output value.
      * @param options Parsing options.
      */
-    cb: (value: OutputValue, options: ParseOptions) => PromiseLike<ConvertedValue>
-  ): Shape<InputValue, ConvertedValue> {
+    cb: (value: TOutputValue, options: ParseOptions) => PromiseLike<TConvertedValue>
+  ): Shape<TInputValue, TConvertedValue> {
     return new ConvertPipeShape(this, new ConvertShape(cb, true));
   }
 
@@ -708,9 +709,9 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * Pipes the output of this shape to the input of another shape.
    *
    * @param shape The shape that validates the output if this shape.
-   * @template OutputShape The output value.
+   * @template TOutputShape The output value.
    */
-  to<OutputShape extends AnyShape>(shape: OutputShape): PipeShape<this, OutputShape> {
+  to<TOutputShape extends AnyShape>(shape: TOutputShape): PipeShape<this, TOutputShape> {
     return new PipeShape(this, shape);
   }
 
@@ -719,13 +720,13 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    *
    * @param inputValue The input value to replace.
    * @param outputValue The output value that is returned if an `inputValue` is received.
-   * @template InputValue The input value to replace.
-   * @template OutputValue The output value that is used as the replacement for an input value.
+   * @template TInputValue The input value to replace.
+   * @template TOutputValue The output value that is used as the replacement for an input value.
    */
-  replace<InputValue extends Any, OutputValue extends Any>(
-    inputValue: InputValue,
-    outputValue: OutputValue
-  ): ReplaceShape<this, InputValue, OutputValue> {
+  replace<TInputValue extends Any, TOutputValue extends Any>(
+    inputValue: TInputValue,
+    outputValue: TOutputValue
+  ): ReplaceShape<this, TInputValue, TOutputValue> {
     return new ReplaceShape(this, inputValue, outputValue);
   }
 
@@ -733,9 +734,9 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * Allows an input value, so it is passed directly to the output.
    *
    * @param value The allowed value.
-   * @template AllowedValue The allowed value.
+   * @template TAllowedValue The allowed value.
    */
-  allow<AllowedValue extends Any>(value: AllowedValue): AllowShape<this, AllowedValue> {
+  allow<TAllowedValue extends Any>(value: TAllowedValue): AllowShape<this, TAllowedValue> {
     return this.replace(value, value);
   }
 
@@ -744,12 +745,12 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    *
    * @param value The excluded value.
    * @param options The issue options or the issue message.
-   * @template DeniedValue The denied value.
+   * @template TDeniedValue The denied value.
    */
-  deny<DeniedValue extends InputValue | OutputValue>(
-    value: DeniedValue,
+  deny<TDeniedValue extends TInputValue | TOutputValue>(
+    value: TDeniedValue,
     options?: IssueOptions | Message
-  ): DenyShape<this, DeniedValue> {
+  ): DenyShape<this, TDeniedValue> {
     return new DenyShape(this, value, options);
   }
 
@@ -762,9 +763,9 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * Replaces `undefined` input value with a default output value.
    *
    * @param defaultValue The value that should be used if an input value is `undefined`.
-   * @template DefaultValue The value that is used as the replacement for `undefined`.
+   * @template TDefaultValue The value that is used as the replacement for `undefined`.
    */
-  optional<DefaultValue extends Any>(defaultValue: DefaultValue): ReplaceShape<this, undefined, DefaultValue>;
+  optional<TDefaultValue extends Any>(defaultValue: TDefaultValue): ReplaceShape<this, undefined, TDefaultValue>;
 
   optional(defaultValue?: any) {
     return this.replace(undefined, defaultValue);
@@ -779,9 +780,9 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * Replaces `null` input value with a default output value.
    *
    * @param defaultValue The value that should be used if an input value is `null`.
-   * @template DefaultValue The value that is used as the replacement for `null`.
+   * @template TDefaultValue The value that is used as the replacement for `null`.
    */
-  nullable<DefaultValue extends Any>(defaultValue: DefaultValue): ReplaceShape<this, null, DefaultValue>;
+  nullable<TDefaultValue extends Any>(defaultValue: TDefaultValue): ReplaceShape<this, null, TDefaultValue>;
 
   nullable(defaultValue?: any) {
     return this.replace(null, arguments.length === 0 ? null : defaultValue);
@@ -796,11 +797,11 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * Replaces `null` and `undefined` input value with a default output value.
    *
    * @param defaultValue The value that should be used if an input value is `undefined` or `null`.
-   * @template DefaultValue The value that is used as the replacement for `undefined` and `null`.
+   * @template TDefaultValue The value that is used as the replacement for `undefined` and `null`.
    */
-  nullish<DefaultValue extends Any>(
-    defaultValue: DefaultValue
-  ): ReplaceShape<ReplaceShape<this, null, DefaultValue>, undefined, DefaultValue>;
+  nullish<TDefaultValue extends Any>(
+    defaultValue: TDefaultValue
+  ): ReplaceShape<ReplaceShape<this, null, TDefaultValue>, undefined, TDefaultValue>;
 
   nullish(defaultValue?: any) {
     return this.nullable(arguments.length === 0 ? null : defaultValue).replace(undefined, defaultValue);
@@ -825,11 +826,11 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    *
    * @param fallback The value or a callback that returns a value that is returned if parsing has failed. A callback
    * receives an input value, an array of raised issues, and {@link ParseOptions parsing options}.
-   * @template FallbackValue The fallback value.
+   * @template TFallbackValue The fallback value.
    */
-  catch<FallbackValue extends Any>(
-    fallback: FallbackValue | ((input: any, issues: Issue[], options: ParseOptions) => FallbackValue)
-  ): CatchShape<this, FallbackValue>;
+  catch<TFallbackValue extends Any>(
+    fallback: TFallbackValue | ((input: any, issues: Issue[], options: ParseOptions) => TFallbackValue)
+  ): CatchShape<this, TFallbackValue>;
 
   catch(fallback?: unknown): Shape {
     return new CatchShape(this, fallback);
@@ -840,12 +841,12 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    *
    * @param shape The shape to which the output must not conform.
    * @param options The issue options or the issue message.
-   * @template ExcludedShape The shape to which the output must not conform.
+   * @template TExcludedShape The shape to which the output must not conform.
    */
-  exclude<ExcludedShape extends AnyShape>(
-    shape: ExcludedShape,
+  exclude<TExcludedShape extends AnyShape>(
+    shape: TExcludedShape,
     options?: IssueOptions | Message
-  ): ExcludeShape<this, ExcludedShape> {
+  ): ExcludeShape<this, TExcludedShape> {
     return new ExcludeShape(this, shape, options);
   }
 
@@ -857,12 +858,12 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    *
    * @param shape The shape to which the output must not conform.
    * @param options The issue options or the issue message.
-   * @template ExcludedShape The shape to which the output must not conform.
+   * @template TExcludedShape The shape to which the output must not conform.
    */
-  not<ExcludedShape extends AnyShape>(
-    shape: ExcludedShape,
+  not<TExcludedShape extends AnyShape>(
+    shape: TExcludedShape,
     options?: IssueOptions | Message
-  ): NotShape<this, ExcludedShape> {
+  ): NotShape<this, TExcludedShape> {
     return this.exclude(shape, options);
   }
 
@@ -913,7 +914,7 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @returns `null` if input matches the output, {@link Ok} that wraps the output, or an array of captured issues.
    * @see [Advanced shapes](https://megastack.dev/doubter#advanced-shapes)
    */
-  protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<OutputValue> {
+  protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<TOutputValue> {
     return this._applyOperations(input, input, options, null) as Result;
   }
 
@@ -926,7 +927,7 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
    * @returns `null` if input matches the output, {@link Ok} that wraps the output, or an array of captured issues.
    * @see [Advanced shapes](https://megastack.dev/doubter#advanced-shapes)
    */
-  protected async _applyAsync(input: unknown, options: ParseOptions, nonce: number): Promise<Result<OutputValue>> {
+  protected async _applyAsync(input: unknown, options: ParseOptions, nonce: number): Promise<Result<TOutputValue>> {
     return this._apply(input, options, nonce);
   }
 
@@ -950,7 +951,7 @@ export class Shape<out InputValue = any, out OutputValue = InputValue> {
   }
 }
 
-export interface Shape<InputValue, OutputValue> {
+export interface Shape<TInputValue, TOutputValue> {
   /**
    * The array of unique input types and values that are accepted by the shape.
    */
@@ -970,7 +971,7 @@ export interface Shape<InputValue, OutputValue> {
    * @returns The {@link Ok} instance if parsing has succeeded or {@link Err} if parsing has failed.
    * @throws {@link !Error} if the shape doesn't support the sync parsing, see {@link Shape.isAsync}.
    */
-  try(input: unknown, options?: ParseOptions): Ok<OutputValue> | Err;
+  try(input: unknown, options?: ParseOptions): Ok<TOutputValue> | Err;
 
   /**
    * Asynchronously parses the value and returns {@link Ok} or {@link Err} object that wraps the result.
@@ -979,7 +980,7 @@ export interface Shape<InputValue, OutputValue> {
    * @param options Parsing options.
    * @returns The {@link Ok} instance if parsing has succeeded or {@link Err} if parsing has failed.
    */
-  tryAsync(input: unknown, options?: ParseOptions): Promise<Ok<OutputValue> | Err>;
+  tryAsync(input: unknown, options?: ParseOptions): Promise<Ok<TOutputValue> | Err>;
 
   /**
    * Synchronously parses the value.
@@ -990,7 +991,7 @@ export interface Shape<InputValue, OutputValue> {
    * @throws {@link !Error} if the shape doesn't support the sync parsing, see {@link Shape.isAsync}.
    * @throws {@link ValidationError} if any issues occur during parsing.
    */
-  parse(input: unknown, options?: ParseOptions): OutputValue;
+  parse(input: unknown, options?: ParseOptions): TOutputValue;
 
   /**
    * Asynchronously parses the value.
@@ -1000,7 +1001,7 @@ export interface Shape<InputValue, OutputValue> {
    * @returns The promise that resolves with the value that conforms the output type of the shape, or rejects with a
    * {@link ValidationError} if any issues occur during parsing.
    */
-  parseAsync(input: unknown, options?: ParseOptions): Promisify<OutputValue>;
+  parseAsync(input: unknown, options?: ParseOptions): Promisify<TOutputValue>;
 
   /**
    * Synchronously parses the value and returns `undefined` if parsing fails.
@@ -1009,7 +1010,7 @@ export interface Shape<InputValue, OutputValue> {
    * @returns The value that conforms the output type of the shape.
    * @throws {@link !Error} if the shape doesn't support the sync parsing, see {@link Shape.isAsync}.
    */
-  parseOrDefault(input: unknown): OutputValue | undefined;
+  parseOrDefault(input: unknown): TOutputValue | undefined;
 
   /**
    * Synchronously parses the value and returns the default value if parsing fails.
@@ -1017,15 +1018,15 @@ export interface Shape<InputValue, OutputValue> {
    * @param input The value to parse.
    * @param defaultValue The default value that is returned if parsing fails.
    * @param options Parsing options.
-   * @template DefaultValue The default value that is returned if parsing fails.
+   * @template TDefaultValue The default value that is returned if parsing fails.
    * @returns The value that conforms the output type of the shape.
    * @throws {@link !Error} if the shape doesn't support the sync parsing, see {@link Shape.isAsync}.
    */
-  parseOrDefault<DefaultValue>(
+  parseOrDefault<TDefaultValue>(
     input: unknown,
-    defaultValue: DefaultValue,
+    defaultValue: TDefaultValue,
     options?: ParseOptions
-  ): OutputValue | DefaultValue;
+  ): TOutputValue | TDefaultValue;
 
   /**
    * Asynchronously parses the value and returns `undefined` value if parsing fails.
@@ -1033,7 +1034,7 @@ export interface Shape<InputValue, OutputValue> {
    * @param input The value to parse.
    * @returns The value that conforms the output type of the shape.
    */
-  parseOrDefaultAsync(input: unknown): Promisify<OutputValue | undefined>;
+  parseOrDefaultAsync(input: unknown): Promisify<TOutputValue | undefined>;
 
   /**
    * Asynchronously parses the value and returns the default value if parsing fails.
@@ -1041,14 +1042,14 @@ export interface Shape<InputValue, OutputValue> {
    * @param input The value to parse.
    * @param defaultValue The default value that is returned if parsing fails.
    * @param options Parsing options.
-   * @template DefaultValue The default value that is returned if parsing fails.
+   * @template TDefaultValue The default value that is returned if parsing fails.
    * @returns The value that conforms the output type of the shape.
    */
-  parseOrDefaultAsync<DefaultValue>(
+  parseOrDefaultAsync<TDefaultValue>(
     input: unknown,
-    defaultValue: DefaultValue,
+    defaultValue: TDefaultValue,
     options?: ParseOptions
-  ): Promisify<OutputValue | DefaultValue>;
+  ): Promisify<TOutputValue | TDefaultValue>;
 }
 
 /**
@@ -1235,10 +1236,10 @@ Object.defineProperties(Shape.prototype, {
 /**
  * The shape that applies a converter to the input.
  *
- * @template ConvertedValue The output value of the callback that converts the input value.
+ * @template TConvertedValue The output value of the callback that converts the input value.
  * @group Shapes
  */
-export class ConvertShape<out ConvertedValue> extends Shape<any, ConvertedValue> {
+export class ConvertShape<out TConvertedValue> extends Shape<any, TConvertedValue> {
   /**
    * Creates the new {@link ConvertShape} instance.
    *
@@ -1246,7 +1247,7 @@ export class ConvertShape<out ConvertedValue> extends Shape<any, ConvertedValue>
    * {@link ValidationError} to notify that the conversion cannot be successfully completed.
    * @param isAsync If `true` then the convert shape waits for the promise returned from the callback to be fulfilled.
    * Otherwise, the value that is synchronously returned from the callback is used as an output.
-   * @template ConvertedValue The output value of the callback that converts the input value.
+   * @template TConvertedValue The output value of the callback that converts the input value.
    */
   constructor(
     /**
@@ -1255,7 +1256,7 @@ export class ConvertShape<out ConvertedValue> extends Shape<any, ConvertedValue>
      * @param value The input value.
      * @param options Parsing options.
      */
-    readonly converter: (value: any, options: ParseOptions) => PromiseLike<ConvertedValue> | ConvertedValue,
+    readonly converter: (value: any, options: ParseOptions) => PromiseLike<TConvertedValue> | TConvertedValue,
     isAsync?: boolean
   ) {
     super();
@@ -1265,10 +1266,10 @@ export class ConvertShape<out ConvertedValue> extends Shape<any, ConvertedValue>
     }
   }
 
-  protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<ConvertedValue> {
+  protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<TConvertedValue> {
     let output;
     try {
-      output = this.converter(input, options) as ConvertedValue;
+      output = this.converter(input, options) as TConvertedValue;
     } catch (error) {
       return captureIssues(error);
     }
@@ -1276,7 +1277,7 @@ export class ConvertShape<out ConvertedValue> extends Shape<any, ConvertedValue>
     return this._applyOperations(input, output, options, null) as Result;
   }
 
-  protected async _applyAsync(input: unknown, options: ParseOptions, nonce: number): Promise<Result<ConvertedValue>> {
+  protected async _applyAsync(input: unknown, options: ParseOptions, nonce: number): Promise<Result<TConvertedValue>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);
@@ -1296,36 +1297,36 @@ export class ConvertShape<out ConvertedValue> extends Shape<any, ConvertedValue>
 /**
  * The shape that parses the output of the input shape with the output shape.
  *
- * @template InputShape The input shape.
- * @template OutputShape The output shape.
+ * @template TInputShape The input shape.
+ * @template TOutputShape The output shape.
  * @group Shapes
  */
-export class PipeShape<out InputShape extends AnyShape, out OutputShape extends AnyShape>
-  extends Shape<InferInput<InputShape>, InferOutput<OutputShape>>
-  implements DeepPartialProtocol<PipeShape<DeepPartialShape<InputShape>, DeepPartialShape<OutputShape>>>
+export class PipeShape<out TInputShape extends AnyShape, out TOutputShape extends AnyShape>
+  extends Shape<InferInput<TInputShape>, InferOutput<TOutputShape>>
+  implements DeepPartialProtocol<PipeShape<DeepPartialShape<TInputShape>, DeepPartialShape<TOutputShape>>>
 {
   /**
    * Creates the new {@link PipeShape} instance.
    *
    * @param inputShape The shape that parses the input value.
    * @param outputShape The shape that parses the output of `inputShape`.
-   * @template InputShape The input shape.
-   * @template OutputShape The output shape.
+   * @template TInputShape The input shape.
+   * @template TOutputShape The output shape.
    */
   constructor(
     /**
      * The input shape.
      */
-    readonly inputShape: InputShape,
+    readonly inputShape: TInputShape,
     /**
      * The output shape.
      */
-    readonly outputShape: OutputShape
+    readonly outputShape: TOutputShape
   ) {
     super();
   }
 
-  deepPartial(): PipeShape<DeepPartialShape<InputShape>, DeepPartialShape<OutputShape>> {
+  deepPartial(): PipeShape<DeepPartialShape<TInputShape>, DeepPartialShape<TOutputShape>> {
     return new PipeShape(toDeepPartialShape(this.inputShape), toDeepPartialShape(this.outputShape));
   }
 
@@ -1337,7 +1338,7 @@ export class PipeShape<out InputShape extends AnyShape, out OutputShape extends 
     return this.inputShape.inputs;
   }
 
-  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<OutputShape>> {
+  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<TOutputShape>> {
     let output = input;
     let result: Result = this.inputShape['_apply'](input, options, nonce);
 
@@ -1366,7 +1367,7 @@ export class PipeShape<out InputShape extends AnyShape, out OutputShape extends 
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<InferOutput<OutputShape>>> {
+  ): Promise<Result<InferOutput<TOutputShape>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);
@@ -1417,16 +1418,19 @@ class ConvertPipeShape extends PipeShape<AnyShape, AnyShape> {
 /**
  * The shape that replaces an input value with an output value.
  *
- * @template BaseShape The shape that parses the input without the replaced value.
- * @template InputValue The input value to replace.
- * @template OutputValue The output value that is used as the replacement for an input value.
+ * @template TBaseShape The shape that parses the input without the replaced value.
+ * @template TInputValue The input value to replace.
+ * @template TOutputValue The output value that is used as the replacement for an input value.
  * @group Shapes
  */
-export class ReplaceShape<out BaseShape extends AnyShape, out InputValue, out OutputValue>
-  extends Shape<InferInput<BaseShape> | InputValue, ExcludeLiteral<InferOutput<BaseShape>, InputValue> | OutputValue>
-  implements DeepPartialProtocol<ReplaceShape<DeepPartialShape<BaseShape>, InputValue, OutputValue>>
+export class ReplaceShape<out TBaseShape extends AnyShape, out TInputValue, out TOutputValue>
+  extends Shape<
+    InferInput<TBaseShape> | TInputValue,
+    ExcludeLiteral<InferOutput<TBaseShape>, TInputValue> | TOutputValue
+  >
+  implements DeepPartialProtocol<ReplaceShape<DeepPartialShape<TBaseShape>, TInputValue, TOutputValue>>
 {
-  private _result: Result<OutputValue>;
+  private _result: Result<TOutputValue>;
 
   /**
    * Creates the new {@link ReplaceShape} instance.
@@ -1434,30 +1438,30 @@ export class ReplaceShape<out BaseShape extends AnyShape, out InputValue, out Ou
    * @param baseShape The shape that parses the input without the replaced value.
    * @param inputValue The input value to replace.
    * @param outputValue The output value that is returned if an `inputValue` is received.
-   * @template BaseShape The shape that parses the input without the replaced value.
-   * @template InputValue The input value to replace.
-   * @template OutputValue The output value that is used as the replacement for an input value.
+   * @template TBaseShape The shape that parses the input without the replaced value.
+   * @template TInputValue The input value to replace.
+   * @template TOutputValue The output value that is used as the replacement for an input value.
    */
   constructor(
     /**
      * The shape that parses the input without the replaced value.
      */
-    readonly baseShape: BaseShape,
+    readonly baseShape: TBaseShape,
     /**
      * The input value to replace.
      */
-    readonly inputValue: InputValue,
+    readonly inputValue: TInputValue,
     /**
      * The output value that is returned if an {@link ReplaceShape.inputValue} is received.
      */
-    readonly outputValue: OutputValue
+    readonly outputValue: TOutputValue
   ) {
     super();
 
     this._result = isEqual(inputValue, outputValue) ? null : ok(outputValue);
   }
 
-  deepPartial(): ReplaceShape<DeepPartialShape<BaseShape>, InputValue, OutputValue> {
+  deepPartial(): ReplaceShape<DeepPartialShape<TBaseShape>, TInputValue, TOutputValue> {
     return new ReplaceShape(toDeepPartialShape(this.baseShape), this.inputValue, this.outputValue);
   }
 
@@ -1473,7 +1477,7 @@ export class ReplaceShape<out BaseShape extends AnyShape, out InputValue, out Ou
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Result<ExcludeLiteral<InferOutput<BaseShape>, InputValue> | OutputValue> {
+  ): Result<ExcludeLiteral<InferOutput<TBaseShape>, TInputValue> | TOutputValue> {
     const result = isEqual(input, this.inputValue) ? this._result : this.baseShape['_apply'](input, options, nonce);
 
     if (result !== null && isArray(result)) {
@@ -1487,7 +1491,7 @@ export class ReplaceShape<out BaseShape extends AnyShape, out InputValue, out Ou
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<ExcludeLiteral<InferOutput<BaseShape>, InputValue> | OutputValue>> {
+  ): Promise<Result<ExcludeLiteral<InferOutput<TBaseShape>, TInputValue> | TOutputValue>> {
     if (!this._isAsync() || isEqual(input, this.inputValue)) {
       // Only operations are async, or the base shape isn't applied
       return super._applyAsync(input, options, nonce);
@@ -1506,13 +1510,16 @@ export class ReplaceShape<out BaseShape extends AnyShape, out InputValue, out Ou
 /**
  * The shape that prevents both input and output from being equal to a denied value.
  *
- * @template BaseShape The shape that parses the input without the denied value.
- * @template DeniedValue The denied value.
+ * @template TBaseShape The shape that parses the input without the denied value.
+ * @template TDeniedValue The denied value.
  * @group Shapes
  */
-export class DenyShape<out BaseShape extends AnyShape, in out DeniedValue>
-  extends Shape<ExcludeLiteral<InferInput<BaseShape>, DeniedValue>, ExcludeLiteral<InferOutput<BaseShape>, DeniedValue>>
-  implements DeepPartialProtocol<DenyShape<DeepPartialShape<BaseShape>, DeniedValue>>
+export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
+  extends Shape<
+    ExcludeLiteral<InferInput<TBaseShape>, TDeniedValue>,
+    ExcludeLiteral<InferOutput<TBaseShape>, TDeniedValue>
+  >
+  implements DeepPartialProtocol<DenyShape<DeepPartialShape<TBaseShape>, TDeniedValue>>
 {
   /**
    * The issue options or the issue message.
@@ -1525,18 +1532,18 @@ export class DenyShape<out BaseShape extends AnyShape, in out DeniedValue>
    * @param baseShape The shape that parses the input without the denied value.
    * @param deniedValue The denied value.
    * @param options The issue options or the issue message.
-   * @template BaseShape The shape that parses the input without the denied value.
-   * @template DeniedValue The denied value.
+   * @template TBaseShape The shape that parses the input without the denied value.
+   * @template TDeniedValue The denied value.
    */
   constructor(
     /**
      * The shape that parses the input without the denied value.
      */
-    readonly baseShape: BaseShape,
+    readonly baseShape: TBaseShape,
     /**
      * The denied value.
      */
-    readonly deniedValue: DeniedValue,
+    readonly deniedValue: TDeniedValue,
     options?: IssueOptions | Message
   ) {
     super();
@@ -1544,7 +1551,7 @@ export class DenyShape<out BaseShape extends AnyShape, in out DeniedValue>
     this._options = options;
   }
 
-  deepPartial(): DenyShape<DeepPartialShape<BaseShape>, DeniedValue> {
+  deepPartial(): DenyShape<DeepPartialShape<TBaseShape>, TDeniedValue> {
     return new DenyShape(toDeepPartialShape(this.baseShape), this.deniedValue, this._options);
   }
 
@@ -1560,7 +1567,7 @@ export class DenyShape<out BaseShape extends AnyShape, in out DeniedValue>
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Result<ExcludeLiteral<InferOutput<BaseShape>, DeniedValue>> {
+  ): Result<ExcludeLiteral<InferOutput<TBaseShape>, TDeniedValue>> {
     const result = isEqual(input, this.deniedValue) ? null : this.baseShape['_apply'](input, options, nonce);
 
     return this._applyDeny(input, result, options) as Result;
@@ -1570,7 +1577,7 @@ export class DenyShape<out BaseShape extends AnyShape, in out DeniedValue>
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<ExcludeLiteral<InferOutput<BaseShape>, DeniedValue>>> {
+  ): Promise<Result<ExcludeLiteral<InferOutput<TBaseShape>, TDeniedValue>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);
@@ -1603,38 +1610,38 @@ export class DenyShape<out BaseShape extends AnyShape, in out DeniedValue>
 /**
  * The shape that returns the fallback value if parsing fails.
  *
- * @template BaseShape The shape that parses the input.
- * @template FallbackValue The fallback value.
+ * @template TBaseShape The shape that parses the input.
+ * @template TFallbackValue The fallback value.
  * @group Shapes
  */
-export class CatchShape<out BaseShape extends AnyShape, out FallbackValue>
-  extends Shape<InferInput<BaseShape>, InferOutput<BaseShape> | FallbackValue>
-  implements DeepPartialProtocol<CatchShape<DeepPartialShape<BaseShape>, FallbackValue>>
+export class CatchShape<out TBaseShape extends AnyShape, out TFallbackValue>
+  extends Shape<InferInput<TBaseShape>, InferOutput<TBaseShape> | TFallbackValue>
+  implements DeepPartialProtocol<CatchShape<DeepPartialShape<TBaseShape>, TFallbackValue>>
 {
   /**
    * Creates the new {@link CatchShape} instance.
    *
    * @param baseShape The shape that parses the input.
    * @param fallback The value or a callback that returns a value that is returned if parsing has failed.
-   * @template BaseShape The shape that parses the input.
-   * @template FallbackValue The fallback value.
+   * @template TBaseShape The shape that parses the input.
+   * @template TFallbackValue The fallback value.
    */
   constructor(
     /**
      * The shape that parses the input.
      */
-    readonly baseShape: BaseShape,
+    readonly baseShape: TBaseShape,
     /**
      * The value or a callback that returns a value that is returned if parsing has failed.
      *
      *  A callback receives an input value, an array of raised issues, and {@link ParseOptions parsing options}.
      */
-    readonly fallback: FallbackValue | ((input: any, issues: Issue[], options: ParseOptions) => FallbackValue)
+    readonly fallback: TFallbackValue | ((input: any, issues: Issue[], options: ParseOptions) => TFallbackValue)
   ) {
     super();
   }
 
-  deepPartial(): CatchShape<DeepPartialShape<BaseShape>, FallbackValue> {
+  deepPartial(): CatchShape<DeepPartialShape<TBaseShape>, TFallbackValue> {
     return new CatchShape(toDeepPartialShape(this.baseShape), this.fallback);
   }
 
@@ -1650,7 +1657,7 @@ export class CatchShape<out BaseShape extends AnyShape, out FallbackValue>
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Result<InferOutput<BaseShape> | FallbackValue> {
+  ): Result<InferOutput<TBaseShape> | TFallbackValue> {
     return this._applyFallback(input, this.baseShape['_apply'](input, options, nonce), options) as Result;
   }
 
@@ -1658,7 +1665,7 @@ export class CatchShape<out BaseShape extends AnyShape, out FallbackValue>
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<InferOutput<BaseShape> | FallbackValue>> {
+  ): Promise<Result<InferOutput<TBaseShape> | TFallbackValue>> {
     if (!this._isAsync()) {
       // Only operations are async
       return super._applyAsync(input, options, nonce);
@@ -1694,13 +1701,13 @@ export class CatchShape<out BaseShape extends AnyShape, out FallbackValue>
 /**
  * Checks that the input doesn't match the shape.
  *
- * @template BaseShape The base shape.
- * @template ExcludedShape The shape to which the output must not conform.
+ * @template TBaseShape The base shape.
+ * @template TExcludedShape The shape to which the output must not conform.
  * @group Shapes
  */
-export class ExcludeShape<out BaseShape extends AnyShape, in out ExcludedShape extends AnyShape>
-  extends Shape<InferInput<BaseShape>, Exclude<InferOutput<BaseShape>, InferInput<ExcludedShape>>>
-  implements DeepPartialProtocol<ExcludeShape<DeepPartialShape<BaseShape>, ExcludedShape>>
+export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape extends AnyShape>
+  extends Shape<InferInput<TBaseShape>, Exclude<InferOutput<TBaseShape>, InferInput<TExcludedShape>>>
+  implements DeepPartialProtocol<ExcludeShape<DeepPartialShape<TBaseShape>, TExcludedShape>>
 {
   /**
    * The issue options or the issue message.
@@ -1713,18 +1720,18 @@ export class ExcludeShape<out BaseShape extends AnyShape, in out ExcludedShape e
    * @param baseShape The shape that parses the input.
    * @param excludedShape The shape to which the output must not conform.
    * @param options The issue options or the issue message.
-   * @template BaseShape The base shape.
-   * @template ExcludedShape The shape to which the output must not conform.
+   * @template TBaseShape The base shape.
+   * @template TExcludedShape The shape to which the output must not conform.
    */
   constructor(
     /**
      * The base shape.
      */
-    readonly baseShape: BaseShape,
+    readonly baseShape: TBaseShape,
     /**
      * The shape to which the output must not conform.
      */
-    readonly excludedShape: ExcludedShape,
+    readonly excludedShape: TExcludedShape,
     options?: IssueOptions | Message
   ) {
     super();
@@ -1732,7 +1739,7 @@ export class ExcludeShape<out BaseShape extends AnyShape, in out ExcludedShape e
     this._options = options;
   }
 
-  deepPartial(): ExcludeShape<DeepPartialShape<BaseShape>, ExcludedShape> {
+  deepPartial(): ExcludeShape<DeepPartialShape<TBaseShape>, TExcludedShape> {
     return new ExcludeShape(toDeepPartialShape(this.baseShape), this.excludedShape, this._options);
   }
 
@@ -1748,7 +1755,7 @@ export class ExcludeShape<out BaseShape extends AnyShape, in out ExcludedShape e
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Result<Exclude<InferOutput<BaseShape>, InferInput<ExcludedShape>>> {
+  ): Result<Exclude<InferOutput<TBaseShape>, InferInput<TExcludedShape>>> {
     const { baseShape, excludedShape } = this;
 
     const result = baseShape['_apply'](input, options, nonce);
@@ -1770,7 +1777,7 @@ export class ExcludeShape<out BaseShape extends AnyShape, in out ExcludedShape e
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<Exclude<InferOutput<BaseShape>, InferInput<ExcludedShape>>>> {
+  ): Promise<Result<Exclude<InferOutput<TBaseShape>, InferInput<TExcludedShape>>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

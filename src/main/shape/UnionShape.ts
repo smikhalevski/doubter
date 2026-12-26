@@ -10,19 +10,19 @@ import { createIssue } from '../utils.js';
 import { ObjectShape } from './ObjectShape.js';
 import { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput, Shape } from './Shape.js';
 
-type DeepPartialUnionShape<Shapes extends readonly AnyShape[]> = UnionShape<{
-  [K in keyof Shapes]: DeepPartialShape<Shapes[K]>;
+type DeepPartialUnionShape<TShapes extends readonly AnyShape[]> = UnionShape<{
+  [K in keyof TShapes]: DeepPartialShape<TShapes[K]>;
 }>;
 
 /**
  * The shape that requires an input to conform at least one of shapes.
  *
- * @template Shapes The array of shapes that comprise a union.
+ * @template TShapes The array of shapes that comprise a union.
  * @group Shapes
  */
-export class UnionShape<out Shapes extends readonly AnyShape[]>
-  extends Shape<InferInput<Shapes[number]>, InferOutput<Shapes[number]>>
-  implements DeepPartialProtocol<DeepPartialUnionShape<Shapes>>
+export class UnionShape<out TShapes extends readonly AnyShape[]>
+  extends Shape<InferInput<TShapes[number]>, InferOutput<TShapes[number]>>
+  implements DeepPartialProtocol<DeepPartialUnionShape<TShapes>>
 {
   /**
    * The issue options or the issue message.
@@ -34,13 +34,13 @@ export class UnionShape<out Shapes extends readonly AnyShape[]>
    *
    * @param shapes The array of shapes that comprise a union.
    * @param options The issue options or the issue message.
-   * @template Shapes The array of shapes that comprise a union.
+   * @template TShapes The array of shapes that comprise a union.
    */
   constructor(
     /**
      * The array of shapes that comprise a union.
      */
-    readonly shapes: Shapes,
+    readonly shapes: TShapes,
     options?: IssueOptions | Message
   ) {
     super();
@@ -68,7 +68,7 @@ export class UnionShape<out Shapes extends readonly AnyShape[]>
     return new UnionShape(shapes);
   }
 
-  deepPartial(): DeepPartialUnionShape<Shapes> {
+  deepPartial(): DeepPartialUnionShape<TShapes> {
     return new UnionShape<any>(this.shapes.map(toDeepPartialShape), this._options);
   }
 
@@ -87,7 +87,7 @@ export class UnionShape<out Shapes extends readonly AnyShape[]>
     return this.shapes.flatMap(shape => shape.inputs);
   }
 
-  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<Shapes[number]>> {
+  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<TShapes[number]>> {
     const shapes = this._lookup(input);
     const shapesLength = shapes.length;
 
@@ -118,7 +118,7 @@ export class UnionShape<out Shapes extends readonly AnyShape[]>
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<InferOutput<Shapes[number]>>> {
+  ): Promise<Result<InferOutput<TShapes[number]>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

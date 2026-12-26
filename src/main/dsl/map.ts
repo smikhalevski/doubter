@@ -8,14 +8,14 @@ import { IssueOptions, Message } from '../types.js';
  * @param keyShape The key shape.
  * @param valueShape The value shape.
  * @param options The issue options or the issue message.
- * @template KeyShape The key shape.
- * @template ValueShape The value shape.
+ * @template TKeyShape The key shape.
+ * @template TValueShape The value shape.
  * @group DSL
  */
-export function map<KeyShape extends AnyShape, ValueShape extends AnyShape>(
-  keyShape: KeyShape,
-  valueShape: ValueShape,
+export function map<TKeyShape extends AnyShape, TValueShape extends AnyShape>(
+  keyShape: TKeyShape,
+  valueShape: TValueShape,
   options?: IssueOptions | Message
-): MapShape<KeyShape, ValueShape> {
+): MapShape<TKeyShape, TValueShape> {
   return new MapShape(keyShape, valueShape, options);
 }

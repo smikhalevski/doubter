@@ -8,13 +8,13 @@ const defaultShapeCache = new WeakMap<Function, InstanceShape<any>>();
  *
  * @param ctor The instance constructor.
  * @param options The issue options or the issue message.
- * @template Ctor The instance constructor.
+ * @template TCtor The instance constructor.
  * @group DSL
  */
-export function instanceOf<Ctor extends abstract new (...args: any) => any>(
-  ctor: Ctor,
+export function instanceOf<TCtor extends abstract new (...args: any) => any>(
+  ctor: TCtor,
   options?: IssueOptions | Message
-): InstanceShape<Ctor> {
+): InstanceShape<TCtor> {
   if (options !== undefined) {
     return new InstanceShape(ctor, options);
   }

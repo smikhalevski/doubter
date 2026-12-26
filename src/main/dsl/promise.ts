@@ -15,13 +15,13 @@ export function promise(options?: IssueOptions | Message): PromiseShape<null>;
  *
  * @param valueShape The shape of the resolved value.
  * @param options The issue options or the issue message.
- * @template ValueShape The shape of the resolved value.
+ * @template TValueShape The shape of the resolved value.
  * @group DSL
  */
-export function promise<ValueShape extends AnyShape>(
-  valueShape: ValueShape,
+export function promise<TValueShape extends AnyShape>(
+  valueShape: TValueShape,
   options?: IssueOptions | Message
-): PromiseShape<ValueShape>;
+): PromiseShape<TValueShape>;
 
 export function promise(
   valueShape?: AnyShape | IssueOptions | Message,

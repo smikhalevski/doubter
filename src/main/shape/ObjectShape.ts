@@ -25,12 +25,16 @@ import { ReadonlyShape } from './ReadonlyShape.js';
 import { AllowShape, AnyShape, DeepPartialProtocol, DenyShape, OptionalDeepPartialShape, Shape } from './Shape.js';
 
 type InferObject<
-  PropShapes extends Record<string, AnyShape>,
-  RestShape extends AnyShape | null,
-  InferSide extends '$inferInput' | '$inferOutput',
+  TPropShapes extends Record<string, AnyShape>,
+  TRestShape extends AnyShape | null,
+  TInferSide extends '$inferInput' | '$inferOutput',
 > = Prettify<
-  UndefinedToOptional<{ [K in keyof PropShapes]: PropShapes[K][InferSide] }> &
-    (RestShape extends null | undefined ? {} : RestShape extends Shape ? { [key: string]: RestShape[InferSide] } : {})
+  UndefinedToOptional<{ [K in keyof TPropShapes]: TPropShapes[K][TInferSide] }> &
+    (TRestShape extends null | undefined
+      ? {}
+      : TRestShape extends Shape
+        ? { [key: string]: TRestShape[TInferSide] }
+        : {})
 >;
 
 type UndefinedToOptional<T> = Partial<T> & {
@@ -40,20 +44,24 @@ type UndefinedToOptional<T> = Partial<T> & {
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
-type OptionalPropShapes<PropShapes extends Record<string, AnyShape>> = {
-  [K in keyof PropShapes]: AllowShape<PropShapes[K], undefined>;
+type OptionalPropShapes<TPropShapes extends Record<string, AnyShape>> = {
+  [K in keyof TPropShapes]: AllowShape<TPropShapes[K], undefined>;
 };
 
-type RequiredPropShapes<PropShapes extends Record<string, AnyShape>> = {
-  [K in keyof PropShapes]: DenyShape<PropShapes[K], undefined>;
+type RequiredPropShapes<TPropShapes extends Record<string, AnyShape>> = {
+  [K in keyof TPropShapes]: DenyShape<TPropShapes[K], undefined>;
 };
 
 type DeepPartialObjectShape<
-  PropShapes extends Record<string, AnyShape>,
-  RestShape extends AnyShape | null,
+  TPropShapes extends Record<string, AnyShape>,
+  TRestShape extends AnyShape | null,
 > = ObjectShape<
-  { [K in keyof PropShapes]: OptionalDeepPartialShape<PropShapes[K]> },
-  RestShape extends null | undefined ? null : RestShape extends Shape ? OptionalDeepPartialShape<RestShape> : RestShape
+  { [K in keyof TPropShapes]: OptionalDeepPartialShape<TPropShapes[K]> },
+  TRestShape extends null | undefined
+    ? null
+    : TRestShape extends Shape
+      ? OptionalDeepPartialShape<TRestShape>
+      : TRestShape
 >;
 
 /**
@@ -76,15 +84,18 @@ export type ObjectKeysMode = 'preserved' | 'stripped' | 'exact';
 /**
  * The shape of an object.
  *
- * @template PropShapes The mapping from a string object key to a corresponding value shape.
- * @template RestShape The shape that constrains values of
+ * @template TPropShapes The mapping from a string object key to a corresponding value shape.
+ * @template TRestShape The shape that constrains values of
  * [a string index signature](https://www.typescriptlang.org/docs/handbook/2/objects.html#index-signatures), or `null`
  * if there's no index signature.
  * @group Shapes
  */
-export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape extends AnyShape | null>
-  extends Shape<InferObject<PropShapes, RestShape, '$inferInput'>, InferObject<PropShapes, RestShape, '$inferOutput'>>
-  implements DeepPartialProtocol<DeepPartialObjectShape<PropShapes, RestShape>>
+export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShape extends AnyShape | null>
+  extends Shape<
+    InferObject<TPropShapes, TRestShape, '$inferInput'>,
+    InferObject<TPropShapes, TRestShape, '$inferOutput'>
+  >
+  implements DeepPartialProtocol<DeepPartialObjectShape<TPropShapes, TRestShape>>
 {
   /**
    * The array of known object keys.
@@ -115,22 +126,22 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    * then values that fall under the index signature are unconstrained.
    * @param options The issue options or the issue message.
    * @param keysMode The mode of keys handling.
-   * @template PropShapes The mapping from an object key to a corresponding value shape.
-   * @template RestShape The shape that constrains values of
+   * @template TPropShapes The mapping from an object key to a corresponding value shape.
+   * @template TRestShape The shape that constrains values of
    * [a string index signature](https://www.typescriptlang.org/docs/handbook/2/objects.html#index-signatures).
    */
   constructor(
     /**
      * The mapping from an object key to a corresponding value shape.
      */
-    readonly propShapes: PropShapes,
+    readonly propShapes: TPropShapes,
     /**
      * The shape that constrains values of
      * [a string index signature](https://www.typescriptlang.org/docs/handbook/2/objects.html#index-signatures).
      *
      * @see {@link rest}
      */
-    readonly restShape: RestShape,
+    readonly restShape: TRestShape,
     options?: IssueOptions | Message,
     /**
      * The mode of unknown keys handling.
@@ -166,7 +177,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
   /**
    * The enum shape that describes object keys.
    */
-  get keyShape(): EnumShape<keyof PropShapes> {
+  get keyShape(): EnumShape<keyof TPropShapes> {
     return defineReadonlyProperty(this, 'keyShape', new EnumShape(this.keys));
   }
 
@@ -184,11 +195,11 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    *
    * @param shape The object shape which properties must be added to this object shape.
    * @returns The new object shape.
-   * @template T Properties to add.
+   * @template TShapes Properties to add.
    */
-  extend<T extends Record<string, AnyShape>>(
-    shape: ObjectShape<T, any>
-  ): ObjectShape<Omit<PropShapes, keyof T> & T, RestShape>;
+  extend<TShapes extends Record<string, AnyShape>>(
+    shape: ObjectShape<TShapes, any>
+  ): ObjectShape<Omit<TPropShapes, keyof TShapes> & TShapes, TRestShape>;
 
   /**
    * Add properties to an object shape.
@@ -200,9 +211,11 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    *
    * @param shapes The properties to add.
    * @returns The new object shape.
-   * @template T The shapes of properties to add.
+   * @template TShapes The shapes of properties to add.
    */
-  extend<T extends Record<string, AnyShape>>(shapes: T): ObjectShape<Omit<PropShapes, keyof T> & T, RestShape>;
+  extend<TShapes extends Record<string, AnyShape>>(
+    shapes: TShapes
+  ): ObjectShape<Omit<TPropShapes, keyof TShapes> & TShapes, TRestShape>;
 
   extend(shape: ObjectShape<any, any> | Record<string, any>) {
     const propShapes = shape instanceof ObjectShape ? shape.propShapes : shape;
@@ -217,9 +230,11 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    *
    * @param keys The array of property keys to pick.
    * @returns The new object shape.
-   * @template K The tuple of keys to pick.
+   * @template TKeys The tuple of keys to pick.
    */
-  pick<K extends ReadonlyArray<keyof PropShapes>>(keys: K): ObjectShape<Pick<PropShapes, K[number]>, RestShape> {
+  pick<TKeys extends ReadonlyArray<keyof TPropShapes>>(
+    keys: TKeys
+  ): ObjectShape<Pick<TPropShapes, TKeys[number]>, TRestShape> {
     return this._mapProps((shape, key) => (keys.includes(key) ? shape : null));
   }
 
@@ -230,9 +245,11 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    *
    * @param keys The array of property keys to omit.
    * @returns The new object shape.
-   * @template K The tuple of keys to omit.
+   * @template TKeys The tuple of keys to omit.
    */
-  omit<K extends ReadonlyArray<keyof PropShapes>>(keys: K): ObjectShape<Omit<PropShapes, K[number]>, RestShape> {
+  omit<TKeys extends ReadonlyArray<keyof TPropShapes>>(
+    keys: TKeys
+  ): ObjectShape<Omit<TPropShapes, TKeys[number]>, TRestShape> {
     return this._mapProps((shape, key) => (keys.includes(key) ? null : shape));
   }
 
@@ -243,7 +260,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    *
    * @returns The new object shape.
    */
-  partial(): ObjectShape<OptionalPropShapes<PropShapes>, RestShape>;
+  partial(): ObjectShape<OptionalPropShapes<TPropShapes>, TRestShape>;
 
   /**
    * Returns an object shape with keys marked as optional.
@@ -252,17 +269,17 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    *
    * @param keys The array of property keys to make optional.
    * @returns The new object shape.
-   * @template K The array of string keys.
+   * @template TKeys The array of string keys.
    */
-  partial<K extends ReadonlyArray<keyof PropShapes>>(
-    keys: K
-  ): ObjectShape<Omit<PropShapes, K[number]> & OptionalPropShapes<Pick<PropShapes, K[number]>>, RestShape>;
+  partial<TKeys extends ReadonlyArray<keyof TPropShapes>>(
+    keys: TKeys
+  ): ObjectShape<Omit<TPropShapes, TKeys[number]> & OptionalPropShapes<Pick<TPropShapes, TKeys[number]>>, TRestShape>;
 
   partial(keys?: string[]) {
     return this._mapProps((shape, key) => (keys === undefined || keys.includes(key) ? shape.optional() : shape));
   }
 
-  deepPartial(): DeepPartialObjectShape<PropShapes, RestShape> {
+  deepPartial(): DeepPartialObjectShape<TPropShapes, TRestShape> {
     const restShape = this.restShape !== null ? toDeepPartialShape(this.restShape).optional() : null;
 
     return this._mapProps(shape => toDeepPartialShape(shape).optional(), restShape);
@@ -273,18 +290,18 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    *
    * @returns The new object shape.
    */
-  required(): ObjectShape<RequiredPropShapes<PropShapes>, RestShape>;
+  required(): ObjectShape<RequiredPropShapes<TPropShapes>, TRestShape>;
 
   /**
    * Returns an object shape with keys marked as required.
    *
    * @param keys The array of property keys to make required.
    * @returns The new object shape.
-   * @template K The array of string keys.
+   * @template TKeys The array of string keys.
    */
-  required<K extends ReadonlyArray<keyof PropShapes>>(
-    keys: K
-  ): ObjectShape<Omit<PropShapes, K[number]> & RequiredPropShapes<Pick<PropShapes, K[number]>>, RestShape>;
+  required<TKeys extends ReadonlyArray<keyof TPropShapes>>(
+    keys: TKeys
+  ): ObjectShape<Omit<TPropShapes, TKeys[number]> & RequiredPropShapes<Pick<TPropShapes, TKeys[number]>>, TRestShape>;
 
   required(keys?: string[]) {
     return copyOperations(
@@ -299,7 +316,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    * @param options The issue options or the issue message.
    * @returns The new object shape.
    */
-  exact(options?: IssueOptions | Message): ObjectShape<PropShapes, null> {
+  exact(options?: IssueOptions | Message): ObjectShape<TPropShapes, null> {
     const shape = new ObjectShape(this.propShapes, null, this._options, 'exact');
 
     shape._exactOptions = options;
@@ -314,7 +331,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    *
    * @returns The new object shape.
    */
-  strip(): ObjectShape<PropShapes, null> {
+  strip(): ObjectShape<TPropShapes, null> {
     return copyOperations(this, new ObjectShape(this.propShapes, null, this._options, 'stripped'));
   }
 
@@ -323,7 +340,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    *
    * @returns The new object shape.
    */
-  preserve(): ObjectShape<PropShapes, null> {
+  preserve(): ObjectShape<TPropShapes, null> {
     return copyOperations(this, new ObjectShape(this.propShapes, null, this._options));
   }
 
@@ -334,9 +351,9 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
    * [a string index signature](https://www.typescriptlang.org/docs/handbook/2/objects.html#index-signatures), or `null`
    * if there's no index signature.
    * @returns The new object shape.
-   * @template S The index signature shape.
+   * @template TShape The index signature shape.
    */
-  rest<S extends AnyShape | null>(restShape: S): ObjectShape<PropShapes, S> {
+  rest<TShape extends AnyShape | null>(restShape: TShape): ObjectShape<TPropShapes, TShape> {
     return copyOperations(this, new ObjectShape(this.propShapes, restShape, this._options));
   }
 
@@ -359,7 +376,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Result<InferObject<PropShapes, RestShape, '$inferOutput'>> {
+  ): Result<InferObject<TPropShapes, TRestShape, '$inferOutput'>> {
     if (!isObject(input)) {
       return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)];
     }
@@ -375,7 +392,7 @@ export class ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape 
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<InferObject<PropShapes, RestShape, '$inferOutput'>>> {
+  ): Promise<Result<InferObject<TPropShapes, TRestShape, '$inferOutput'>>> {
     if (!this._isAsync() || !isObject(input)) {
       // Only operations are async, or there's nothing to parse
       return this._apply(input, options, nonce);

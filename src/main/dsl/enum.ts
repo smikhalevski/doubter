@@ -6,14 +6,14 @@ import { Any, IssueOptions, Message } from '../types.js';
  *
  * @param source The array of values allowed for the input.
  * @param options The issue options or the issue message.
- * @template Value The union of allowed enum values.
- * @template ValuesArray The array of allowed values.
+ * @template TValue The union of allowed enum values.
+ * @template TValuesArray The array of allowed values.
  * @group DSL
  */
-export function enum_<Value extends Any, ValuesArray extends readonly [Value, ...Value[]]>(
-  source: ValuesArray,
+export function enum_<TValue extends Any, TValuesArray extends readonly [TValue, ...TValue[]]>(
+  source: TValuesArray,
   options?: IssueOptions | Message
-): EnumShape<ValuesArray[number]>;
+): EnumShape<TValuesArray[number]>;
 
 /**
  * Creates the shape that constrains input with values of
@@ -21,14 +21,14 @@ export function enum_<Value extends Any, ValuesArray extends readonly [Value, ..
  *
  * @param source The native enum or a mapping object.
  * @param options The issue options or the issue message.
- * @template Value The union of allowed enum values.
- * @template ValuesRecord The object that maps from the key to an enum value.
+ * @template TValue The union of allowed enum values.
+ * @template TValuesRecord The object that maps from the key to an enum value.
  * @group DSL
  */
-export function enum_<Value extends Any, ValuesRecord extends Record<string, Value>>(
-  source: ValuesRecord,
+export function enum_<TValue extends Any, TValuesRecord extends Record<string, TValue>>(
+  source: TValuesRecord,
   options?: IssueOptions | Message
-): EnumShape<ValuesRecord[keyof ValuesRecord]>;
+): EnumShape<TValuesRecord[keyof TValuesRecord]>;
 
 export function enum_(source: any[] | Record<string, any>, options?: IssueOptions | Message): EnumShape<any> {
   return new EnumShape(source, options);

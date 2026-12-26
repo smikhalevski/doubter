@@ -3,8 +3,8 @@ import { BigIntShape } from '../shape/BigIntShape.js';
 import { IssueOptions, Message } from '../types.js';
 import { bigint } from './bigint.js';
 
-const MIN_VALUE = -0x8000000000000000n;
 const MAX_VALUE = 0x7fffffffffffffffn;
+const MIN_VALUE = -MAX_VALUE - 1n;
 
 const defaultShape = bigint().between(MIN_VALUE, MAX_VALUE);
 

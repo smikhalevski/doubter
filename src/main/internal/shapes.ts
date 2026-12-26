@@ -82,10 +82,10 @@ export function areAsyncShapes(shapes: readonly AnyShape[]): boolean {
  * Converts the shape to its deep partial alternative if shape implements {@link DeepPartialProtocol}, or returns
  * the shape as is.
  */
-export function toDeepPartialShape<S extends AnyShape & Partial<DeepPartialProtocol<any>>>(
-  shape: S
-): DeepPartialShape<S> {
-  return typeof shape.deepPartial === 'function' ? shape.deepPartial() : (shape as DeepPartialShape<S>);
+export function toDeepPartialShape<TShape extends AnyShape & Partial<DeepPartialProtocol<any>>>(
+  shape: TShape
+): DeepPartialShape<TShape> {
+  return typeof shape.deepPartial === 'function' ? shape.deepPartial() : (shape as DeepPartialShape<TShape>);
 }
 
 /**
@@ -207,7 +207,7 @@ export function captureIssues(error: unknown): Issue[] {
 /**
  * Copies operations from `baseShape` to `shape`.
  */
-export function copyOperations<S extends Shape>(baseShape: Shape, shape: S): S {
+export function copyOperations<TShape extends Shape>(baseShape: Shape, shape: TShape): TShape {
   shape.operations = baseShape.operations;
   return shape;
 }
@@ -258,14 +258,14 @@ export class AlterOperation implements Operation {
  * @param issueOptions The issue options or the issue message.
  * @param predicate Returns `true` if the output is valid. Must not have side effects.
  */
-export function addCheckOperation<S extends Shape>(
-  shape: S,
+export function addCheckOperation<TShape extends Shape>(
+  shape: TShape,
   code: string,
   message: Message,
   param: unknown,
   issueOptions: IssueOptions | Message | undefined,
-  predicate: (value: InferOutput<S>) => boolean
-): S {
+  predicate: (value: InferOutput<TShape>) => boolean
+): TShape {
   const callback: OperationCallback<Result> = (value, param, options) =>
     predicate(value) ? null : [createIssue(code, value, message, param, options, issueOptions)];
 

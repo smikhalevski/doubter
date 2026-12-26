@@ -5,26 +5,26 @@
  * - If an {@link Ok} instance then the input value is valid and was transformed.
  * - If an array of {@link Issue issues} then the input value is invalid.
  *
- * @template Value The output value.
+ * @template TValue The output value.
  * @see {@link Shape._apply}
  * @see {@link Shape._applyAsync}
  * @group Other
  */
-export type Result<Value = any> = Ok<Value> | Issue[] | null;
+export type Result<TValue = any> = Ok<TValue> | Issue[] | null;
 
 /**
  * Carries the result of a successful input parsing.
  *
- * @template Value The output value.
+ * @template TValue The output value.
  * @group Other
  */
-export interface Ok<Value = any> {
+export interface Ok<TValue = any> {
   ok: true;
 
   /**
    * The output value.
    */
-  value: Value;
+  value: TValue;
 }
 
 /**
@@ -143,7 +143,6 @@ export type MessageCallback = (issue: Issue, options: ParseOptions) => any;
 /**
  * An operation that a shape applies to its output.
  *
- * @template Value The shape output value to which the operation must be applied.
  * @see {@link Shape.check}
  * @see {@link Shape.alter}
  * @see {@link Shape.refine}
@@ -221,16 +220,16 @@ export type OperationTolerance = 'skip' | 'abort' | 'auto';
  * @param value The shape output value to which the operation must be applied.
  * @param param The {@link Operation.param additional param} that was associated with the operation.
  * @param options Parsing options.
- * @template ReturnValue The value returned by the operation.
- * @template Value The shape output value to which the operation must be applied.
- * @template Param The {@link Operation.param additional param} that was associated with the operation.
+ * @template TReturnValue The value returned by the operation.
+ * @template TValue The shape output value to which the operation must be applied.
+ * @template TParam The {@link Operation.param additional param} that was associated with the operation.
  * @group Operations
  */
-export type OperationCallback<ReturnValue = any, Value = any, Param = any> = (
-  value: Value,
-  param: Param,
+export type OperationCallback<TReturnValue = any, TValue = any, TParam = any> = (
+  value: TValue,
+  param: TParam,
   options: ParseOptions
-) => ReturnValue;
+) => TReturnValue;
 
 /**
  * Options of an {@link Operation operation}.
@@ -277,11 +276,11 @@ export interface OperationOptions {
 
 /**
  * @inheritDoc
- * @template Param The param that is passed to a callback when an operation is applied.
+ * @template TParam The param that is passed to a callback when an operation is applied.
  * @group Operations
  */
-export interface ParameterizedOperationOptions<Param> extends OperationOptions {
-  param: Param;
+export interface ParameterizedOperationOptions<TParam> extends OperationOptions {
+  param: TParam;
 }
 
 /**
@@ -294,17 +293,17 @@ export interface ParameterizedOperationOptions<Param> extends OperationOptions {
  * @param param The additional param that was associated with the operation.
  * @param options Parsing options.
  * @returns `true` if value matches the predicate, or `false` otherwise.
- * @template Value The value to refine.
- * @template RefinedValue The refined value.
- * @template Param The additional param that was associated with the operation.
+ * @template TValue The value to refine.
+ * @template TRefinedValue The refined value.
+ * @template TParam The additional param that was associated with the operation.
  * @see {@link Shape.refine}
  * @group Operations
  */
-export type RefinePredicate<Value = any, RefinedValue extends Value = Value, Param = any> = (
-  value: Value,
-  param: Param,
+export type RefinePredicate<TValue = any, TRefinedValue extends TValue = TValue, TParam = any> = (
+  value: TValue,
+  param: TParam,
   options: ParseOptions
-) => value is RefinedValue;
+) => value is TRefinedValue;
 
 /**
  * Options of {@link Shape.refine a refinement operation}.
@@ -323,11 +322,11 @@ export interface RefineOptions extends OperationOptions, IssueOptions {
 
 /**
  * @inheritDoc
- * @template Param The param that is passed to a callback when an operation is applied.
+ * @template TParam The param that is passed to a callback when an operation is applied.
  * @group Operations
  */
-export interface ParameterizedRefineOptions<Param> extends RefineOptions {
-  param: Param;
+export interface ParameterizedRefineOptions<TParam> extends RefineOptions {
+  param: TParam;
 }
 
 /**

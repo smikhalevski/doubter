@@ -15,29 +15,29 @@ type ToReadonly<T> =
  * The shape that makes the output readonly. Only freezes plain objects and arrays at runtime, other object types are
  * left intact.
  *
- * @template BaseShape The shape that parses the input.
+ * @template TBaseShape The shape that parses the input.
  * @group Shapes
  */
-export class ReadonlyShape<out BaseShape extends AnyShape>
-  extends Shape<InferInput<BaseShape>, ToReadonly<InferOutput<BaseShape>>>
-  implements DeepPartialProtocol<ReadonlyShape<DeepPartialShape<BaseShape>>>
+export class ReadonlyShape<out TBaseShape extends AnyShape>
+  extends Shape<InferInput<TBaseShape>, ToReadonly<InferOutput<TBaseShape>>>
+  implements DeepPartialProtocol<ReadonlyShape<DeepPartialShape<TBaseShape>>>
 {
   /**
    * Creates the new {@link ReadonlyShape} instance.
    *
    * @param baseShape The shape that parses the input.
-   * @template BaseShape The shape that parses the input.
+   * @template TBaseShape The shape that parses the input.
    */
   constructor(
     /**
      * The shape that parses the input.
      */
-    readonly baseShape: BaseShape
+    readonly baseShape: TBaseShape
   ) {
     super();
   }
 
-  deepPartial(): ReadonlyShape<DeepPartialShape<BaseShape>> {
+  deepPartial(): ReadonlyShape<DeepPartialShape<TBaseShape>> {
     return new ReadonlyShape(toDeepPartialShape(this.baseShape));
   }
 
@@ -49,7 +49,7 @@ export class ReadonlyShape<out BaseShape extends AnyShape>
     return this.baseShape.inputs;
   }
 
-  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<ToReadonly<InferOutput<BaseShape>>> {
+  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<ToReadonly<InferOutput<TBaseShape>>> {
     return this._applyFreeze(input, this.baseShape['_apply'](input, options, nonce), options) as Result;
   }
 
@@ -57,7 +57,7 @@ export class ReadonlyShape<out BaseShape extends AnyShape>
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<ToReadonly<InferOutput<BaseShape>>>> {
+  ): Promise<Result<ToReadonly<InferOutput<TBaseShape>>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

@@ -3,8 +3,8 @@ import { NumberShape } from '../shape/NumberShape.js';
 import { IssueOptions, Message } from '../types.js';
 import { int } from './int.js';
 
-const MIN_VALUE = -0x80000000;
 const MAX_VALUE = 0x7fffffff;
+const MIN_VALUE = -MAX_VALUE - 1;
 
 const defaultShape = int().between(MIN_VALUE, MAX_VALUE);
 

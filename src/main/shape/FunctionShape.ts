@@ -24,32 +24,32 @@ export const KEY_RETURN = 'return';
 
 // prettier-ignore
 type InferOrDefault<
-  S extends AnyShape | null,
-  InferSide extends '$inferInput' | '$inferOutput',
-  DefaultValue = any,
-> = S extends null | undefined ? DefaultValue : S extends AnyShape ? S[InferSide] : DefaultValue;
+  TShape extends AnyShape | null,
+  TInferSide extends '$inferInput' | '$inferOutput',
+  TDefaultValue = any,
+> = TShape extends null | undefined ? TDefaultValue : TShape extends AnyShape ? TShape[TInferSide] : TDefaultValue;
 
 /**
  * The shape of a function.
  *
- * @template ArgsShape The shape of the array of arguments.
- * @template ReturnShape The return value shape, or `null` if unconstrained.
- * @template ThisShape The shape of `this` argument, or `null` if unconstrained.
+ * @template TArgsShape The shape of the array of arguments.
+ * @template TReturnShape The return value shape, or `null` if unconstrained.
+ * @template TThisShape The shape of `this` argument, or `null` if unconstrained.
  * @group Shapes
  */
 export class FunctionShape<
-  ArgsShape extends Shape<readonly any[], readonly any[]>,
-  ReturnShape extends AnyShape | null,
-  ThisShape extends AnyShape | null,
+  TArgsShape extends Shape<readonly any[], readonly any[]>,
+  TReturnShape extends AnyShape | null,
+  TThisShape extends AnyShape | null,
 > extends Shape<
   (
-    this: InferOrDefault<ThisShape, '$inferOutput'>,
-    ...args: InferOutput<ArgsShape>
-  ) => InferOrDefault<ReturnShape, '$inferInput'>,
+    this: InferOrDefault<TThisShape, '$inferOutput'>,
+    ...args: InferOutput<TArgsShape>
+  ) => InferOrDefault<TReturnShape, '$inferInput'>,
   (
-    this: InferOrDefault<ThisShape, '$inferInput'>,
-    ...args: InferInput<ArgsShape>
-  ) => InferOrDefault<ReturnShape, '$inferOutput'>
+    this: InferOrDefault<TThisShape, '$inferInput'>,
+    ...args: InferInput<TArgsShape>
+  ) => InferOrDefault<TReturnShape, '$inferOutput'>
 > {
   /**
    * `true` if input functions are wrapped during parsing to ensure runtime signature type-safety, or `false` otherwise.
@@ -73,23 +73,23 @@ export class FunctionShape<
    * @param returnShape The return value shape, or `null` if unconstrained.
    * @param thisShape The shape of `this` argument, or `null` if unconstrained.
    * @param options The issue options or the issue message.
-   * @template ArgsShape The shape of the array of arguments.
-   * @template ReturnShape The return value shape, or `null` if unconstrained.
-   * @template ThisShape The shape of `this` argument, or `null` if unconstrained.
+   * @template TArgsShape The shape of the array of arguments.
+   * @template TReturnShape The return value shape, or `null` if unconstrained.
+   * @template TThisShape The shape of `this` argument, or `null` if unconstrained.
    */
   constructor(
     /**
      * The shape of the array of arguments.
      */
-    readonly argsShape: ArgsShape,
+    readonly argsShape: TArgsShape,
     /**
      * The return value shape, or `null` if unconstrained.
      */
-    readonly returnShape: ReturnShape,
+    readonly returnShape: TReturnShape,
     /**
      * The shape of `this` value, or `null` if unconstrained.
      */
-    readonly thisShape: ThisShape,
+    readonly thisShape: TThisShape,
     options?: IssueOptions | Message
   ) {
     super();
@@ -112,9 +112,9 @@ export class FunctionShape<
    *
    * @param shape The return value shape, or `null` if unconstrained.
    * @returns The new function shape.
-   * @template S The return value shape.
+   * @template TShape The return value shape.
    */
-  return<S extends AnyShape | null>(shape: S): FunctionShape<ArgsShape, S, ThisShape> {
+  return<TShape extends AnyShape | null>(shape: TShape): FunctionShape<TArgsShape, TShape, TThisShape> {
     return this._derive(shape, this.thisShape);
   }
 
@@ -123,9 +123,9 @@ export class FunctionShape<
    *
    * @param shape The shape of `this` argument, or `null` if unconstrained.
    * @returns The new function shape.
-   * @template S The shape of `this` argument.
+   * @template TShape The shape of `this` argument.
    */
-  this<S extends AnyShape | null>(shape: S): FunctionShape<ArgsShape, ReturnShape, S> {
+  this<TShape extends AnyShape | null>(shape: TShape): FunctionShape<TArgsShape, TReturnShape, TShape> {
     return this._derive(this.returnShape, shape);
   }
 
@@ -152,20 +152,20 @@ export class FunctionShape<
    * @param fn The underlying function.
    * @param options Parsing options. By default, options provided to the {@link strict} method are used.
    * @returns The wrapper function.
-   * @template F The function to which signature must be ensured.
+   * @template TFunction The function to which signature must be ensured.
    */
   ensure<
-    F extends (
-      this: InferOrDefault<ThisShape, '$inferOutput'>,
-      ...args: InferOutput<ArgsShape>
-    ) => InferOrDefault<ReturnShape, '$inferInput'>,
+    TFunction extends (
+      this: InferOrDefault<TThisShape, '$inferOutput'>,
+      ...args: InferOutput<TArgsShape>
+    ) => InferOrDefault<TReturnShape, '$inferInput'>,
   >(
-    fn: F,
+    fn: TFunction,
     options?: ParseOptions
   ): (
-    this: InferOrDefault<ThisShape, '$inferInput', ThisParameterType<F>>,
-    ...args: InferInput<ArgsShape>
-  ) => InferOrDefault<ReturnShape, '$inferOutput', ReturnType<F>>;
+    this: InferOrDefault<TThisShape, '$inferInput', ThisParameterType<TFunction>>,
+    ...args: InferInput<TArgsShape>
+  ) => InferOrDefault<TReturnShape, '$inferOutput', ReturnType<TFunction>>;
 
   ensure(fn: Function, options?: ParseOptions) {
     if (this.isAsyncSignature) {
@@ -197,20 +197,20 @@ export class FunctionShape<
    * @param fn The underlying function.
    * @param options Parsing options. By default, options provided to the {@link strict} method are used.
    * @returns The wrapper function.
-   * @template F The function to which signature must be ensured.
+   * @template TFunction The function to which signature must be ensured.
    */
   ensureAsync<
-    F extends (
-      this: InferOrDefault<ThisShape, '$inferOutput'>,
-      ...args: InferOutput<ArgsShape>
-    ) => Awaitable<InferOrDefault<ReturnShape, '$inferInput'>>,
+    TFunction extends (
+      this: InferOrDefault<TThisShape, '$inferOutput'>,
+      ...args: InferOutput<TArgsShape>
+    ) => Awaitable<InferOrDefault<TReturnShape, '$inferInput'>>,
   >(
-    fn: F,
+    fn: TFunction,
     options?: ParseOptions
   ): (
-    this: InferOrDefault<ThisShape, '$inferInput', ThisParameterType<F>>,
-    ...args: InferInput<ArgsShape>
-  ) => Promisify<InferOrDefault<ReturnShape, '$inferOutput', ReturnType<F>>>;
+    this: InferOrDefault<TThisShape, '$inferInput', ThisParameterType<TFunction>>,
+    ...args: InferInput<TArgsShape>
+  ) => Promisify<InferOrDefault<TReturnShape, '$inferOutput', ReturnType<TFunction>>>;
 
   ensureAsync(fn: Function, options?: ParseOptions) {
     const { argsShape, returnShape, thisShape } = this;
@@ -259,9 +259,9 @@ export class FunctionShape<
     _nonce: number
   ): Result<
     (
-      this: InferOrDefault<ThisShape, '$inferInput'>,
-      ...args: InferInput<ArgsShape>
-    ) => InferOrDefault<ReturnShape, '$inferOutput'>
+      this: InferOrDefault<TThisShape, '$inferInput'>,
+      ...args: InferInput<TArgsShape>
+    ) => InferOrDefault<TReturnShape, '$inferOutput'>
   > {
     if (typeof input !== 'function') {
       return [createIssue(CODE_TYPE_FUNCTION, input, MESSAGE_TYPE_FUNCTION, undefined, options, this._options)];
@@ -277,9 +277,9 @@ export class FunctionShape<
   ): Promise<
     Result<
       (
-        this: InferOrDefault<ThisShape, '$inferInput'>,
-        ...args: InferInput<ArgsShape>
-      ) => InferOrDefault<ReturnShape, '$inferOutput'>
+        this: InferOrDefault<TThisShape, '$inferInput'>,
+        ...args: InferInput<TArgsShape>
+      ) => InferOrDefault<TReturnShape, '$inferOutput'>
     >
   > {
     if (typeof input !== 'function') {

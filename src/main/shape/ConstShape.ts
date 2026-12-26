@@ -12,10 +12,10 @@ const undefinedInputs: readonly unknown[] = Object.freeze([undefined]);
 /**
  * The shape of a constant value.
  *
- * @template Value The expected constant value.
+ * @template TValue The expected constant value.
  * @group Shapes
  */
-export class ConstShape<out Value> extends Shape<Value> {
+export class ConstShape<out TValue> extends Shape<TValue> {
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
    */
@@ -31,13 +31,13 @@ export class ConstShape<out Value> extends Shape<Value> {
    *
    * @param value The expected value.
    * @param options The issue options or the issue message.
-   * @template Value The expected value.
+   * @template TValue The expected value.
    */
   constructor(
     /**
      * The expected constant value.
      */
-    readonly value: Value,
+    readonly value: TValue,
     options?: IssueOptions | Message
   ) {
     super();
@@ -71,7 +71,7 @@ export class ConstShape<out Value> extends Shape<Value> {
     return [value];
   }
 
-  protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<Value> {
+  protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<TValue> {
     let output = input;
 
     if (!isEqual(input, this.value) && (!this.isCoercing || (output = coerceToConst(this.value, input)) === NEVER)) {

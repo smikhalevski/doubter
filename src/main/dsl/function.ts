@@ -17,26 +17,26 @@ export function function_(options?: IssueOptions | Message): FunctionShape<Array
  *
  * @param argShapes The array of argument shapes.
  * @param options The issue options or the issue message.
- * @template ArgShapes The array of argument shapes.
+ * @template TArgShapes The array of argument shapes.
  * @group DSL
  */
-export function function_<ArgShapes extends readonly [AnyShape, ...AnyShape[]] | []>(
-  argShapes: ArgShapes,
+export function function_<TArgShapes extends readonly [AnyShape, ...AnyShape[]] | []>(
+  argShapes: TArgShapes,
   options?: IssueOptions | Message
-): FunctionShape<ArrayShape<ArgShapes, null>, null, null>;
+): FunctionShape<ArrayShape<TArgShapes, null>, null, null>;
 
 /**
  * Creates a shape of a function with arguments parsed by an array shape.
  *
  * @param argsShape The shape of the array of arguments.
  * @param options The issue options or the issue message.
- * @template ArgsShape The shape of the array of arguments.
+ * @template TArgsShape The shape of the array of arguments.
  * @group DSL
  */
-export function function_<ArgsShape extends Shape<readonly any[], readonly any[]>>(
-  argsShape: ArgsShape,
+export function function_<TArgsShape extends Shape<readonly any[], readonly any[]>>(
+  argsShape: TArgsShape,
   options?: IssueOptions | Message
-): FunctionShape<ArgsShape, null, null>;
+): FunctionShape<TArgsShape, null, null>;
 
 export function function_(argsShape?: Shape | AnyShape[] | IssueOptions | Message, options?: IssueOptions | Message) {
   if (isArray(argsShape)) {

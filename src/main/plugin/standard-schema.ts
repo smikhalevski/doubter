@@ -16,13 +16,13 @@ import { Shape } from '../shape/Shape.js';
 import { StandardSchemaV1 } from '../vendor/standard-schema.js';
 
 declare module '../core.js' {
-  export interface Shape<InputValue, OutputValue> extends StandardSchemaV1<InputValue, OutputValue> {
+  export interface Shape<TInputValue, TOutputValue> extends StandardSchemaV1<TInputValue, TOutputValue> {
     /**
      * The Standard Schema properties.
      *
      * @plugin {@link plugin/standard-schema! plugin/standard-schema}
      */
-    readonly '~standard': StandardSchemaV1.Props<InputValue, OutputValue>;
+    readonly '~standard': StandardSchemaV1.Props<TInputValue, TOutputValue>;
   }
 }
 

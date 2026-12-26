@@ -7,12 +7,12 @@ import { any } from './any.js';
  *
  * @param shape The shape to which the output must not conform.
  * @param options The issue options or the issue message.
- * @template ExcludedShape The shape to which the output must not conform.
+ * @template TExcludedShape The shape to which the output must not conform.
  * @group DSL
  */
-export function not<ExcludedShape extends AnyShape>(
-  shape: ExcludedShape,
+export function not<TExcludedShape extends AnyShape>(
+  shape: TExcludedShape,
   options?: IssueOptions | Message
-): NotShape<Shape, ExcludedShape> {
+): NotShape<Shape, TExcludedShape> {
   return any().not(shape, options);
 }

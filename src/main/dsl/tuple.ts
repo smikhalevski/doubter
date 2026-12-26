@@ -7,13 +7,13 @@ import { IssueOptions, Message } from '../types.js';
  *
  * @param headShapes The array of tuple element shapes.
  * @param options The issue options or the issue message.
- * @template HeadShapes The head tuple elements.
+ * @template THeadShapes The head tuple elements.
  * @group DSL
  */
-export function tuple<HeadShapes extends readonly [AnyShape, ...AnyShape[]]>(
-  headShapes: HeadShapes,
+export function tuple<THeadShapes extends readonly [AnyShape, ...AnyShape[]]>(
+  headShapes: THeadShapes,
   options?: IssueOptions | Message
-): ArrayShape<HeadShapes, null>;
+): ArrayShape<THeadShapes, null>;
 
 /**
  * Creates the tuple shape with rest elements.
@@ -21,15 +21,15 @@ export function tuple<HeadShapes extends readonly [AnyShape, ...AnyShape[]]>(
  * @param headShapes The array of tuple element shapes.
  * @param restShape The shape of rest elements.
  * @param options The issue options or the issue message.
- * @template HeadShapes The head tuple elements.
- * @template RestShape The rest tuple elements.
+ * @template THeadShapes The head tuple elements.
+ * @template TRestShape The rest tuple elements.
  * @group DSL
  */
-export function tuple<HeadShapes extends readonly [AnyShape, ...AnyShape[]], RestShape extends AnyShape | null>(
-  headShapes: HeadShapes,
-  restShape: RestShape,
+export function tuple<THeadShapes extends readonly [AnyShape, ...AnyShape[]], TRestShape extends AnyShape | null>(
+  headShapes: THeadShapes,
+  restShape: TRestShape,
   options?: IssueOptions | Message
-): ArrayShape<HeadShapes, RestShape>;
+): ArrayShape<THeadShapes, TRestShape>;
 
 export function tuple(
   headShapes: [AnyShape, ...AnyShape[]],

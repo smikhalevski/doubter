@@ -7,13 +7,13 @@ import { IssueOptions, Message } from '../types.js';
  *
  * @param valueShape The shape of record values.
  * @param options The issue options or the issue message.
- * @template ValueShape The shape of record values.
+ * @template TValueShape The shape of record values.
  * @group DSL
  */
-export function record<ValueShape extends AnyShape>(
-  valueShape: ValueShape,
+export function record<TValueShape extends AnyShape>(
+  valueShape: TValueShape,
   options?: IssueOptions | Message
-): RecordShape<Shape<string>, ValueShape>;
+): RecordShape<Shape<string>, TValueShape>;
 
 /**
  * Creates the shape that describes an object with keys and values that conform the given shapes.
@@ -21,15 +21,15 @@ export function record<ValueShape extends AnyShape>(
  * @param keyShape The shape of record keys.
  * @param valueShape The shape of record values.
  * @param options The issue options or the issue message.
- * @template KeyShape The shape of record keys.
- * @template ValueShape The shape of record values.
+ * @template TKeyShape The shape of record keys.
+ * @template TValueShape The shape of record values.
  * @group DSL
  */
-export function record<KeyShape extends Shape<string, PropertyKey>, ValueShape extends AnyShape>(
-  keyShape: KeyShape,
-  valueShape: ValueShape,
+export function record<TKeyShape extends Shape<string, PropertyKey>, TValueShape extends AnyShape>(
+  keyShape: TKeyShape,
+  valueShape: TValueShape,
   options?: IssueOptions | Message
-): RecordShape<KeyShape, ValueShape>;
+): RecordShape<TKeyShape, TValueShape>;
 
 export function record(
   keyShape: AnyShape,

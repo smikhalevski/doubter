@@ -7,12 +7,12 @@ import { IssueOptions, Message } from '../types.js';
  *
  * @param valueShape The value shape.
  * @param options The issue options or the issue message.
- * @template ValueShape The value shape.
+ * @template TValueShape The value shape.
  * @group DSL
  */
-export function set<ValueShape extends AnyShape>(
-  valueShape: ValueShape,
+export function set<TValueShape extends AnyShape>(
+  valueShape: TValueShape,
   options?: IssueOptions | Message
-): SetShape<ValueShape> {
+): SetShape<TValueShape> {
   return new SetShape(valueShape, options);
 }

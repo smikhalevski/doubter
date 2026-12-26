@@ -10,10 +10,10 @@ const defaultShape = new Shape();
  *
  * This provides _no runtime type-safety_!
  *
- * @template Value The input and the output value.
+ * @template TValue The input and the output value.
  * @group DSL
  */
-export function any<Value = any>(): Shape<Value>;
+export function any<TValue = any>(): Shape<TValue>;
 
 /**
  * Creates the shape that is constrained with a
@@ -22,20 +22,20 @@ export function any<Value = any>(): Shape<Value>;
  * @param cb The type predicate that returns `true` if value conforms the required type, or `false` otherwise.
  * @param options The issue options or the issue message.
  * @returns The shape with the narrowed output.
- * @template Value The input and the output value.
+ * @template TValue The input and the output value.
  * @group DSL
  */
-export function any<Value>(cb: RefinePredicate<any, Value>, options?: RefineOptions | Message): Shape<Value>;
+export function any<TValue>(cb: RefinePredicate<any, TValue>, options?: RefineOptions | Message): Shape<TValue>;
 
 /**
  * Creates the shape that is constrained with a predicate.
  *
  * @param cb The predicate that returns truthy result if value is valid, or returns falsy result otherwise.
  * @param options The issue options or the issue message.
- * @template Value The input and the output value.
+ * @template TValue The input and the output value.
  * @group DSL
  */
-export function any<Value = any>(cb: OperationCallback<unknown>, options?: RefineOptions | Message): Shape<Value>;
+export function any<TValue = any>(cb: OperationCallback<unknown>, options?: RefineOptions | Message): Shape<TValue>;
 
 export function any(cb?: OperationCallback<unknown> | null, options?: RefineOptions | Message): AnyShape {
   return cb === null || cb === undefined ? defaultShape : defaultShape.refine(cb, options);

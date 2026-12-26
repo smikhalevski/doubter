@@ -5,26 +5,26 @@ import { captureIssues, copyOperations, ok, toDeepPartialShape } from '../intern
 import { Any, ParseOptions, Result } from '../types.js';
 import { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput, Shape } from './Shape.js';
 
-type DeepPartialLazyShape<ProvidedShape extends AnyShape> = LazyShape<
-  DeepPartialShape<ProvidedShape>,
-  InferInput<DeepPartialShape<ProvidedShape>>
+type DeepPartialLazyShape<TProvidedShape extends AnyShape> = LazyShape<
+  DeepPartialShape<TProvidedShape>,
+  InferInput<DeepPartialShape<TProvidedShape>>
 >;
 
 /**
  * Lazily loads a shape using the provider callback.
  *
- * @template ProvidedShape The lazy-loaded shape.
- * @template Pointer The value returned when a cyclic reference is detected.
+ * @template TProvidedShape The lazy-loaded shape.
+ * @template TPointer The value returned when a cyclic reference is detected.
  * @group Shapes
  */
-export class LazyShape<out ProvidedShape extends AnyShape, out Pointer>
-  extends Shape<InferInput<ProvidedShape>, InferOutput<ProvidedShape> | Pointer>
-  implements DeepPartialProtocol<DeepPartialLazyShape<ProvidedShape>>
+export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
+  extends Shape<InferInput<TProvidedShape>, InferOutput<TProvidedShape> | TPointer>
+  implements DeepPartialProtocol<DeepPartialLazyShape<TProvidedShape>>
 {
   /**
    * The provider callback that returns the value that is used instead of a circular reference.
    */
-  readonly pointerProvider: (value: any, options: ParseOptions) => Pointer;
+  readonly pointerProvider: (value: any, options: ParseOptions) => TPointer;
 
   /**
    * The provider that caches the returned shape.
@@ -54,24 +54,24 @@ export class LazyShape<out ProvidedShape extends AnyShape, out Pointer>
    * handling. The provider is called only once.
    * @param pointerProvider The provider callback that returns the value that is used instead of a circular
    * reference.
-   * @template ProvidedShape The lazy-loaded shape.
-   * @template Pointer The value returned when a cyclic reference is detected.
+   * @template TProvidedShape The lazy-loaded shape.
+   * @template TPointer The value returned when a cyclic reference is detected.
    */
   constructor(
     /**
      * The provider callback that returns the shape to which {@link LazyShape} delegates input handling.
      */
-    readonly shapeProvider: () => ProvidedShape,
-    pointerProvider: (value: InferInput<ProvidedShape>, options: ParseOptions) => Pointer
+    readonly shapeProvider: () => TProvidedShape,
+    pointerProvider: (value: InferInput<TProvidedShape>, options: ParseOptions) => TPointer
   ) {
     super();
 
     this.pointerProvider = pointerProvider;
 
-    let providedShape: ProvidedShape | null = null;
+    let providedShape: TProvidedShape | null = null;
     let isResolving = false;
 
-    this._cachingShapeProvider = (): ProvidedShape => {
+    this._cachingShapeProvider = (): TProvidedShape => {
       if (providedShape !== null) {
         return providedShape;
       }
@@ -101,7 +101,7 @@ export class LazyShape<out ProvidedShape extends AnyShape, out Pointer>
   /**
    * The lazy-loaded shape.
    */
-  get providedShape(): ProvidedShape {
+  get providedShape(): TProvidedShape {
     return defineReadonlyProperty(this, 'providedShape', this._cachingShapeProvider());
   }
 
@@ -109,7 +109,7 @@ export class LazyShape<out ProvidedShape extends AnyShape, out Pointer>
     return this.providedShape.at(key);
   }
 
-  deepPartial(): DeepPartialLazyShape<ProvidedShape> {
+  deepPartial(): DeepPartialLazyShape<TProvidedShape> {
     const { _cachingShapeProvider } = this;
 
     // The same shape must be returned every time, otherwise circular references cannot be detected
@@ -121,15 +121,15 @@ export class LazyShape<out ProvidedShape extends AnyShape, out Pointer>
    *
    * @param pointer The value that would be used instead of circular references, or a callback that returns such a
    * value.
-   * @template Pointer The value returned when a cyclic reference is detected.
+   * @template TPointer The value returned when a cyclic reference is detected.
    * @returns The clone of the shape.
    */
-  circular<Pointer extends Any>(
-    pointer: Pointer | ((value: InferInput<ProvidedShape>, options: ParseOptions) => Pointer)
-  ): LazyShape<ProvidedShape, Pointer> {
+  circular<TPointer extends Any>(
+    pointer: TPointer | ((value: InferInput<TProvidedShape>, options: ParseOptions) => TPointer)
+  ): LazyShape<TProvidedShape, TPointer> {
     return copyOperations(
       this,
-      new LazyShape(this.shapeProvider, typeof pointer === 'function' ? (pointer as () => Pointer) : () => pointer)
+      new LazyShape(this.shapeProvider, typeof pointer === 'function' ? (pointer as () => TPointer) : () => pointer)
     );
   }
 
@@ -148,7 +148,11 @@ export class LazyShape<out ProvidedShape extends AnyShape, out Pointer>
     return shape;
   }
 
-  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<ProvidedShape> | Pointer> {
+  protected _apply(
+    input: unknown,
+    options: ParseOptions,
+    nonce: number
+  ): Result<InferOutput<TProvidedShape> | TPointer> {
     const seenInputs = this._seenInputs;
 
     // The stack is read from its top, so it stays consistent even if an overflow of the call stack has left an entry
@@ -181,7 +185,7 @@ export class LazyShape<out ProvidedShape extends AnyShape, out Pointer>
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<InferOutput<ProvidedShape> | Pointer>> {
+  ): Promise<Result<InferOutput<TProvidedShape> | TPointer>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);
@@ -230,7 +234,7 @@ export class LazyShape<out ProvidedShape extends AnyShape, out Pointer>
   /**
    * Replaces the circular reference with the pointer.
    */
-  private _applyPointer(input: any, options: ParseOptions): Result<Pointer> {
+  private _applyPointer(input: any, options: ParseOptions): Result<TPointer> {
     let output;
     try {
       output = this.pointerProvider(input, options);

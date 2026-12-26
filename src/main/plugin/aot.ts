@@ -251,8 +251,8 @@ try {
   // Shapes aren't compiled
 }
 
-function memoize<S extends Shape, T>(cb: (shape: S) => T): (shape: S) => T {
-  const cache = new WeakMap<S, T>();
+function memoize<TShape extends Shape, TResult>(cb: (shape: TShape) => TResult): (shape: TShape) => TResult {
+  const cache = new WeakMap<TShape, TResult>();
 
   return shape => {
     let value = cache.get(shape);

@@ -16,10 +16,10 @@ import { Shape } from './Shape.js';
 /**
  * The shape of the class instance.
  *
- * @template Ctor The class constructor.
+ * @template TCtor The class constructor.
  * @group Shapes
  */
-export class InstanceShape<out Ctor extends abstract new (...args: any) => any> extends Shape<InstanceType<Ctor>> {
+export class InstanceShape<out TCtor extends abstract new (...args: any) => any> extends Shape<InstanceType<TCtor>> {
   /**
    * The issue options or the issue message.
    */
@@ -30,10 +30,10 @@ export class InstanceShape<out Ctor extends abstract new (...args: any) => any> 
    *
    * @param ctor The class constructor.
    * @param options The issue options or the issue message.
-   * @template Ctor The class constructor.
+   * @template TCtor The class constructor.
    */
   constructor(
-    readonly ctor: Ctor,
+    readonly ctor: TCtor,
     options?: IssueOptions | Message
   ) {
     super();
@@ -65,7 +65,7 @@ export class InstanceShape<out Ctor extends abstract new (...args: any) => any> 
     return objectInputs;
   }
 
-  protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<InstanceType<Ctor>> {
+  protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<InstanceType<TCtor>> {
     if (!(input instanceof this.ctor)) {
       return [createIssue(CODE_TYPE_INSTANCE_OF, input, MESSAGE_TYPE_INSTANCE_OF, this.ctor, options, this._options)];
     }

@@ -15,12 +15,12 @@ const setCoercibleInputs: readonly unknown[] = Object.freeze([Type.SET, Type.OBJ
 /**
  * The shape of a {@link Set} instance.
  *
- * @template ValueShape The value shape.
+ * @template TValueShape The value shape.
  * @group Shapes
  */
-export class SetShape<out ValueShape extends AnyShape>
-  extends Shape<Set<InferInput<ValueShape>>, Set<InferOutput<ValueShape>>>
-  implements DeepPartialProtocol<SetShape<OptionalDeepPartialShape<ValueShape>>>
+export class SetShape<out TValueShape extends AnyShape>
+  extends Shape<Set<InferInput<TValueShape>>, Set<InferOutput<TValueShape>>>
+  implements DeepPartialProtocol<SetShape<OptionalDeepPartialShape<TValueShape>>>
 {
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
@@ -37,13 +37,13 @@ export class SetShape<out ValueShape extends AnyShape>
    *
    * @param valueShape The value shape.
    * @param options The issue options or the issue message.
-   * @template ValueShape The value shape.
+   * @template TValueShape The value shape.
    */
   constructor(
     /**
      * The value shape.
      */
-    readonly valueShape: ValueShape,
+    readonly valueShape: TValueShape,
     options?: IssueOptions | Message
   ) {
     super();
@@ -55,7 +55,7 @@ export class SetShape<out ValueShape extends AnyShape>
     return toArrayIndex(key) === -1 ? null : this.valueShape;
   }
 
-  deepPartial(): SetShape<OptionalDeepPartialShape<ValueShape>> {
+  deepPartial(): SetShape<OptionalDeepPartialShape<TValueShape>> {
     return new SetShape<any>(toDeepPartialShape(this.valueShape).optional(), this._options);
   }
 
@@ -87,7 +87,7 @@ export class SetShape<out ValueShape extends AnyShape>
     return this.isCoercing ? this.valueShape.inputs.concat(setCoercibleInputs) : setInputs;
   }
 
-  protected _apply(input: any, options: ParseOptions, nonce: number): Result<Set<InferOutput<ValueShape>>> {
+  protected _apply(input: any, options: ParseOptions, nonce: number): Result<Set<InferOutput<TValueShape>>> {
     const { valueShape, operations } = this;
 
     let values = input;
@@ -145,7 +145,7 @@ export class SetShape<out ValueShape extends AnyShape>
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<Set<InferOutput<ValueShape>>>> {
+  ): Promise<Result<Set<InferOutput<TValueShape>>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

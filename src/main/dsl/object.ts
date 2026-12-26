@@ -7,12 +7,12 @@ import { IssueOptions, Message } from '../types.js';
  *
  * @param propShapes The mapping from an object key to a corresponding shape.
  * @param options The issue options or the issue message.
- * @template PropShapes The mapping from a string object key to a corresponding value shape.
+ * @template TPropShapes The mapping from a string object key to a corresponding value shape.
  * @group DSL
  */
-export function object<PropShapes extends Record<string, AnyShape>>(
-  propShapes: PropShapes,
+export function object<TPropShapes extends Record<string, AnyShape>>(
+  propShapes: TPropShapes,
   options?: IssueOptions | Message
-): ObjectShape<PropShapes, null> {
+): ObjectShape<TPropShapes, null> {
   return new ObjectShape(propShapes, null, options);
 }

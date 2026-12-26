@@ -7,23 +7,27 @@ import { IssueOptions, Message, ParseOptions, Result } from '../types.js';
 import { createIssue } from '../utils.js';
 import { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape, Shape } from './Shape.js';
 
-type InferPromise<ValueShape extends AnyShape | null, InferSide extends '$inferInput' | '$inferOutput'> = Promisify<
-  ValueShape extends null | undefined ? any : ValueShape extends AnyShape ? ValueShape[InferSide] : any
+type InferPromise<TValueShape extends AnyShape | null, TInferSide extends '$inferInput' | '$inferOutput'> = Promisify<
+  TValueShape extends null | undefined ? any : TValueShape extends AnyShape ? TValueShape[TInferSide] : any
 >;
 
-type DeepPartialPromiseShape<ValueShape extends AnyShape | null> = PromiseShape<
-  ValueShape extends null | undefined ? null : ValueShape extends AnyShape ? OptionalDeepPartialShape<ValueShape> : null
+type DeepPartialPromiseShape<TValueShape extends AnyShape | null> = PromiseShape<
+  TValueShape extends null | undefined
+    ? null
+    : TValueShape extends AnyShape
+      ? OptionalDeepPartialShape<TValueShape>
+      : null
 >;
 
 /**
  * The shape of a {@link Promise} value.
  *
- * @template ValueShape The shape of the resolved value, or `null` if resolved value shouldn't be parsed.
+ * @template TValueShape The shape of the resolved value, or `null` if resolved value shouldn't be parsed.
  * @group Shapes
  */
-export class PromiseShape<out ValueShape extends AnyShape | null>
-  extends Shape<InferPromise<ValueShape, '$inferInput'>, InferPromise<ValueShape, '$inferOutput'>>
-  implements DeepPartialProtocol<DeepPartialPromiseShape<ValueShape>>
+export class PromiseShape<out TValueShape extends AnyShape | null>
+  extends Shape<InferPromise<TValueShape, '$inferInput'>, InferPromise<TValueShape, '$inferOutput'>>
+  implements DeepPartialProtocol<DeepPartialPromiseShape<TValueShape>>
 {
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
@@ -40,10 +44,10 @@ export class PromiseShape<out ValueShape extends AnyShape | null>
    *
    * @param valueShape The shape of the resolved value, or `null` if resolved value shouldn't be parsed.
    * @param options The issue options or the issue message.
-   * @template ValueShape The shape of the resolved value.
+   * @template TValueShape The shape of the resolved value.
    */
   constructor(
-    readonly valueShape: ValueShape,
+    readonly valueShape: TValueShape,
     options?: IssueOptions | Message
   ) {
     super();
@@ -51,7 +55,7 @@ export class PromiseShape<out ValueShape extends AnyShape | null>
     this._options = options;
   }
 
-  deepPartial(): DeepPartialPromiseShape<ValueShape> {
+  deepPartial(): DeepPartialPromiseShape<TValueShape> {
     const valueShape = this.valueShape !== null ? toDeepPartialShape(this.valueShape).optional() : null;
 
     return new PromiseShape<any>(valueShape, this._options);
@@ -86,7 +90,7 @@ export class PromiseShape<out ValueShape extends AnyShape | null>
     input: any,
     options: ParseOptions,
     _nonce: number
-  ): Result<InferPromise<ValueShape, '$inferOutput'>> {
+  ): Result<InferPromise<TValueShape, '$inferOutput'>> {
     if (!(input instanceof Promise) && !this.isCoercing) {
       return [createIssue(CODE_TYPE_PROMISE, input, MESSAGE_TYPE_PROMISE, undefined, options, this._options)];
     }
@@ -98,7 +102,7 @@ export class PromiseShape<out ValueShape extends AnyShape | null>
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<InferPromise<ValueShape, '$inferOutput'>>> {
+  ): Promise<Result<InferPromise<TValueShape, '$inferOutput'>>> {
     const { valueShape } = this;
 
     if (valueShape === null || (!(input instanceof Promise) && !this.isCoercing)) {

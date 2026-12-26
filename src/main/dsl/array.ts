@@ -16,13 +16,13 @@ export function array(options?: IssueOptions | Message): ArrayShape<[], Shape>;
  *
  * @param restShape The shape of an array element.
  * @param options The issue options or the issue message.
- * @template RestShape The shape of an array element.
+ * @template TRestShape The shape of an array element.
  * @group DSL
  */
-export function array<RestShape extends AnyShape>(
-  restShape: RestShape,
+export function array<TRestShape extends AnyShape>(
+  restShape: TRestShape,
   options?: IssueOptions | Message
-): ArrayShape<[], RestShape>;
+): ArrayShape<[], TRestShape>;
 
 export function array(
   restShape?: AnyShape | IssueOptions | Message,

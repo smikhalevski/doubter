@@ -13,22 +13,22 @@ import { AnyShape, DeepPartialProtocol, DeepPartialShape, Shape } from './Shape.
  * Intersects inputs or outputs of shapes.
  */
 // prettier-ignore
-type InferIntersection<S extends AnyShape, InferSide extends '$inferInput' | '$inferOutput'> =
-  (S extends any ? (value: S[InferSide]) => void : never) extends (value: infer T) => void ? T : never;
+type InferIntersection<TShape extends AnyShape, TInferSide extends '$inferInput' | '$inferOutput'> =
+  (TShape extends any ? (value: TShape[TInferSide]) => void : never) extends (value: infer T) => void ? T : never;
 
-type DeepPartialIntersectionShape<Shapes extends readonly AnyShape[]> = IntersectionShape<{
-  [K in keyof Shapes]: DeepPartialShape<Shapes[K]>;
+type DeepPartialIntersectionShape<TShapes extends readonly AnyShape[]> = IntersectionShape<{
+  [K in keyof TShapes]: DeepPartialShape<TShapes[K]>;
 }>;
 
 /**
  * The shape that requires an input to conform all given shapes.
  *
- * @template Shapes The array of shapes that comprise an intersection.
+ * @template TShapes The array of shapes that comprise an intersection.
  * @group Shapes
  */
-export class IntersectionShape<out Shapes extends readonly AnyShape[]>
-  extends Shape<InferIntersection<Shapes[number], '$inferInput'>, InferIntersection<Shapes[number], '$inferOutput'>>
-  implements DeepPartialProtocol<DeepPartialIntersectionShape<Shapes>>
+export class IntersectionShape<out TShapes extends readonly AnyShape[]>
+  extends Shape<InferIntersection<TShapes[number], '$inferInput'>, InferIntersection<TShapes[number], '$inferOutput'>>
+  implements DeepPartialProtocol<DeepPartialIntersectionShape<TShapes>>
 {
   /**
    * The issue options or the issue message.
@@ -40,13 +40,13 @@ export class IntersectionShape<out Shapes extends readonly AnyShape[]>
    *
    * @param shapes The array of shapes that comprise an intersection.
    * @param options The issue options or the issue message.
-   * @template Shapes The array of shapes that comprise an intersection.
+   * @template TShapes The array of shapes that comprise an intersection.
    */
   constructor(
     /**
      * The array of shapes that comprise an intersection.
      */
-    readonly shapes: Shapes,
+    readonly shapes: TShapes,
     options?: IssueOptions | Message
   ) {
     super();
@@ -74,7 +74,7 @@ export class IntersectionShape<out Shapes extends readonly AnyShape[]>
     return new IntersectionShape(shapes);
   }
 
-  deepPartial(): DeepPartialIntersectionShape<Shapes> {
+  deepPartial(): DeepPartialIntersectionShape<TShapes> {
     return new IntersectionShape<any>(this.shapes.map(toDeepPartialShape), this._options);
   }
 
@@ -90,7 +90,7 @@ export class IntersectionShape<out Shapes extends readonly AnyShape[]>
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Result<InferIntersection<Shapes[number], '$inferOutput'>> {
+  ): Result<InferIntersection<TShapes[number], '$inferOutput'>> {
     const { shapes } = this;
 
     let output = input;
@@ -133,7 +133,7 @@ export class IntersectionShape<out Shapes extends readonly AnyShape[]>
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<InferIntersection<Shapes[number], '$inferOutput'>>> {
+  ): Promise<Result<InferIntersection<TShapes[number], '$inferOutput'>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

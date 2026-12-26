@@ -19,17 +19,21 @@ import { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape, Shape } from '
 const arrayCoercibleInputs: readonly unknown[] = Object.freeze([Type.OBJECT, Type.ARRAY, Type.SET, Type.MAP]);
 
 type InferArray<
-  HeadShapes extends readonly AnyShape[],
-  RestShape extends AnyShape | null,
-  InferSide extends '$inferInput' | '$inferOutput',
+  THeadShapes extends readonly AnyShape[],
+  TRestShape extends AnyShape | null,
+  TInferSide extends '$inferInput' | '$inferOutput',
 > = [
-  ...{ [K in keyof HeadShapes]: HeadShapes[K][InferSide] },
-  ...(RestShape extends null | undefined ? [] : RestShape extends Shape ? RestShape[InferSide][] : []),
+  ...{ [K in keyof THeadShapes]: THeadShapes[K][TInferSide] },
+  ...(TRestShape extends null | undefined ? [] : TRestShape extends Shape ? TRestShape[TInferSide][] : []),
 ];
 
-type DeepPartialArrayShape<HeadShapes extends readonly AnyShape[], RestShape extends AnyShape | null> = ArrayShape<
-  { [K in keyof HeadShapes]: OptionalDeepPartialShape<HeadShapes[K]> },
-  RestShape extends null | undefined ? null : RestShape extends Shape ? OptionalDeepPartialShape<RestShape> : RestShape
+type DeepPartialArrayShape<THeadShapes extends readonly AnyShape[], TRestShape extends AnyShape | null> = ArrayShape<
+  { [K in keyof THeadShapes]: OptionalDeepPartialShape<THeadShapes[K]> },
+  TRestShape extends null | undefined
+    ? null
+    : TRestShape extends Shape
+      ? OptionalDeepPartialShape<TRestShape>
+      : TRestShape
 >;
 
 /**
@@ -42,13 +46,13 @@ type DeepPartialArrayShape<HeadShapes extends readonly AnyShape[], RestShape ext
  * | `ArrayShape<​[Shape<A, B>, Shape<X, Y>], null>` | `[A, X]` | `[B, Y]` |
  * | `ArrayShape<​[Shape<A, B>], Shape<X, Y>>` | `[A, ...X[]]` | `[B, ...Y[]]` |
  *
- * @template HeadShapes The array of positioned element shapes.
- * @template RestShape The shape of rest elements, or `null` if there are no rest elements.
+ * @template THeadShapes The array of positioned element shapes.
+ * @template TRestShape The shape of rest elements, or `null` if there are no rest elements.
  * @group Shapes
  */
-export class ArrayShape<out HeadShapes extends readonly AnyShape[], out RestShape extends AnyShape | null>
-  extends Shape<InferArray<HeadShapes, RestShape, '$inferInput'>, InferArray<HeadShapes, RestShape, '$inferOutput'>>
-  implements DeepPartialProtocol<DeepPartialArrayShape<HeadShapes, RestShape>>
+export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestShape extends AnyShape | null>
+  extends Shape<InferArray<THeadShapes, TRestShape, '$inferInput'>, InferArray<THeadShapes, TRestShape, '$inferOutput'>>
+  implements DeepPartialProtocol<DeepPartialArrayShape<THeadShapes, TRestShape>>
 {
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
@@ -66,18 +70,18 @@ export class ArrayShape<out HeadShapes extends readonly AnyShape[], out RestShap
    * @param headShapes The array of positioned element shapes.
    * @param restShape The shape of rest elements or `null` if there are no rest elements.
    * @param options The issue options or the issue message.
-   * @template HeadShapes The array of positioned element shapes.
-   * @template RestShape The shape of rest elements, or `null` if there are no rest elements.
+   * @template THeadShapes The array of positioned element shapes.
+   * @template TRestShape The shape of rest elements, or `null` if there are no rest elements.
    */
   constructor(
     /**
      * The array of positioned element shapes.
      */
-    readonly headShapes: HeadShapes,
+    readonly headShapes: THeadShapes,
     /**
      * The shape of rest elements or `null` if there are no rest elements.
      */
-    readonly restShape: RestShape,
+    readonly restShape: TRestShape,
     options?: IssueOptions | Message
   ) {
     super();
@@ -104,13 +108,13 @@ export class ArrayShape<out HeadShapes extends readonly AnyShape[], out RestShap
    *
    * @param restShape The shape of rest elements, or `null` if there are no rest elements.
    * @returns The new array shape.
-   * @template S The shape of rest elements.
+   * @template TShape The shape of rest elements.
    */
-  rest<S extends AnyShape | null>(restShape: S): ArrayShape<HeadShapes, S> {
+  rest<TShape extends AnyShape | null>(restShape: TShape): ArrayShape<THeadShapes, TShape> {
     return new ArrayShape(this.headShapes, restShape, this._options);
   }
 
-  deepPartial(): DeepPartialArrayShape<HeadShapes, RestShape> {
+  deepPartial(): DeepPartialArrayShape<THeadShapes, TRestShape> {
     const headShapes = this.headShapes.map(shape => toDeepPartialShape(shape).optional());
 
     const restShape = this.restShape !== null ? toDeepPartialShape(this.restShape).optional() : null;
@@ -162,7 +166,7 @@ export class ArrayShape<out HeadShapes extends readonly AnyShape[], out RestShap
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Result<InferArray<HeadShapes, RestShape, '$inferOutput'>> {
+  ): Result<InferArray<THeadShapes, TRestShape, '$inferOutput'>> {
     const { headShapes, restShape, operations } = this;
 
     let output = this._toArray(input);
@@ -216,7 +220,7 @@ export class ArrayShape<out HeadShapes extends readonly AnyShape[], out RestShap
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<InferArray<HeadShapes, RestShape, '$inferOutput'>>> {
+  ): Promise<Result<InferArray<THeadShapes, TRestShape, '$inferOutput'>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

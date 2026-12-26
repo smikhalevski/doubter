@@ -3,11 +3,11 @@ import { isArray } from './internal/lang.js';
 /**
  * The enum-like class that describes a value type.
  *
- * @template T The name of the value type.
+ * @template TName The name of the value type.
  * @see {@link Shape.inputs}
  * @group Type Inference
  */
-export class Type<T extends string = string> {
+export class Type<TName extends string = string> {
   static readonly ARRAY = new Type('array');
   static readonly BIGINT = new Type('bigint');
   static readonly BOOLEAN = new Type('boolean');
@@ -28,7 +28,7 @@ export class Type<T extends string = string> {
     /**
      * The name of the type.
      */
-    readonly name: T
+    readonly name: TName
   ) {}
 
   /**

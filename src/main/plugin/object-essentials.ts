@@ -40,7 +40,7 @@ import { AnyShape, InferOutput } from '../shape/Shape.js';
 import { IssueOptions, Message } from '../types.js';
 
 declare module '../core.js' {
-  export interface ObjectShape<PropShapes extends Record<string, AnyShape>, RestShape extends AnyShape | null> {
+  export interface ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShape extends AnyShape | null> {
     /**
      * Constrains an object to have a `null` or {@link Object} prototype.
      *
@@ -93,7 +93,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    allKeys(keys: ReadonlyArray<keyof PropShapes>, options?: IssueOptions | Message): this;
+    allKeys(keys: ReadonlyArray<keyof TPropShapes>, options?: IssueOptions | Message): this;
 
     /**
      * Defines a relationship between keys where not all peers can be present at the same time.
@@ -104,7 +104,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    notAllKeys(keys: ReadonlyArray<keyof PropShapes>, options?: IssueOptions | Message): this;
+    notAllKeys(keys: ReadonlyArray<keyof TPropShapes>, options?: IssueOptions | Message): this;
 
     /**
      * Defines a relationship between keys where at least one of the keys is required (and more than one is allowed).
@@ -115,7 +115,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    orKeys(keys: ReadonlyArray<keyof PropShapes>, options?: IssueOptions | Message): this;
+    orKeys(keys: ReadonlyArray<keyof TPropShapes>, options?: IssueOptions | Message): this;
 
     /**
      * Defines an exclusive relationship between a set of keys where one of them is required but not at the same time.
@@ -126,7 +126,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    xorKeys(keys: ReadonlyArray<keyof PropShapes>, options?: IssueOptions | Message): this;
+    xorKeys(keys: ReadonlyArray<keyof TPropShapes>, options?: IssueOptions | Message): this;
 
     /**
      * Defines an exclusive relationship between a set of keys where only one is allowed but none are required.
@@ -137,10 +137,10 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    oxorKeys(keys: ReadonlyArray<keyof PropShapes>, options?: IssueOptions | Message): this;
+    oxorKeys(keys: ReadonlyArray<keyof TPropShapes>, options?: IssueOptions | Message): this;
   }
 
-  export interface RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape extends AnyShape> {
+  export interface RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueShape extends AnyShape> {
     /**
      * Constrains a record to have a `null` or {@link Object} prototype.
      *
@@ -161,7 +161,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    allKeys(keys: readonly InferOutput<KeyShape>[], options?: IssueOptions | Message): this;
+    allKeys(keys: readonly InferOutput<TKeyShape>[], options?: IssueOptions | Message): this;
 
     /**
      * Defines a relationship between keys where not all peers can be present at the same time.
@@ -172,7 +172,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    notAllKeys(keys: readonly InferOutput<KeyShape>[], options?: IssueOptions | Message): this;
+    notAllKeys(keys: readonly InferOutput<TKeyShape>[], options?: IssueOptions | Message): this;
 
     /**
      * Defines a relationship between keys where at least one of the keys is required (and more than one is allowed).
@@ -183,7 +183,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    orKeys(keys: readonly InferOutput<KeyShape>[], options?: IssueOptions | Message): this;
+    orKeys(keys: readonly InferOutput<TKeyShape>[], options?: IssueOptions | Message): this;
 
     /**
      * Defines an exclusive relationship between a set of keys where one of them is required but not at the same time.
@@ -194,7 +194,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    xorKeys(keys: readonly InferOutput<KeyShape>[], options?: IssueOptions | Message): this;
+    xorKeys(keys: readonly InferOutput<TKeyShape>[], options?: IssueOptions | Message): this;
 
     /**
      * Defines an exclusive relationship between a set of keys where only one is allowed but none are required.
@@ -205,7 +205,7 @@ declare module '../core.js' {
      * @group Plugin Methods
      * @plugin {@link plugin/object-essentials! plugin/object-essentials}
      */
-    oxorKeys(keys: readonly InferOutput<KeyShape>[], options?: IssueOptions | Message): this;
+    oxorKeys(keys: readonly InferOutput<TKeyShape>[], options?: IssueOptions | Message): this;
   }
 }
 

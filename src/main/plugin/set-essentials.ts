@@ -17,7 +17,7 @@ import { AnyShape } from '../shape/Shape.js';
 import { IssueOptions, Message } from '../types.js';
 
 declare module '../core.js' {
-  export interface SetShape<ValueShape extends AnyShape> {
+  export interface SetShape<TValueShape extends AnyShape> {
     /**
      * Constrains the set size.
      *

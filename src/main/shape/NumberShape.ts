@@ -43,7 +43,7 @@ export class NumberShape extends Shape<number> {
    *
    * @param defaultValue The value that is used instead of `NaN` in the output.
    */
-  nan<T extends Any>(defaultValue: T): ReplaceShape<this, number, T>;
+  nan<TDefaultValue extends Any>(defaultValue: TDefaultValue): ReplaceShape<this, number, TDefaultValue>;
 
   nan(defaultValue?: any) {
     return this.replace(NaN, arguments.length === 0 ? NaN : defaultValue);

@@ -7,12 +7,12 @@ import { IssueOptions, Message } from '../types.js';
  *
  * @param shapes The array of shapes.
  * @param options The issue options or the issue message.
- * @template Shapes The tuple of intersected shapes.
+ * @template TShapes The tuple of intersected shapes.
  * @group DSL
  */
-export function intersection<Shapes extends readonly [AnyShape, ...AnyShape[]]>(
-  shapes: Shapes,
+export function intersection<TShapes extends readonly [AnyShape, ...AnyShape[]]>(
+  shapes: TShapes,
   options?: IssueOptions | Message
-): IntersectionShape<Shapes> {
-  return new IntersectionShape<Shapes>(shapes, options);
+): IntersectionShape<TShapes> {
+  return new IntersectionShape<TShapes>(shapes, options);
 }

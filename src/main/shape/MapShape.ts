@@ -23,13 +23,16 @@ const mapCoercibleInputs: readonly unknown[] = Object.freeze([Type.MAP, Type.OBJ
 /**
  * The shape of a {@link Map} instance.
  *
- * @template KeyShape The key shape.
- * @template ValueShape The value shape.
+ * @template TKeyShape The key shape.
+ * @template TValueShape The value shape.
  * @group Shapes
  */
-export class MapShape<out KeyShape extends AnyShape, out ValueShape extends AnyShape>
-  extends Shape<Map<InferInput<KeyShape>, InferInput<ValueShape>>, Map<InferOutput<KeyShape>, InferOutput<ValueShape>>>
-  implements DeepPartialProtocol<MapShape<DeepPartialShape<KeyShape>, OptionalDeepPartialShape<ValueShape>>>
+export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends AnyShape>
+  extends Shape<
+    Map<InferInput<TKeyShape>, InferInput<TValueShape>>,
+    Map<InferOutput<TKeyShape>, InferOutput<TValueShape>>
+  >
+  implements DeepPartialProtocol<MapShape<DeepPartialShape<TKeyShape>, OptionalDeepPartialShape<TValueShape>>>
 {
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
@@ -47,18 +50,18 @@ export class MapShape<out KeyShape extends AnyShape, out ValueShape extends AnyS
    * @param keyShape The key shape.
    * @param valueShape The value shape.
    * @param options The issue options or the issue message.
-   * @template KeyShape The key shape.
-   * @template ValueShape The value shape.
+   * @template TKeyShape The key shape.
+   * @template TValueShape The value shape.
    */
   constructor(
     /**
      * The key shape.
      */
-    readonly keyShape: KeyShape,
+    readonly keyShape: TKeyShape,
     /**
      * The value shape.
      */
-    readonly valueShape: ValueShape,
+    readonly valueShape: TValueShape,
     options?: IssueOptions | Message
   ) {
     super();
@@ -70,7 +73,7 @@ export class MapShape<out KeyShape extends AnyShape, out ValueShape extends AnyS
     return this.valueShape;
   }
 
-  deepPartial(): MapShape<DeepPartialShape<KeyShape>, OptionalDeepPartialShape<ValueShape>> {
+  deepPartial(): MapShape<DeepPartialShape<TKeyShape>, OptionalDeepPartialShape<TValueShape>> {
     const keyShape = toDeepPartialShape(this.keyShape);
 
     const valueShape = toDeepPartialShape(this.valueShape).optional();
@@ -110,7 +113,7 @@ export class MapShape<out KeyShape extends AnyShape, out ValueShape extends AnyS
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Result<Map<InferOutput<KeyShape>, InferOutput<ValueShape>>> {
+  ): Result<Map<InferOutput<TKeyShape>, InferOutput<TValueShape>>> {
     const { keyShape, valueShape, operations } = this;
 
     let entries = input;
@@ -187,7 +190,7 @@ export class MapShape<out KeyShape extends AnyShape, out ValueShape extends AnyS
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<Map<InferOutput<KeyShape>, InferOutput<ValueShape>>>> {
+  ): Promise<Result<Map<InferOutput<TKeyShape>, InferOutput<TValueShape>>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

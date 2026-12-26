@@ -16,16 +16,16 @@ export const anyKeyShape = new Shape();
 /**
  * The shape that describes an object with string keys and values that conform the given shape.
  *
- * @template KeyShape The shape of record keys.
- * @template ValueShape The shape of record values.
+ * @template TKeyShape The shape of record keys.
+ * @template TValueShape The shape of record values.
  * @group Shapes
  */
-export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape extends AnyShape>
+export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueShape extends AnyShape>
   extends Shape<
-    Record<InferInput<KeyShape>, InferInput<ValueShape>>,
-    Record<InferOutput<KeyShape>, InferOutput<ValueShape>>
+    Record<InferInput<TKeyShape>, InferInput<TValueShape>>,
+    Record<InferOutput<TKeyShape>, InferOutput<TValueShape>>
   >
-  implements DeepPartialProtocol<RecordShape<KeyShape, OptionalDeepPartialShape<ValueShape>>>
+  implements DeepPartialProtocol<RecordShape<TKeyShape, OptionalDeepPartialShape<TValueShape>>>
 {
   /**
    * The issue options or the issue message.
@@ -38,18 +38,18 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
    * @param keyShape The shape of record keys.
    * @param valueShape The shape of record values.
    * @param options The issue options or the issue message.
-   * @template KeyShape The shape of record keys.
-   * @template ValueShape The shape of record values.
+   * @template TKeyShape The shape of record keys.
+   * @template TValueShape The shape of record values.
    */
   constructor(
     /**
      * The shape of record keys.
      */
-    readonly keyShape: KeyShape,
+    readonly keyShape: TKeyShape,
     /**
      * The shape of record values.
      */
-    readonly valueShape: ValueShape,
+    readonly valueShape: TValueShape,
     options?: IssueOptions | Message
   ) {
     super();
@@ -61,7 +61,7 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
     return typeof key === 'string' || typeof key === 'number' ? this.valueShape : null;
   }
 
-  deepPartial(): RecordShape<KeyShape, OptionalDeepPartialShape<ValueShape>> {
+  deepPartial(): RecordShape<TKeyShape, OptionalDeepPartialShape<TValueShape>> {
     return new RecordShape<any, any>(this.keyShape, toDeepPartialShape(this.valueShape).optional(), this._options);
   }
 
@@ -84,7 +84,7 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Result<Record<InferOutput<KeyShape>, InferOutput<ValueShape>>> {
+  ): Result<Record<InferOutput<TKeyShape>, InferOutput<TValueShape>>> {
     if (!isObject(input)) {
       return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)];
     }
@@ -165,7 +165,7 @@ export class RecordShape<KeyShape extends Shape<string, PropertyKey>, ValueShape
     input: any,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<Record<InferOutput<KeyShape>, InferOutput<ValueShape>>>> {
+  ): Promise<Result<Record<InferOutput<TKeyShape>, InferOutput<TValueShape>>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

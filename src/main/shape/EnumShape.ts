@@ -12,10 +12,10 @@ import { Shape } from './Shape.js';
 /**
  * The shape of a value enumeration.
  *
- * @template Value The union of allowed enum values.
+ * @template TValue The union of allowed enum values.
  * @group Shapes
  */
-export class EnumShape<out Value> extends Shape<Value> {
+export class EnumShape<out TValue> extends Shape<TValue> {
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
    */
@@ -24,12 +24,12 @@ export class EnumShape<out Value> extends Shape<Value> {
   /**
    * The array of unique enum values.
    */
-  readonly values: readonly Value[];
+  readonly values: readonly TValue[];
 
   /**
    * Same as {@link EnumShape.values} but optimized for lookups.
    */
-  protected readonly _valueSet: ReadonlySet<Value>;
+  protected readonly _valueSet: ReadonlySet<TValue>;
 
   /**
    * The issue options or the issue message.
@@ -41,13 +41,13 @@ export class EnumShape<out Value> extends Shape<Value> {
    *
    * @param source The array of allowed values, a const key-value mapping, or an enum object.
    * @param options The issue options or the issue message.
-   * @template Value The union of allowed enum values.
+   * @template TValue The union of allowed enum values.
    */
   constructor(
     /**
      * The array of allowed values, a const key-value mapping, or a TypeScript enum object.
      */
-    readonly source: readonly Value[] | Record<string, Value>,
+    readonly source: readonly TValue[] | Record<string, TValue>,
     options?: IssueOptions | Message
   ) {
     super();
@@ -87,7 +87,7 @@ export class EnumShape<out Value> extends Shape<Value> {
     return unique(inputs.concat(Type.ARRAY));
   }
 
-  protected _apply(input: any, options: ParseOptions, _nonce: number): Result<Value> {
+  protected _apply(input: any, options: ParseOptions, _nonce: number): Result<TValue> {
     let output = input;
 
     if (
@@ -125,18 +125,18 @@ export function getEnumValues(source: Record<string, any>): any[] {
   return unique(values);
 }
 
-function coerceToEnum<Value>(
-  source: readonly Value[] | Record<string, Value>,
-  values: readonly Value[],
-  valueSet: ReadonlySet<Value>,
+function coerceToEnum<TValue>(
+  source: readonly TValue[] | Record<string, TValue>,
+  values: readonly TValue[],
+  valueSet: ReadonlySet<TValue>,
   input: any
-): Value {
+): TValue {
   if (isArray(input) && input.length === 1 && valueSet.has((input = input[0]))) {
     return input;
   }
 
   if (!isArray(source) && typeof (input = getCanonicalValue(input)) === 'string' && hasOwn(source, input)) {
-    const value = (source as Record<string, Value>)[input];
+    const value = (source as Record<string, TValue>)[input];
 
     // Numeric enums also contain a mapping from a value to its key
     if (valueSet.has(value)) {

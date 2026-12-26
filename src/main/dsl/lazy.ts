@@ -6,11 +6,11 @@ import { AnyShape, InferInput } from '../shape/Shape.js';
  * Creates the shape that resolves the underlying shape on-demand.
  *
  * @param shapeProvider The provider that returns the resolved shape.
- * @template ProvidedShape The provided shape.
+ * @template TProvidedShape The provided shape.
  * @group DSL
  */
-export function lazy<ProvidedShape extends AnyShape>(
-  shapeProvider: () => ProvidedShape
-): LazyShape<ProvidedShape, InferInput<ProvidedShape>> {
+export function lazy<TProvidedShape extends AnyShape>(
+  shapeProvider: () => TProvidedShape
+): LazyShape<TProvidedShape, InferInput<TProvidedShape>> {
   return new LazyShape(shapeProvider, identity);
 }

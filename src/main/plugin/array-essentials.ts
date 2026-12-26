@@ -26,7 +26,7 @@ import { IssueOptions, Message } from '../types.js';
 import { createIssue } from '../utils.js';
 
 declare module '../core.js' {
-  export interface ArrayShape<HeadShapes extends readonly AnyShape[], RestShape extends AnyShape | null> {
+  export interface ArrayShape<THeadShapes extends readonly AnyShape[], TRestShape extends AnyShape | null> {
     /**
      * Constrains the array length.
      *
