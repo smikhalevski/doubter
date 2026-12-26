@@ -56,8 +56,8 @@ describe('toISOString', () => {
   });
 });
 
-describe('toTimestamp', () => {
-  test('converts date to timestamp', () => {
-    expect(new DateShape().toTimestamp().parse(currDate)).toBe(currDate.getTime());
+describe('toMilliseconds', () => {
+  test('converts date to milliseconds', () => {
+    expect(new DateShape().toMilliseconds().parse(currDate)).toBe(currDate.getTime());
   });
 });

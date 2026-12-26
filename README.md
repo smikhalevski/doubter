@@ -2248,7 +2248,7 @@ import 'doubter/plugin/aot';
   [`after`](https://smikhalevski.github.io/doubter/classes/core.DateShape.html#after)<br>
   [`before`](https://smikhalevski.github.io/doubter/classes/core.DateShape.html#before)<br>
   [`toISOString`](https://smikhalevski.github.io/doubter/classes/core.DateShape.html#toisostring)<br>
-  [`toTimestamp`](https://smikhalevski.github.io/doubter/classes/core.DateShape.html#totimestamp)
+  [`toMilliseconds`](https://smikhalevski.github.io/doubter/classes/core.DateShape.html#tomilliseconds)
 
 - [**plugin/number-essentials**](https://smikhalevski.github.io/doubter/modules/plugin_number-essentials.html)
 
@@ -3039,13 +3039,13 @@ Constrain the minimum and maximum dates, both are inclusive:
 d.date().after('2003-03-12').before('2030-01-01');
 ```
 
-Convert date to ISO string or timestamp:
+Convert date to ISO string or milliseconds:
 
 ```ts
 d.date().toISOString().parse(new Date());
 // ⮕ '2023-07-10T19:31:52.395Z'
 
-d.date().toTimestamp().parse(new Date());
+d.date().toMilliseconds().parse(new Date());
 // ⮕ 1689017512395
 ```
 

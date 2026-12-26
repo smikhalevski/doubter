@@ -73,12 +73,12 @@ declare module '../core.ts' {
     toISOString(): Shape<Date, string>;
 
     /**
-     * Converts date to a timestamp integer number.
+     * Converts date to the number of milliseconds since the Unix epoch.
      *
      * @group Plugin Methods
      * @plugin {@link plugin/date-essentials! plugin/date-essentials}
      */
-    toTimestamp(): Shape<Date, number>;
+    toMilliseconds(): Shape<Date, number>;
   }
 }
 
@@ -112,14 +112,14 @@ DateShape.prototype.toISOString = function () {
   return this.convert(toISOString);
 };
 
-DateShape.prototype.toTimestamp = function () {
-  return this.convert(toTimestamp);
+DateShape.prototype.toMilliseconds = function () {
+  return this.convert(toMilliseconds);
 };
 
 function toISOString(date: Date): string {
   return date.toISOString();
 }
 
-function toTimestamp(date: Date): number {
+function toMilliseconds(date: Date): number {
   return date.getTime();
 }
