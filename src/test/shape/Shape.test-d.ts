@@ -246,11 +246,49 @@ test('refine in a contextually typed position', () => {
 });
 
 test('RefineShape', () => {
+  const isBranded = (_value: number): _value is number & { BRAND: 'zzz' } => true;
+
+  // Methods of Shape preserve the refinement
+  expectTypeOf(stringShape.refine(isAaa).check(() => null)['$inferOutput']).toEqualTypeOf<'aaa'>();
+
+  expectTypeOf(stringShape.refine(isAaa).optional()['$inferOutput']).toEqualTypeOf<'aaa' | undefined>();
+
+  expectTypeOf(
+    stringShape.refine(isAaa).refine((_value): _value is never => true)['$inferOutput']
+  ).toEqualTypeOf<never>();
+
+  // Methods of the refined shape preserve the refinement
+  expectTypeOf(stringShape.refine(isAaa).max(2)['$inferOutput']).toEqualTypeOf<'aaa'>();
+
+  expectTypeOf(numberShape.refine(isBranded).coerce()['$inferOutput']).toEqualTypeOf<number & { BRAND: 'zzz' }>();
+
+  expectTypeOf(numberShape.refine(isBranded).coerce().parse(111)).toEqualTypeOf<number & { BRAND: 'zzz' }>();
+
+  expectTypeOf(numberShape.refine(isBranded).int().coerce()['$inferOutput']).toEqualTypeOf<number & { BRAND: 'zzz' }>();
+
+  expectTypeOf(numberShape.refine(isBranded).nan(111)['$inferOutput']).toEqualTypeOf<
+    (number & { BRAND: 'zzz' }) | 111
+  >();
+
+  expectTypeOf(numberShape.refine(isBranded).brand<{ BRAND2: 'yyy' }>().coerce()['$inferOutput']).toEqualTypeOf<
+    number & { BRAND: 'zzz' } & { BRAND2: 'yyy' }
+  >();
+
+  // The refined shape extends the base shape
+  expectTypeOf(numberShape.refine(isBranded)).toExtend<NumberShape>();
+
+  expectTypeOf(numberShape.refine(isBranded)).toExtend<Shape<number, number & { BRAND: 'zzz' }>>();
+});
+
+test('RefineShape of an object', () => {
   const refineShape = objectShape.refine((_value): _value is { aaa: 'aaa' } => true);
 
   expectTypeOf(refineShape['$inferInput']).toEqualTypeOf<{ aaa: string }>();
 
-  expectTypeOf(refineShape['$inferOutput']).toEqualTypeOf<{ aaa: 'aaa' }>();
+  // The inferred output is intersected with the output of the base shape
+  expectTypeOf(refineShape['$inferOutput']).toEqualTypeOf<{ aaa: 'aaa' } & { aaa: string }>();
+
+  expectTypeOf(refineShape['$inferOutput']['aaa']).toEqualTypeOf<'aaa'>();
 
   expectTypeOf(refineShape.parse({})).toEqualTypeOf<{ aaa: 'aaa' }>();
 
@@ -259,17 +297,77 @@ test('RefineShape', () => {
 
   expectTypeOf(refineShape.pick(['aaa'])['$inferOutput']).toEqualTypeOf<{ aaa: string }>();
 
-  // Methods of Shape preserve the refinement
-  expectTypeOf(refineShape.check(() => null)['$inferOutput']).toEqualTypeOf<{ aaa: 'aaa' }>();
+  // Methods preserve the refinement
+  expectTypeOf(refineShape.check(() => null).parse({})).toEqualTypeOf<{ aaa: 'aaa' }>();
 
-  expectTypeOf(refineShape.optional()['$inferOutput']).toEqualTypeOf<{ aaa: 'aaa' } | undefined>();
+  expectTypeOf(refineShape.optional().parse({})).toEqualTypeOf<({ aaa: 'aaa' } & { aaa: string }) | undefined>();
+
+  expectTypeOf(refineShape.plain().parse({})).toEqualTypeOf<{ aaa: 'aaa' }>();
+
+  expectTypeOf(refineShape.plain()['$inferOutput']['aaa']).toEqualTypeOf<'aaa'>();
+
+  expectTypeOf(refineShape.plain().brand<{ BRAND: 'zzz' }>().plain()['$inferOutput']['aaa']).toEqualTypeOf<'aaa'>();
 
   expectTypeOf(
-    stringShape.refine(isAaa).refine((_value): _value is never => true)['$inferOutput']
-  ).toEqualTypeOf<never>();
+    objectShape
+      .refine((_value): _value is { aaa: string } & { BRAND: 'zzz' } => true)
+      .plain()
+      .parse({})
+  ).toEqualTypeOf<{ aaa: string } & { BRAND: 'zzz' }>();
+
+  // Nested objects, unions and tuples
+  expectTypeOf(
+    new ObjectShape({ bbb: objectShape, ccc: new ArrayShape([], stringShape) }, null)
+      .refine((_value): _value is { bbb: { aaa: 'aaa' }; ccc: ['xxx', 'yyy'] } => true)
+      .plain()
+      .parse({})
+  ).toEqualTypeOf<{ bbb: { aaa: 'aaa' }; ccc: ['xxx', 'yyy'] }>();
+
+  expectTypeOf(
+    new ObjectShape({ aaa: stringShape, bbb: numberShape }, null)
+      .refine((_value): _value is { aaa: 'xxx'; bbb: 111 } | { aaa: 'yyy'; bbb: 222 } => true)
+      .plain()
+      .parse({})
+  ).toEqualTypeOf<{ aaa: 'xxx'; bbb: 111 } | { aaa: 'yyy'; bbb: 222 }>();
+
+  expectTypeOf(
+    new ArrayShape([], stringShape)
+      .refine((_value): _value is ['xxx', 'yyy'] => true)
+      .min(1)
+      .parse([])
+  ).toEqualTypeOf<['xxx', 'yyy']>();
+
+  // The refined shape extends the base shape
+  expectTypeOf(refineShape).toExtend<typeof objectShape>();
+
+  expectTypeOf(refineShape).toExtend<Shape<{ aaa: string }, { aaa: 'aaa' }>>();
+});
+
+test('RefineShape of an output that has any', () => {
+  // The refined value isn't intersected with the output of the base shape, because any would replace it
+  expectTypeOf(new Shape().refine((_value: unknown): _value is number => true)['$inferOutput']).toEqualTypeOf<number>();
+
+  expectTypeOf(
+    new ArrayShape([], new Shape()).refine((_value): _value is string[] => true)['$inferOutput']
+  ).toEqualTypeOf<string[]>();
+
+  const refineShape = new ObjectShape({ aaa: new ObjectShape({ bbb: new Shape() }, null) }, null).refine(
+    (_value): _value is { aaa: { bbb: string } } => true
+  );
+
+  expectTypeOf(refineShape['$inferOutput']).toEqualTypeOf<{ aaa: { bbb: string } }>();
+
+  // Members of the refined shape are available
+  expectTypeOf(refineShape.propShapes.aaa.propShapes.bbb).toEqualTypeOf<Shape>();
+
+  // Methods of Shape preserve the refinement
+  expectTypeOf(refineShape.check(() => null)['$inferOutput']).toEqualTypeOf<{ aaa: { bbb: string } }>();
 
   // Methods of the refined shape don't preserve the refinement
-  expectTypeOf(stringShape.refine(isAaa).max(2)['$inferOutput']).toEqualTypeOf<string>();
+  expectTypeOf(refineShape.plain()['$inferOutput']).toEqualTypeOf<{ aaa: { bbb?: any } }>();
+
+  // The refined shape doesn't extend the base shape
+  expectTypeOf(refineShape).not.toExtend<ObjectShape<{ aaa: ObjectShape<{ bbb: Shape }, null> }, null>>();
 });
 
 test('brand', () => {

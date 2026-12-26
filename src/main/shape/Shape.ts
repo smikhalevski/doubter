@@ -109,12 +109,36 @@ export type AnyShape = Shape | Shape<never>;
 /**
  * Returns the shape that refines the shape output.
  *
+ * Methods of the base shape preserve the refinement, unless the output of the base shape would change the refined
+ * value when intersected with it, as `any` does.
+ *
  * @template TShape The base shape.
  * @template TRefinedValue The refined output value.
  * @group Shapes
  */
-export type RefineShape<TShape extends AnyShape, TRefinedValue> = Shape<InferInput<TShape>, TRefinedValue> &
-  Omit<TShape, keyof Shape>;
+// prettier-ignore
+export type RefineShape<TShape extends AnyShape, TRefinedValue> = Shape<InferInput<TShape>, TRefinedValue> & (
+  IsSame<MergeIntersections<TRefinedValue>, MergeIntersections<TRefinedValue & InferOutput<TShape>>> extends true ? TShape :
+  Omit<TShape, keyof Shape>
+);
+
+/**
+ * `true` if `T` and `U` are the same type, or `false` otherwise. `any` is the same type only as `any`.
+ */
+type IsSame<T, U> = (<V>() => V extends T ? 1 : 2) extends <V>() => V extends U ? 1 : 2 ? true : false;
+
+/**
+ * Merges intersections of objects, arrays and tuples that `T` consists of, so `{ aaa: 'aaa' } & { aaa: string }`
+ * becomes `{ aaa: 'aaa' }`.
+ *
+ * The result is intended only for a comparison with another merged type: methods of arrays are left out.
+ */
+// prettier-ignore
+type MergeIntersections<T> =
+  T extends Function ? T :
+  T extends readonly unknown[] ? { [K in keyof T as T[K] extends Function ? never : K]: MergeIntersections<T[K]> } :
+  T extends object ? { [K in keyof T]: MergeIntersections<T[K]> } :
+  T;
 
 /**
  * Returns the shape that brand the shape input and output.

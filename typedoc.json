@@ -69,7 +69,9 @@
     "Promisify",
     "RequiredPropShapes",
     "InferOrDefault",
-    "ToReadonly"
+    "ToReadonly",
+    "IsSame",
+    "MergeIntersections"
   ],
   "plugin": ["typedoc-plugin-mdn-links"],
   "externalSymbolLinkMappings": {
