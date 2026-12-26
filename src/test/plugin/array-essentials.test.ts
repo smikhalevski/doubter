@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
-import { ArrayShape, ConstShape, Shape } from '../../main/index.js';
 import { CODE_ARRAY_INCLUDES, CODE_ARRAY_MAX, CODE_ARRAY_MIN, MESSAGE_ARRAY_INCLUDES } from '../../main/constants.js';
+import { ArrayShape, ConstShape, Shape } from '../../main/index.js';
 
 describe('length', () => {
   test('checks length', () => {

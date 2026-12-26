@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { BigIntShape } from '../../main/index.js';
 import {
   CODE_BIGINT_GT,
   CODE_BIGINT_GTE,
@@ -7,6 +6,7 @@ import {
   CODE_BIGINT_LTE,
   CODE_BIGINT_MULTIPLE_OF,
 } from '../../main/constants.js';
+import { BigIntShape } from '../../main/index.js';
 
 describe('between', () => {
   test('raises if value is not in the range', () => {

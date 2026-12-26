@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { NEVER } from '../../main/index.js';
 import { coerceToBoolean } from '../../main/coerce/boolean.js';
+import { NEVER } from '../../main/index.js';
 
 describe('coerceToBoolean', () => {
   test('coerces a Boolean object', () => {

@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { NumberShape } from '../../main/index.js';
 import {
   CODE_NUMBER_FINITE,
   CODE_NUMBER_GT,
@@ -11,6 +10,7 @@ import {
   MESSAGE_NUMBER_FINITE,
   MESSAGE_NUMBER_INT,
 } from '../../main/constants.js';
+import { NumberShape } from '../../main/index.js';
 
 describe('finite', () => {
   test('allows finite numbers', () => {

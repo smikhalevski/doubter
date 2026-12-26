@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { NeverShape } from '../../main/index.js';
 import { CODE_TYPE_NEVER, MESSAGE_TYPE_NEVER } from '../../main/constants.js';
+import { NeverShape } from '../../main/index.js';
 
 describe('NeverShape', () => {
   test('has empty inputs', () => {

@@ -1,7 +1,7 @@
-import { describe, measure, test } from 'toofast';
 import * as valita from '@badrap/valita';
 import { Ajv } from 'ajv';
 import * as myzod from 'myzod';
+import { describe, measure, test } from 'toofast';
 import * as zod from 'zod';
 import * as doubter from '../../../lib/index.js';
 import { createInputs } from './utils.js';

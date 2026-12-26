@@ -1,5 +1,5 @@
-import { describe, measure, test } from 'toofast';
 import * as valita from '@badrap/valita';
+import { describe, measure, test } from 'toofast';
 import * as doubter from '../../../lib/index.js';
 import { createInputs } from './utils.js';
 

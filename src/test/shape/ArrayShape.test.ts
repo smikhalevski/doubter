@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { ArrayShape, Err, NumberShape, ObjectShape, Ok, Shape, StringShape, UnionShape } from '../../main/index.js';
 import {
   CODE_TYPE_ARRAY,
   CODE_TYPE_NUMBER,
@@ -7,6 +6,7 @@ import {
   MESSAGE_TYPE_ARRAY,
   MESSAGE_TYPE_NUMBER,
 } from '../../main/constants.js';
+import { ArrayShape, Err, NumberShape, ObjectShape, Ok, Shape, StringShape, UnionShape } from '../../main/index.js';
 import { resetNonce } from '../../main/internal/shapes.js';
 import { Type } from '../../main/Type.js';
 import { AsyncMockShape, MockShape } from './mocks.js';

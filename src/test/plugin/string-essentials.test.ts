@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { StringShape } from '../../main/index.js';
 import {
   CODE_STRING_ENDS_WITH,
   CODE_STRING_INCLUDES,
@@ -11,6 +10,7 @@ import {
   CODE_STRING_URL,
   MESSAGE_STRING_NON_BLANK,
 } from '../../main/constants.js';
+import { StringShape } from '../../main/index.js';
 
 describe('length', () => {
   test('raises if string length is not equal to', () => {

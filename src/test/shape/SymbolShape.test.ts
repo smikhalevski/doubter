@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { SymbolShape } from '../../main/index.js';
 import { CODE_TYPE_SYMBOL, MESSAGE_TYPE_SYMBOL } from '../../main/constants.js';
+import { SymbolShape } from '../../main/index.js';
 import { Type } from '../../main/Type.js';
 
 describe('SymbolShape', () => {

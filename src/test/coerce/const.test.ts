@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { NEVER } from '../../main/index.js';
 import { coerceToConst } from '../../main/coerce/const.js';
+import { NEVER } from '../../main/index.js';
 
 describe('coerceToConst', () => {
   test('coerces to a bigint', () => {

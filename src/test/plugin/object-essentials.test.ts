@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { ObjectShape } from '../../main/index.js';
 import {
   CODE_OBJECT_ALL_KEYS,
   CODE_OBJECT_MAX_KEY_COUNT,
@@ -10,6 +9,7 @@ import {
   CODE_OBJECT_XOR_KEYS,
   MESSAGE_OBJECT_PLAIN,
 } from '../../main/constants.js';
+import { ObjectShape } from '../../main/index.js';
 import { MockShape } from '../shape/mocks.js';
 
 describe('plain', () => {

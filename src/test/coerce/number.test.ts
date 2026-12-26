@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { NEVER } from '../../main/index.js';
 import { coerceToNumber } from '../../main/coerce/number.js';
+import { NEVER } from '../../main/index.js';
 
 describe('coerceToNumber', () => {
   test('coerces a Number object', () => {

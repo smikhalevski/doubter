@@ -1,4 +1,5 @@
 {
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 120,
   "tabWidth": 2,
   "useTabs": false,
@@ -8,6 +9,10 @@
   "bracketSpacing": true,
   "bracketSameLine": false,
   "arrowParens": "avoid",
-  "endOfLine": "auto",
-  "singleAttributePerLine": true
+  "singleAttributePerLine": true,
+  "proseWrap": "always",
+  "sortPackageJson": false,
+  "sortImports": {
+    "newlinesBetween": false
+  }
 }

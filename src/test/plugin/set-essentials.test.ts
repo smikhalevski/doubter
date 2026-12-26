@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { SetShape, Shape } from '../../main/index.js';
 import { CODE_SET_MAX, CODE_SET_MIN } from '../../main/constants.js';
+import { SetShape, Shape } from '../../main/index.js';
 
 describe('size', () => {
   test('checks size', () => {

@@ -37,7 +37,9 @@
     "clean": "rimraf lib docs coverage",
     "test": "vitest run",
     "perf": "toofast",
-    "docs": "typedoc"
+    "docs": "typedoc",
+    "lint": "oxlint --deny-warnings src",
+    "format": "oxfmt"
   },
   "repository": {
     "type": "git",
@@ -63,7 +65,8 @@
     "@types/qs": "^6.15.1",
     "ajv": "^8.20.0",
     "myzod": "^1.12.1",
-    "prettier": "^3.10.3",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "qs": "^6.17.2",
     "rimraf": "^6.1.6",
     "toofast": "^4.2.0",

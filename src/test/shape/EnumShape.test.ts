@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { EnumShape } from '../../main/index.js';
 import { CODE_TYPE_ENUM } from '../../main/constants.js';
+import { EnumShape } from '../../main/index.js';
 import { getEnumValues } from '../../main/shape/EnumShape.js';
 import { Type } from '../../main/Type.js';
 

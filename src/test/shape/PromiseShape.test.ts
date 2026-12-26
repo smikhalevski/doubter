@@ -1,11 +1,11 @@
 import { describe, expect, test, vi } from 'vitest';
-import { ObjectShape, Ok, PromiseShape, Shape, StringShape } from '../../main/index.js';
 import {
   CODE_TYPE_PROMISE,
   CODE_TYPE_STRING,
   MESSAGE_TYPE_PROMISE,
   MESSAGE_TYPE_STRING,
 } from '../../main/constants.js';
+import { ObjectShape, Ok, PromiseShape, Shape, StringShape } from '../../main/index.js';
 import { Type } from '../../main/Type.js';
 import { AsyncMockShape } from './mocks.js';
 

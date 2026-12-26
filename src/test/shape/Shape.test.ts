@@ -1,5 +1,15 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import {
+  CODE_ANY_DENY,
+  CODE_ANY_EXCLUDE,
+  CODE_ANY_REFINE,
+  CODE_TYPE_STRING,
+  ERROR_SYNC_UNSUPPORTED,
+  MESSAGE_ANY_EXCLUDE,
+  MESSAGE_ANY_REFINE,
+  MESSAGE_TYPE_STRING,
+} from '../../main/constants.js';
+import {
   CatchShape,
   ConstShape,
   ConvertShape,
@@ -15,16 +25,6 @@ import {
   StringShape,
   ValidationError,
 } from '../../main/index.js';
-import {
-  CODE_ANY_DENY,
-  CODE_ANY_EXCLUDE,
-  CODE_ANY_REFINE,
-  CODE_TYPE_STRING,
-  ERROR_SYNC_UNSUPPORTED,
-  MESSAGE_ANY_EXCLUDE,
-  MESSAGE_ANY_REFINE,
-  MESSAGE_TYPE_STRING,
-} from '../../main/constants.js';
 import { resetNonce } from '../../main/internal/shapes.js';
 import { Type } from '../../main/Type.js';
 import { AsyncMockShape, MockShape } from './mocks.js';

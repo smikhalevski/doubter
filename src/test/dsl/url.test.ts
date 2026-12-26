@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { CODE_STRING_URL, CODE_TYPE_STRING } from '../../main/constants.js';
 // Plugins aren't imported here, since the shortcut must import the plugin it needs
 import * as d from '../../main/core.js';
-import { CODE_STRING_URL, CODE_TYPE_STRING } from '../../main/constants.js';
 
 describe('url', () => {
   test('returns a string shape', () => {

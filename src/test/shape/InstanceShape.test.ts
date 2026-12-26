@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { InstanceShape } from '../../main/index.js';
 import { CODE_TYPE_INSTANCE_OF } from '../../main/constants.js';
+import { InstanceShape } from '../../main/index.js';
 import { Type } from '../../main/Type.js';
 
 describe('InstanceShape', () => {

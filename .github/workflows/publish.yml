@@ -50,6 +50,8 @@ jobs:
           npm version --no-git-tag-version "$(npm pkg get version | xargs)-${{ inputs.tag }}.${GITHUB_SHA::7}"
 
       - run: npm ci
+      - run: npm run format -- --check
+      - run: npm run lint
       - run: npm run build
       - run: npm test
 

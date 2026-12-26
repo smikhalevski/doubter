@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { NumberShape } from '../../main/index.js';
 import { numberCoercibleInputs } from '../../main/coerce/number.js';
 import {
   CODE_NUMBER_GT,
@@ -7,6 +6,7 @@ import {
   CODE_TYPE_NUMBER,
   MESSAGE_TYPE_NUMBER,
 } from '../../main/constants.js';
+import { NumberShape } from '../../main/index.js';
 import { Type } from '../../main/Type.js';
 
 describe('NumberShape', () => {

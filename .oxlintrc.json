@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["import", "typescript", "unicorn", "oxc"],
+  "rules": {
+    "import/no-cycle": ["error", { "ignoreTypes": true }],
+    "no-unused-vars": "off",
+    "no-unsafe-finally": "off",
+    "no-irregular-whitespace": "off",
+    "typescript/no-unsafe-declaration-merging": "off"
+  },
+  "overrides": [
+    {
+      "files": ["src/test/**"],
+      "rules": {
+        "no-sparse-arrays": "off",
+        "unicorn/no-new-array": "off",
+        "typescript/no-duplicate-enum-values": "off"
+      }
+    }
+  ]
+}

@@ -33,8 +33,8 @@ Runtime validation and transformation library.
 - Zero dependencies.
 - [Pluggable architecture.](#plugins)
 - Compatible with [Standard Schema](https://github.com/standard-schema/standard-schema#readme).
-- Tree-shakable. [4&#8239;—&#8239;15&#8239;kB gzipped](https://bundlephobia.com/result?p=doubter)
-  depending on [what features you use](#bundle-size).
+- Tree-shakable. [4&#8239;—&#8239;15&#8239;kB gzipped](https://bundlephobia.com/result?p=doubter) depending on
+  [what features you use](#bundle-size).
 - Check out the [Cookbook](#cookbook) for real-life examples!
 
 <!--/OVERVIEW-->
@@ -81,75 +81,34 @@ npm install --save-prod doubter
 
 <span class="toc-icon">🧩&ensp;</span>**Data types**
 
-- Strings<br>
-  [`string`](#string)
-  [`url`](#url)
+- Strings<br> [`string`](#string) [`url`](#url)
 
-- Numbers<br>
-  [`number`](#number)
-  [`int`](#int-integer)
-  [`integer`](#int-integer)
-  [`uint`](#uint)
-  [`int32`](#int32-uint32)
-  [`uint32`](#int32-uint32)
-  [`int64`](#int64-uint64)
-  [`uint64`](#int64-uint64)
-  [`float32`](#float32-float64)
-  [`float64`](#float32-float64)
-  [`bigint`](#bigint)
-  [`nan`](#nan)
+- Numbers<br> [`number`](#number) [`int`](#int-integer) [`integer`](#int-integer) [`uint`](#uint)
+  [`int32`](#int32-uint32) [`uint32`](#int32-uint32) [`int64`](#int64-uint64) [`uint64`](#int64-uint64)
+  [`float32`](#float32-float64) [`float64`](#float32-float64) [`bigint`](#bigint) [`nan`](#nan)
 
-- Booleans<br>
-  [`boolean`](#boolean-bool)
-  [`bool`](#boolean-bool)
+- Booleans<br> [`boolean`](#boolean-bool) [`bool`](#boolean-bool)
 
-- Symbols<br>
-  [`symbol`](#symbol)
+- Symbols<br> [`symbol`](#symbol)
 
-- Literals<br>
-  [`enum`](#enum)
-  [`const`](#const)
-  [`null`](#null)
-  [`undefined`](#undefined)
-  [`void`](#void)
+- Literals<br> [`enum`](#enum) [`const`](#const) [`null`](#null) [`undefined`](#undefined) [`void`](#void)
 
-- Objects<br>
-  [`object`](#object)
-  [`exactObject`](#exactobject)
-  [`record`](#record)
-  [`instanceOf`](#instanceof)
+- Objects<br> [`object`](#object) [`exactObject`](#exactobject) [`record`](#record) [`instanceOf`](#instanceof)
 
-- Collections<br>
-  [`array`](#array)
-  [`tuple`](#tuple)
-  [`set`](#set)
-  [`map`](#map)
+- Collections<br> [`array`](#array) [`tuple`](#tuple) [`set`](#set) [`map`](#map)
 
-- Dates<br>
-  [`date`](#date)
+- Dates<br> [`date`](#date)
 
-- Promises<br>
-  [`promise`](#promise)
+- Promises<br> [`promise`](#promise)
 
-- Functions<br>
-  [`function`](#function-fn)
-  [`fn`](#function-fn)
+- Functions<br> [`function`](#function-fn) [`fn`](#function-fn)
 
-- Composition<br>
-  [`union`](#union-or)
-  [`or`](#union-or)
-  [`intersection`](#intersection-and)
-  [`and`](#intersection-and)
+- Composition<br> [`union`](#union-or) [`or`](#union-or) [`intersection`](#intersection-and) [`and`](#intersection-and)
   [`not`](#not)
 
-- Unconstrained<br>
-  [`any`](#any)
-  [`unknown`](#unknown)
+- Unconstrained<br> [`any`](#any) [`unknown`](#unknown)
 
-- Other<br>
-  [`convert`](#convert-convertasync)
-  [`lazy`](#lazy)
-  [`never`](#never)
+- Other<br> [`convert`](#convert-convertasync) [`lazy`](#lazy) [`never`](#never)
 
 <span class="toc-icon">🍪&ensp;</span>**Cookbook**
 
@@ -490,8 +449,8 @@ const shape = d.object({ age: d.number() });
 const result = shape.try({ age: 'seventeen' });
 ```
 
-The `result` contains the [`Err`](https://smikhalevski.github.io/doubter/interfaces/core.Err.html) object with
-the array of issues:
+The `result` contains the [`Err`](https://smikhalevski.github.io/doubter/interfaces/core.Err.html) object with the array
+of issues:
 
 ```json5
 {
@@ -522,8 +481,8 @@ You can add [a custom operation](#operations) to any shape and return an issue w
 <dt><code>path</code></dt>
 <dd>
 
-The object path as an array of keys, or `undefined` if there's no path. Keys can be strings, numbers (for example,
-array indices), symbols, and any other values since they can be `Map` keys, see [`d.map`](#map).
+The object path as an array of keys, or `undefined` if there's no path. Keys can be strings, numbers (for example, array
+indices), symbols, and any other values since they can be `Map` keys, see [`d.map`](#map).
 
 </dd>
 <dt><code>input</code></dt>
@@ -543,15 +502,15 @@ The human-readable issue message. Refer to [Localization](#localization) section
 <dt><code>param</code></dt>
 <dd>
 
-The parameter value associated with the issue. For built-in checks, the parameter value depends on `code`, see the
-table below.
+The parameter value associated with the issue. For built-in checks, the parameter value depends on `code`, see the table
+below.
 
 </dd>
 <dt><code>meta</code></dt>
 <dd>
 
-The optional metadata associated with the issue. Refer to [Annotations and metadata](#annotations-and-metadata)
-section for more details.
+The optional metadata associated with the issue. Refer to [Annotations and metadata](#annotations-and-metadata) section
+for more details.
 
 </dd>
 </dl>
@@ -622,8 +581,8 @@ section for more details.
 # Operations
 
 > [!IMPORTANT]\
-> While operations are a powerful tool, most of the time you don't need to add operations directly. Instead, you can
-> use the higher-level API: [checks](#checks), [refinements](#refinements), and [alterations](#alterations).
+> While operations are a powerful tool, most of the time you don't need to add operations directly. Instead, you can use
+> the higher-level API: [checks](#checks), [refinements](#refinements), and [alterations](#alterations).
 
 Operations can check and transform the shape output value. Let's create a shape with an operation that trims an input
 string:
@@ -638,14 +597,14 @@ shape1.parse('  Space  ');
 // ⮕ 'Space'
 ```
 
-Operations added via [`addOperation`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#addoperation)
-must return a [`Result`](https://smikhalevski.github.io/doubter/types/core.Result.html):
+Operations added via [`addOperation`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#addoperation) must
+return a [`Result`](https://smikhalevski.github.io/doubter/types/core.Result.html):
 
 - `null` if the value is valid and unchanged;
 - an [`Ok`](https://smikhalevski.github.io/doubter/interfaces/core.Ok.html) object (as in example above) if the value
   was transformed;
-- an array of [`Issue`](https://smikhalevski.github.io/doubter/interfaces/core.Issue.html) objects if the operation
-  has failed.
+- an array of [`Issue`](https://smikhalevski.github.io/doubter/interfaces/core.Issue.html) objects if the operation has
+  failed.
 
 Operations are executed in the order they were added. The
 [`operations`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#operations) property lists all operations
@@ -711,8 +670,8 @@ shape4.parse('Hello, Bill', {
 // ⮕ 'Bill'
 ```
 
-Operations can throw a [`ValidationError`](https://smikhalevski.github.io/doubter/classes/core.ValidationError.html)
-to notify Doubter that parsing issues occurred. While this has the same effect as returning an array of issues, it is
+Operations can throw a [`ValidationError`](https://smikhalevski.github.io/doubter/classes/core.ValidationError.html) to
+notify Doubter that parsing issues occurred. While this has the same effect as returning an array of issues, it is
 better to return issues, since catching errors is slow.
 
 ```ts
@@ -765,8 +724,8 @@ const userShape = d
 The `checkUser` operation is guaranteed to receive an object, but its properties aren't guaranteed to have correct
 types.
 
-Use [`tolerance`](https://smikhalevski.github.io/doubter/types/core.OperationOptions.html#tolerance) operation option
-to change how the operation behaves in case there are issues caused by the shape it is added to:
+Use [`tolerance`](https://smikhalevski.github.io/doubter/types/core.OperationOptions.html#tolerance) operation option to
+change how the operation behaves in case there are issues caused by the shape it is added to:
 
 <dl>
 <dt>"skip"</dt>
@@ -859,8 +818,8 @@ An async operation makes the shape async, so use
 
 ## Checks
 
-Checks are the most common [operations](#operations) that allow constraining the input value beyond type assertions.
-For example, if you want to constrain a numeric input to be greater than or equal to 5:
+Checks are the most common [operations](#operations) that allow constraining the input value beyond type assertions. For
+example, if you want to constrain a numeric input to be greater than or equal to 5:
 
 ```ts
 const shape = d.number().check(value => {
@@ -878,8 +837,8 @@ shape.parse(3);
 // ❌ ValidationError: kaputs at /
 ```
 
-A check callback receives the shape output value and must return an issue or an array of issues if the value is
-invalid. If the value is valid, a check callback must return `null`, `undefined`, or an empty array.
+A check callback receives the shape output value and must return an issue or an array of issues if the value is invalid.
+If the value is valid, a check callback must return `null`, `undefined`, or an empty array.
 
 Add asynchronous checks using [`checkAsync`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#checkasync).
 This method has the same semantics as [`check`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#check)
@@ -990,11 +949,10 @@ shape1.parse('Mars');
 
 Add asynchronous refinements using
 [`refineAsync`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#refineasync). This method has the same
-semantics as [`refine`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#refine) but returns a promise
-and [makes the shape asynchronous](#async-shapes).
+semantics as [`refine`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#refine) but returns a promise and
+[makes the shape asynchronous](#async-shapes).
 
-Use refinements to [narrow](https://www.typescriptlang.org/docs/handbook/2/narrowing.html) the output type of the
-shape:
+Use refinements to [narrow](https://www.typescriptlang.org/docs/handbook/2/narrowing.html) the output type of the shape:
 
 ```ts
 function isMarsOrPluto(value: string): value is 'Mars' | 'Pluto' {
@@ -1019,14 +977,13 @@ shape2.parse('Venus');
 ```
 
 > [!NOTE]\
-> You can [parameterize](#operations) refinements and [set tolerance for issues](#tolerance-for-issues) the same way
-> as any other operation.
+> You can [parameterize](#operations) refinements and [set tolerance for issues](#tolerance-for-issues) the same way as
+> any other operation.
 
 ## Alterations
 
-Alterations are [operations](#operations) that synchronously transform the shape output value without changing its
-type. For example, let's consider a string shape that trims the value and then checks that it has at least 3
-characters:
+Alterations are [operations](#operations) that synchronously transform the shape output value without changing its type.
+For example, let's consider a string shape that trims the value and then checks that it has at least 3 characters:
 
 ```ts
 d.string()
@@ -1036,9 +993,9 @@ d.string()
 ```
 
 Add asynchronous alterations using
-[`alterAsync`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#alterasync). This
-method has the same semantics as [`alter`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#alter) but
-returns a promise and [makes the shape asynchronous](#async-shapes).
+[`alterAsync`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#alterasync). This method has the same
+semantics as [`alter`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#alter) but returns a promise and
+[makes the shape asynchronous](#async-shapes).
 
 Use any transformation library in conjunction with alterations:
 
@@ -1050,13 +1007,13 @@ Alteration callbacks must return the value of the same type, so consequent opera
 convert the shape output value to another type, consider using [conversions](#conversions).
 
 > [!NOTE]\
-> You can [parameterize](#operations) alterations and [set tolerance for issues](#tolerance-for-issues) the same way
-> as any other operation.
+> You can [parameterize](#operations) alterations and [set tolerance for issues](#tolerance-for-issues) the same way as
+> any other operation.
 
 # Conversions
 
-Conversions transform the shape output value, like [alterations](#alterations) do, but can also change its type. Here's a
-shape that converts a string to a number:
+Conversions transform the shape output value, like [alterations](#alterations) do, but can also change its type. Here's
+a shape that converts a string to a number:
 
 ```ts
 const shape = d.string().convert(parseFloat);
@@ -1073,8 +1030,8 @@ shape.parse('seventeen');
 // ⮕ NaN
 ```
 
-Throw a [`ValidationError`](https://smikhalevski.github.io/doubter/classes/core.ValidationError.html) inside
-the callback if the value cannot be converted:
+Throw a [`ValidationError`](https://smikhalevski.github.io/doubter/classes/core.ValidationError.html) inside the
+callback if the value cannot be converted:
 
 ```ts
 function toNumber(input: string): number {
@@ -1227,8 +1184,8 @@ userShape.at('name')?.annotations.label;
 ```
 
 [Validation issues](#validation-errors) have a
-[`meta`](https://smikhalevski.github.io/doubter/interfaces/core.Issue.html#meta) property that you can use to store
-an arbitrary data.
+[`meta`](https://smikhalevski.github.io/doubter/interfaces/core.Issue.html#meta) property that you can use to store an
+arbitrary data.
 
 You can pass the [`meta`](https://smikhalevski.github.io/doubter/interfaces/core.IssueOptions.html#meta) option to any
 [built-in check](#checks) and its value is assigned to the `meta` property of the raised validation issue.
@@ -1252,8 +1209,8 @@ This is handy if you need additional data when you process issues, for example d
 Inside [operation](#operations) callbacks, [check](#checks) callbacks, [refinement predicates](#refinements),
 [alteration](#alterations) callbacks, [converters](#conversions), [fallback](#fallback-value) functions, and
 [message](#localization) callbacks you can access options passed to the parser. The
-[`context`](https://smikhalevski.github.io/doubter/interfaces/core.ParseOptions.html#context) option
-can store any data, and is `undefined` by default.
+[`context`](https://smikhalevski.github.io/doubter/interfaces/core.ParseOptions.html#context) option can store any data,
+and is `undefined` by default.
 
 For example, here's how you can use context to convert numbers to formatted strings:
 
@@ -1341,8 +1298,8 @@ d.number().replace(0, 'zero');
 ```
 
 `replace` narrows its arguments to literal type but in TypeScript type system not all values have a separate literal
-type. For example, there's no literal type for `NaN` and `Infinity` values. In such cases `replace` doesn't exclude
-the replaced value type from the output type:
+type. For example, there's no literal type for `NaN` and `Infinity` values. In such cases `replace` doesn't exclude the
+replaced value type from the output type:
 
 ```ts
 d.enum([33, 42]).replace(NaN, 0);
@@ -1475,8 +1432,8 @@ d.string().allow(undefined);
 // ⮕ Shape<string | undefined>
 ```
 
-You can mark any shape as non-optional which effectively [denies `undefined`](#deny-a-value) values from both
-input and output. For example, let's consider a union of an optional string and a number:
+You can mark any shape as non-optional which effectively [denies `undefined`](#deny-a-value) values from both input and
+output. For example, let's consider a union of an optional string and a number:
 
 <!-- prettier-ignore -->
 ```ts
@@ -1549,8 +1506,8 @@ d.or([d.number(), d.string()]).exclude(d.string());
 // ⮕ Shape<number | string, number>
 ```
 
-Sometimes you need an exclusion at runtime, but don't need it on the type level. For example, let's define a shape
-that allows any number except the \[3, 5] range:
+Sometimes you need an exclusion at runtime, but don't need it on the type level. For example, let's define a shape that
+allows any number except the \[3, 5] range:
 
 ```ts
 // 🟡 Note that the shape output is inferred as never
@@ -1558,9 +1515,8 @@ d.number().exclude(d.number().min(3).max(5));
 // ⮕ Shape<number, never>
 ```
 
-Since the excluded shape constrains the `number` type, the output type is inferred as `never`. While the excluded
-shape only restricts a limited range of numbers, there's no way to express this in TypeScript. So here's the
-workaround:
+Since the excluded shape constrains the `number` type, the output type is inferred as `never`. While the excluded shape
+only restricts a limited range of numbers, there's no way to express this in TypeScript. So here's the workaround:
 
 ```ts
 d.number().not(d.number().min(3).max(5));
@@ -2091,8 +2047,8 @@ userOrNameShape.shapes[0];
 // ⮕ userShape
 ```
 
-[`Shape.at`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#at) method derives a sub-shape at
-the given key, and if there's no such key then `null` is returned:
+[`Shape.at`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#at) method derives a sub-shape at the given
+key, and if there's no such key then `null` is returned:
 
 ```ts
 userShape.at('age');
@@ -2129,8 +2085,8 @@ All shape factories and built-in checks support custom issue messages:
 d.string('Hey, string here').min(3, 'Too short');
 ```
 
-A message can be [a function](https://smikhalevski.github.io/doubter/types/core.MessageCallback.html) that receives
-the raised [issue](#validation-errors) and parsing options. Assign `issue.message` or return a message:
+A message can be [a function](https://smikhalevski.github.io/doubter/types/core.MessageCallback.html) that receives the
+raised [issue](#validation-errors) and parsing options. Assign `issue.message` or return a message:
 
 ```ts
 d.string().min(8, issue => 'Expected at least ' + issue.param + ' characters');
@@ -2146,8 +2102,8 @@ const reactMessage: d.Message = (issue, options) => (
 d.number().min(5, reactMessage);
 ```
 
-You can also use the
-[`message`](https://smikhalevski.github.io/doubter/interfaces/core.IssueOptions.html#message) option:
+You can also use the [`message`](https://smikhalevski.github.io/doubter/interfaces/core.IssueOptions.html#message)
+option:
 
 ```ts
 d.string().length(3, { message: 'Invalid length' });
@@ -2436,8 +2392,8 @@ extended.
 
 # Advanced shapes
 
-You can create custom shapes by extending the
-[`Shape`](https://smikhalevski.github.io/doubter/classes/core.Shape.html) class.
+You can create custom shapes by extending the [`Shape`](https://smikhalevski.github.io/doubter/classes/core.Shape.html)
+class.
 
 `Shape` has several protected methods that you can override to change different aspects of the shape logic.
 
@@ -2448,8 +2404,8 @@ You can create custom shapes by extending the
    - `null` if the output value is the same as the input value;
    - an [`Ok`](https://smikhalevski.github.io/doubter/interfaces/core.Ok.html) object if the output contains a new
      value;
-   - an array of [`Issue`](https://smikhalevski.github.io/doubter/interfaces/core.Issue.html) objects if parsing
-     has failed.
+   - an array of [`Issue`](https://smikhalevski.github.io/doubter/interfaces/core.Issue.html) objects if parsing has
+     failed.
 
 2. [`_applyAsync(input, options, nonce)`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#_applyasync)
 
@@ -2522,8 +2478,8 @@ This is sufficient to enable type inference and runtime support for `deepPartial
 The chart below shows how fast Doubter and its peers parse a valid input, in millions of operations per second (greater
 is better).
 
-🔵&ensp;_Loose validation_ ignores unknown object keys.<br>
-🔴&ensp;_Strict validation_ raises an issue if an object has unknown keys.
+🔵&ensp;_Loose validation_ ignores unknown object keys.<br> 🔴&ensp;_Strict validation_ raises an issue if an object has
+unknown keys.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/perf.svg#dark" />
@@ -2534,8 +2490,8 @@ is better).
 Zod AOT is Zod with schemas compiled ahead of time by [`z.compile`](https://zod.dev/compile). Compiled schemas parse
 invalid inputs with the regular Zod parser, so both have similar failure results.
 
-Tests were conducted using [TooFast](https://github.com/smikhalevski/toofast#readme) on Apple M1 Max with Node.js v26.11.1.
-In failure tests, each library collects all issues of an invalid input.
+Tests were conducted using [TooFast](https://github.com/smikhalevski/toofast#readme) on Apple M1 Max with Node.js
+v26.11.1. In failure tests, each library collects all issues of an invalid input.
 
 To reproduce [the performance test suite](./src/test/perf/overall.perf.js) results, clone this repo and run:
 
@@ -2547,8 +2503,8 @@ npm run perf -- 'overall*'
 
 ## Detailed results
 
-Speed is in millions of operations per second (greater is better). Memory is the number of bytes allocated by an operation
-(less is better). The margin of error is at most 6%.
+Speed is in millions of operations per second (greater is better). Memory is the number of bytes allocated by an
+operation (less is better). The margin of error is at most 6%.
 
 <table>
 <tr><th align="left">Name</th><th nowrap align="right">Speed, MHz</th><th nowrap align="right">Memory, B</th></tr>
@@ -2617,9 +2573,7 @@ Speed is in millions of operations per second (greater is better). Memory is the
 
 The table below compares Doubter with its peers. Ajv schemas are written in JSON Schema.
 
-🟢&ensp;Supported<br>
-🌕&ensp;Partially supported<br>
-🔴&ensp;Not supported
+🟢&ensp;Supported<br> 🌕&ensp;Partially supported<br> 🔴&ensp;Not supported
 
 <table>
 <thead>
@@ -2688,8 +2642,8 @@ The table below compares Doubter with its peers. Ajv schemas are written in JSON
    first failure but returns only a boolean. Doubter can stop at the first issue of any shape and return this issue.
 
 3. Zod can only [exclude values from an enum](https://zod.dev/api#exclude), and Valibot can only
-   [reject values](https://valibot.dev/api/notValue/) such as strings and numbers. Ajv can reject any value or schema with
-   `not`, but cannot replace a value. Doubter can exclude any shape from any other shape, and replace any value.
+   [reject values](https://valibot.dev/api/notValue/) such as strings and numbers. Ajv can reject any value or schema
+   with `not`, but cannot replace a value. Doubter can exclude any shape from any other shape, and replace any value.
 
 4. Zod requires a separate [`z.discriminatedUnion`](https://zod.dev/api#discriminated-unions), Valibot requires
    [`v.variant`](https://valibot.dev/api/variant/), and Ajv requires the
@@ -2703,12 +2657,12 @@ The table below compares Doubter with its peers. Ajv schemas are written in JSON
    schema. Doubter can also [get a sub-shape at a key](#nested-shapes) of any composite shape, including unions and
    intersections.
 
-7. Ajv [changes the input in place](https://ajv.js.org/guide/modifying-data.html), so it can convert object properties and
-   array items, but not the root value. Constants are coerced only if `type` is also set.
+7. Ajv [changes the input in place](https://ajv.js.org/guide/modifying-data.html), so it can convert object properties
+   and array items, but not the root value. Constants are coerced only if `type` is also set.
 
 8. [Zod](https://zod.dev/api#coercion) and [Valibot](https://valibot.dev/api/toString/) coerce values with built-in
-   constructors, so `null` becomes `"null"` and `"false"` becomes `true`. Doubter [coerces](#type-coercion)
-   `null` to an empty string and `"false"` to `false`.
+   constructors, so `null` becomes `"null"` and `"false"` becomes `true`. Doubter [coerces](#type-coercion) `null` to an
+   empty string and `"false"` to `false`.
 
 9. Doubter has a built-in [URL check](#url). Other formats are available in
    [@doubter/plugin-string-format](https://github.com/smikhalevski/doubter-plugin-string-format#readme).
@@ -3343,8 +3297,8 @@ const plus2 = plus2Shape.ensure(arg => arg + 2);
 // ⮕ (arg: number) => number
 ```
 
-While `plus2` requires a single number argument, we can call it at runtime with a number-like string and get an
-expected numeric result because an argument is coerced:
+While `plus2` requires a single number argument, we can call it at runtime with a number-like string and get an expected
+numeric result because an argument is coerced:
 
 ```ts
 plus2('40');
@@ -3466,8 +3420,8 @@ d.uint64().parse(BigInt(-1));
 
 # `intersection`, `and`
 
-[`d.intersection`](https://smikhalevski.github.io/doubter/functions/core.intersection.html) returns
-an [`IntersectionShape`](https://smikhalevski.github.io/doubter/classes/core.IntersectionShape.html) instance.
+[`d.intersection`](https://smikhalevski.github.io/doubter/functions/core.intersection.html) returns an
+[`IntersectionShape`](https://smikhalevski.github.io/doubter/classes/core.IntersectionShape.html) instance.
 
 Creates a shape that checks that the input value conforms to all shapes.
 
@@ -3621,9 +3575,9 @@ userShape2.parse(hank);
 // ⮕ { friends: ['Me and Myself'] }
 ```
 
-You can [provide a callback](https://smikhalevski.github.io/doubter/classes/core.LazyShape.html#circular) that returns
-a value that is used as a replacement value for circular references. Or it can throw
-a [`ValidationError`](#validation-errors) from the callback to indicate that circular references aren't allowed:
+You can [provide a callback](https://smikhalevski.github.io/doubter/classes/core.LazyShape.html#circular) that returns a
+value that is used as a replacement value for circular references. Or it can throw a
+[`ValidationError`](#validation-errors) from the callback to indicate that circular references aren't allowed:
 
 ```ts
 const userShape3: d.Shape<User> = d
@@ -3640,9 +3594,9 @@ userShape3.parse(hank);
 // ❌ ValidationError: kaputs at /friends/0
 ```
 
-By default, Doubter neither parses nor validates an object if it was already seen, and returns such object as is.
-This behaviour was chosen as the default for `d.lazy` because otherwise the result would be ambiguous when conversions
-are introduced.
+By default, Doubter neither parses nor validates an object if it was already seen, and returns such object as is. This
+behaviour was chosen as the default for `d.lazy` because otherwise the result would be ambiguous when conversions are
+introduced.
 
 ```ts
 interface Foo {
@@ -3689,8 +3643,7 @@ d.map(d.string(), d.number()).readonly();
 ```
 
 > [!NOTE]\
-> Marking a `Map` as readonly, only affects type checking. At runtime, you would still be able to set and delete
-> items.
+> Marking a `Map` as readonly, only affects type checking. At runtime, you would still be able to set and delete items.
 
 ## Coerce to a `Map`
 
@@ -4062,8 +4015,8 @@ fooShape.extend(barShape);
 
 ## Making objects partial and required
 
-Object properties are optional if their type extends `undefined`. Derive an object shape that would have its
-properties all marked as optional:
+Object properties are optional if their type extends `undefined`. Derive an object shape that would have its properties
+all marked as optional:
 
 ```ts
 const shape1 = d.object({
@@ -4122,16 +4075,16 @@ shape.keyShape.parse('email');
 
 Declare relationships between object keys:
 
-- [`allKeys`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#allkeys)
-  requires all of the keys, or none of them;
-- [`notAllKeys`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#notallkeys)
-  allows some of the keys, but not all of them together;
-- [`orKeys`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#orkeys)
-  requires at least one of the keys;
-- [`xorKeys`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#xorkeys)
-  requires exactly one of the keys;
-- [`oxorKeys`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#oxorkeys)
-  allows at most one of the keys.
+- [`allKeys`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#allkeys) requires all of the keys, or
+  none of them;
+- [`notAllKeys`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#notallkeys) allows some of the
+  keys, but not all of them together;
+- [`orKeys`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#orkeys) requires at least one of the
+  keys;
+- [`xorKeys`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#xorkeys) requires exactly one of the
+  keys;
+- [`oxorKeys`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#oxorkeys) allows at most one of the
+  keys.
 
 For example, a contact must have either an email or a phone, but not both:
 
@@ -4260,8 +4213,7 @@ d.set(d.string()).readonly();
 ```
 
 > [!NOTE]\
-> Marking a `Set` as readonly, only affects type checking. At runtime, you would still be able to add and delete
-> items.
+> Marking a `Set` as readonly, only affects type checking. At runtime, you would still be able to add and delete items.
 
 ## Coerce to a `Set`
 
@@ -4500,8 +4452,8 @@ const companyShape = d.object({
 // ⮕ Shape<{ businessType: 'llc' | 'corporation' | 'partnership', headcount: number }>
 ```
 
-Notice that we declared `businessType` as a composite shape. This works as long as the shape restricts its
-input to a set of literal values.
+Notice that we declared `businessType` as a composite shape. This works as long as the shape restricts its input to a
+set of literal values.
 
 The final step is to define a discriminated union shape:
 
@@ -4509,8 +4461,8 @@ The final step is to define a discriminated union shape:
 const businessShape = d.union([entrepreneurShape, companyShape]);
 ```
 
-`union` would detect that all object shapes in the union have the `businessType` property with distinct values and
-would enable a discriminated union optimization.
+`union` would detect that all object shapes in the union have the `businessType` property with distinct values and would
+enable a discriminated union optimization.
 
 Discriminated unions raise fewer issues because only one shape from the union can be applied to an input:
 
@@ -4589,9 +4541,9 @@ An array of all input types and literal values that the union [accepts](#check-t
 An array of issue groups where each group contains issues raised by a separate shape in the union; or `null`.
 
 Union checks the input only against shapes that [accept](#check-that-an-input-is-accepted) the input value type. If
-there were no shapes in the union that accept the provided input value type, then `issueGroups` is `null`. For
-example, if you have a `number | string` union and parse a boolean value, there's no shape that accepts `boolean`
-input type. So the raised union issue would have `issueGroups` set to `null`.
+there were no shapes in the union that accept the provided input value type, then `issueGroups` is `null`. For example,
+if you have a `number | string` union and parse a boolean value, there's no shape that accepts `boolean` input type. So
+the raised union issue would have `issueGroups` set to `null`.
 
 `path` of issues in `issueGroups` is relative to the grouping issue.
 
@@ -4713,8 +4665,8 @@ const envShape = d
 1. Since env variables are strings, we should enable [type coercion](#type-coercion) to convert the value of
    `HELLO_DATE` to a `Date` instance.
 
-2. `NODE_ENV` is the required env variable, while `HELLO_DATE` is optional. If `HELLO_DATE` is provided and cannot
-   be [coerced to a date](#coerce-to-a-date), a validation error would be raised.
+2. `NODE_ENV` is the required env variable, while `HELLO_DATE` is optional. If `HELLO_DATE` is provided and cannot be
+   [coerced to a date](#coerce-to-a-date), a validation error would be raised.
 
 3. Unknown env variables are [stripped](#unknown-keys), so they won't be visible inside the app. This prevents an
    accidental usage of an unvalidated env variable.
@@ -4733,8 +4685,8 @@ that processes the following CLI parameters:
 node app.js --name Bill --age 42
 ```
 
-First, install [argcat](https://github.com/smikhalevski/argcat#readme), and use it to convert an array of CLI
-arguments to an object:
+First, install [argcat](https://github.com/smikhalevski/argcat#readme), and use it to convert an array of CLI arguments
+to an object:
 
 ```ts
 import { parseArgs } from 'argcat';
@@ -4754,10 +4706,10 @@ const optionsShape = d
   .strip();
 ```
 
-[`strip`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#strip) removes all unknown keys from
-an object. It is used here to prevent unexpected arguments from being accessible inside the app. You may want to throw
-an error if unknown keys are detected or ignore them. Refer to [Unknown keys](#unknown-keys) section to find out how
-this can be done.
+[`strip`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#strip) removes all unknown keys from an
+object. It is used here to prevent unexpected arguments from being accessible inside the app. You may want to throw an
+error if unknown keys are detected or ignore them. Refer to [Unknown keys](#unknown-keys) section to find out how this
+can be done.
 
 Parse CLI arguments using `optionsShape` with enabled [type coercion](#type-coercion):
 
@@ -4794,8 +4746,8 @@ Let's infer a type of the data in the `localStorage`:
 type LocalStorageItems = d.InferInput<typeof localStorageItemsShape>;
 ```
 
-You can read more about `d.InferInput` and `d.InferOutput` in [Static type inference](#static-type-inference) section. In this
-example, we don't have any [alterations](#alterations) or [conversions](#conversions), so the
+You can read more about `d.InferInput` and `d.InferOutput` in [Static type inference](#static-type-inference) section.
+In this example, we don't have any [alterations](#alterations) or [conversions](#conversions), so the
 `localStorageItemsShape` has the same input and output.
 
 Now it's time to create a function that reads items in a type-safe manner:
@@ -4815,8 +4767,8 @@ function getItem<K extends keyof LocalStorageItems>(key: K): LocalStorageItems[K
 }
 ```
 
-Read more about [`Shape.at`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#at) method in
-the [Nested shapes](#nested-shapes) section. The same approach can be taken to implement writes:
+Read more about [`Shape.at`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#at) method in the
+[Nested shapes](#nested-shapes) section. The same approach can be taken to implement writes:
 
 ```ts
 function setItem<K extends keyof LocalStorageItems>(key: K, value: LocalStorageItems[K]): void {
@@ -4847,8 +4799,8 @@ getItem('account');
 
 ## Rename object keys
 
-First, create a shape that describes the key transformation. In this example we are going to [convert](#conversions)
-the [enumeration](#enum) of keys to an uppercase string:
+First, create a shape that describes the key transformation. In this example we are going to [convert](#conversions) the
+[enumeration](#enum) of keys to an uppercase string:
 
 ```ts
 const keyShape = d.enum(['foo', 'bar']).convert(value => value.toUpperCase() as 'FOO' | 'BAR');

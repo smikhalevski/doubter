@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { CODE_TYPE_STRING, ERROR_SHAPE_EXPECTED, MESSAGE_TYPE_STRING } from '../../main/constants.js';
 import {
   AnyShape,
   ArrayShape,
@@ -11,7 +12,6 @@ import {
   UnionShape,
   ValidationError,
 } from '../../main/index.js';
-import { CODE_TYPE_STRING, ERROR_SHAPE_EXPECTED, MESSAGE_TYPE_STRING } from '../../main/constants.js';
 import { identity } from '../../main/internal/lang.js';
 import { nextNonce, resetNonce } from '../../main/internal/shapes.js';
 import { Type } from '../../main/Type.js';

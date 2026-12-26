@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import {
+  CODE_TYPE_BOOLEAN,
+  CODE_TYPE_INTERSECTION,
+  CODE_TYPE_NUMBER,
+  MESSAGE_TYPE_BOOLEAN,
+  MESSAGE_TYPE_INTERSECTION,
+  MESSAGE_TYPE_NUMBER,
+} from '../../main/constants.js';
+import {
   AnyShape,
   ArrayShape,
   BooleanShape,
@@ -13,14 +21,6 @@ import {
   StringShape,
   UnionShape,
 } from '../../main/index.js';
-import {
-  CODE_TYPE_BOOLEAN,
-  CODE_TYPE_INTERSECTION,
-  CODE_TYPE_NUMBER,
-  MESSAGE_TYPE_BOOLEAN,
-  MESSAGE_TYPE_INTERSECTION,
-  MESSAGE_TYPE_NUMBER,
-} from '../../main/constants.js';
 import { mergeValues } from '../../main/shape/IntersectionShape.js';
 import { Type } from '../../main/Type.js';
 import { AsyncMockShape, MockShape } from './mocks.js';
