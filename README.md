@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://codesandbox.io/s/y5kec4"><img src="./assets/button-playground.png" alt="Playground" height="41"/></a>
+  <a href="https://www.typescriptlang.org/play/?#code/JYWwDg9gTgLgBAKjgQwM5wCZwGZQiOAcgwgFcAjGAUykIG4AoBgembgBErUBjKYcqijioAFsjBUm3CADtU8UqhoBlMRLgBeTADoI5AFZVuMABQBvBnDgzkIKgC4d8vjIDmJgJTaYfEJ+0gwDImAEweADSWKK4OOjKkIAJQ-kGmXgIwAO5UVMEAjAAc4XB5AAylEVFUIMjAADaOGNrOQe5eUFQxAB4mzNoAAtrMxYQAsorwAigycNW1dYReEGAwwLLIdZ6RVnh1sU25CSYA2oTIGIEyhCOupFwwhAC6SytrNpuEt-eLkQC+HowWGwAJIybA0OAwESCGAATwk6Ag2DgwBg6CCYFI8GQMiwZBgmJgTCoXUgsEh8MEAFUlFBQYTNDpQeC6TJCQAeOESJFwRQqNRUAB8jFYcEAqdRwMzWWyxFpuYrIGKOeKJGjFOb1AD8jjlrmKuyo2qI50uhDgAB8iF95GbfsTSdB4FzqbTGU1mTQAPJYjnOnl8qCqcRCkVsCVSmx2HU+VoKpXWBJJdU1LXRlx6uAGxxnC5BM2Wz53G1wO1AuAABWQUCU0xRbKxTADQYk2jAVaU5mlUaIVgAQvU6lZrtFYgBmADsJYBZfDXdihH7dQWcbH4-1ED22etDxLTFFAEElyjUKgiygOnBpEujNQMMU2yfIdC4DUusCT2flqtZJCIMIYMssxVnUwA0I2tLNlQ3hQLCnaRvOvbDoqsR5AAbNoACsybzNm5ADra06iuGZZWBAADWjjYBsSiRKKVjAB+XCOMcJFWJKl4QBg866gEeb3sgULMYQ8FPMUdgnsh2bjPIcBiAAbjCz6XKACRwHsbhQnAPIhMOgBkBCWtFsGx7HSFx2Yqkk2ipMObaCXApzIaJL5cKgklENJkyCDidbUDEtDFPpvyGcZJmcfOFk0NorjUDZAkiEJjmPGJLluWMExwFMrgdAJEJQt50CzAAjqQGy-iUBR6QZrFWFKpncTGbjaB03SxXZpwagsSXORJ8ZpTJUzeR1lVBaxSVlqWooAMIQDQ3BeTMGJYmVUKCB0xXAB0WDOkwTQRckXjSLNVD+G21bHYQAAsOmEWGcBXTt2jkBAG5UDi-iHVAc0ne251UXUSiLKG4o4NRkgME0VZQMgsFNLqngHTNn3HV4p0dmM7aAzO9no9WTx7mw00yAp5LIHAckbHc0xYGAwDqKiZU4hAK1QMIApSLIMlgHwc2QW6zQNW02jSETNCmKjVAAGJ1BAAleABJi7YmNAnRAqCosACnw0DEqQeyurFHtgpMFzwA8wKrY-SYhAAJzaNb1uY0RcC2-bxvc1QkEW2dVu4DkjtsIAMuRwAAahswAYAJbwAKJQHgUCOM62h7Sg8DMI4HkZV5CaqlA+NwL2UO4kIzrLVQR70+IVbwLg+BCGAdS1DMurs3I1cga4IgwNNXG81osMC-46nRSIJioekhcYOyUoAPrT+QE+z9mUvAB3XdhbagqeICJfL6v3eCH32gelA3oElinKUjy2Dt53++QcKWO6nAABk7Gz-POIYIvRC77f6+7gwbApAZDGDeBlZ6ZEAAqpsyJUFMNfFef8zJwF-mvLiHg0ytElFEDoMBSBQBmAuCBVAsBmgANQ4BvmgqgjBSxPXItA7gsD4FULvubcWVtez7hCBda2pRFg3WBkQ8iJD87cN4fwvO-Q0QAFoSQSGMHI2OBV9xwHro3f86ZjxXGxJQxB8A6oMHoVAmBcDOH4WnGWdgDFeCgCCDlLAwC3joCrIILi1BjCiOQFifAkduAbDqLCFuMlsAr3wR7AUfNoAnCiE0PQhhjCdmdI0IWHNTCEG4BtbgewfiZnOMARQKS9oqzVqsTWHgpzbB0PEm8STKQpOFvIK2qBiquNyWrAAXvsJOSt9qtlVurcplSGDPEBKE24HRPYcKlMkogLSSodGHJ02IMiMJTiBkHUOIEI7fhkDHOOypelRWxKnZZ6d0qZWytQFmeUZilDzpwPgCkhCiGDDgPABBGbM1ZsGYJBjZAwGQMYXuvIILsJgScYSMphyECGs8L2qwNhb3tGSJ0lI4CE0BcYPmx9T6+kvsiYWWKYD321uxeCRp9azBTHUSlAsAGilBKgBRujXnqAEpmYBqw7DgX5MGVseAwCQVQE1F6Vl6xojJQ5XMVwbhFgeMUYBXFQkyBIY8XlgZ2GCuFaKvY2ggVzRWKgK2EBMiqtoIIiUf0lB5wAOILKwKTIBIDdnCBXjYPBHQ-nCFUn3KI2hsDBGOIrHOWw4i9M8M8f1uD8HBBDUkeG-rcing6CYEwyBijkAqRoQUQgKFZsBKePwIRiijktXADCUjZHyJvEouOcBIHPiUMLR1UBbh2BkPAEAFys57QYEW0IIxRz+zgJssOOzo7KPjhSFsycOXMCrO23IaJmB5HOf1XtvS877lQLCEBl5oRMPQDUWBLzIloD3dwb1AZ4Igv7umfwHQVVUB3Ze9Nu793kzqJTHNZMKaCAAIQaC0DmU0IxDzZQwLCSEyBYFXEsTemUUyfqvpAVbE0eZBFju2ZHWQ+zoCOBxLCJqVBn0pzgGnOAEHXpQZg3BhgQA"><img src="./assets/button-playground.png" alt="Playground" height="41"/></a>
   <a href="https://smikhalevski.github.io/doubter/modules/core.html"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/button-api-docs-dark.png" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/button-api-docs-light.png" />
@@ -2519,52 +2519,6 @@ npm run build
 npm run perf -- 'overall*'
 ```
 
-## Compiled shapes
-
-Doubter compiles a shape into a function when the shape parses its first input. This requires no action from you:
-there's nothing to call, import, or configure.
-
-```ts
-import * as d from 'doubter';
-
-const userShape = d.object({
-  name: d.string(),
-  age: d.number().int(),
-});
-
-userShape.parse({ name: 'Bill', age: 37 });
-// ✅ userShape is compiled
-
-const adminShape = userShape.extend({ role: d.const('admin') });
-
-adminShape.parse({ name: 'Jill', age: 41, role: 'admin' });
-// ✅ adminShape is compiled as well
-```
-
-Compilation doesn't change the behavior: outputs and issues are the same, and your callbacks are called once per input.
-If the environment forbids `new Function`, for example with a Content Security Policy, shapes aren't compiled and work
-as usual. [Async shapes](#async-shapes) aren't compiled either.
-
-Other libraries leave compilation to you:
-
-- Zod compiles only the schemas that you pass to [`z.compile`](https://zod.dev/compile), and a schema derived from a
-  compiled one must be compiled again. To compile all schemas, `zod/compile` must be imported before the modules that
-  create them. Refinements and transforms may run twice for an invalid input.
-
-- Ajv always compiles schemas, so where `new Function` is forbidden, validators
-  [must be generated at build time](https://ajv.js.org/standalone.html).
-
-- Valibot and Valita don't compile schemas.
-
-Vite, webpack, and other bundlers that resolve the `browser` export condition get `doubter` without the compiler, which
-makes a browser bundle [5 kB smaller](#bundle-size). Shapes work the same there, but aren't compiled. Import the plugin
-to compile shapes in a browser:
-
-```ts
-import * as d from 'doubter';
-import 'doubter/plugin/aot';
-```
-
 ## Detailed results
 
 Speed is in millions of operations per second (greater is better). Memory is the number of bytes allocated by an
@@ -2646,19 +2600,19 @@ The table below compares Doubter with its peers. Ajv schemas are written in JSON
 <tbody>
 
 <tr><td nowrap colspan="6"><br><b>Shapes and parsing</b></td></tr>
-<tr><td nowrap><a href="#static-type-inference">Static type inference</a>                  </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>1</sup></th></tr>
-<tr><td nowrap><a href="#early-return">Early return</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>2</sup></th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#static-type-inference">Static type inference</a>                  </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-1">1</a></sup></th></tr>
+<tr><td nowrap><a href="#early-return">Early return</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-2">2</a></sup></th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
 <tr><td nowrap><a href="#validation-errors">Custom issue codes</a>                         </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
-<tr><td><a href="#replace-allow-and-deny-a-value">Replace/allow/deny</a>            </td><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>3</sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>3</sup></th></tr>
-<tr><td><a href="#exclude-a-shape">Exclude/not</a>                                  </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>3</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>3</sup></th><th>🔴</th><th>🟢</th></tr>
-<tr><td nowrap><a href="#discriminated-unions">Discriminated unions</a>                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>4</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>4</sup></th><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>4</sup></th></tr>
+<tr><td><a href="#replace-allow-and-deny-a-value">Replace/allow/deny</a>            </td><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-3">3</a></sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-3">3</a></sup></th></tr>
+<tr><td><a href="#exclude-a-shape">Exclude/not</a>                                  </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-3">3</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-3">3</a></sup></th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#discriminated-unions">Discriminated unions</a>                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-4">4</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-4">4</a></sup></th><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-4">4</a></sup></th></tr>
 <tr><td nowrap>Exclusive unions                                                            </td><th>🔴</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
-<tr><td nowrap><a href="#introspection">Introspection at runtime</a>                       </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>5</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>5</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>5</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>5</sup></th></tr>
+<tr><td nowrap><a href="#introspection">Introspection at runtime</a>                       </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-5">5</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-5">5</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-5">5</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-5">5</a></sup></th></tr>
 <tr><td><a href="#annotations-and-metadata">Annotations/metadata</a>                </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
 <tr><td nowrap><a href="#making-objects-partial-and-required">Partial objects</a>          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
 <tr><td nowrap><a href="#deep-partial">Deep partial</a>                                    </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
 <tr><td nowrap><a href="#circular-object-references">Circular objects</a>                  </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
-<tr><td nowrap><a href="#nested-shapes">Derive sub-shapes</a>                              </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>6</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>6</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>6</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>6</sup></th></tr>
+<tr><td nowrap><a href="#nested-shapes">Derive sub-shapes</a>                              </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-6">6</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-6">6</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-6">6</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-6">6</a></sup></th></tr>
 <tr><td nowrap><a href="#key-relationships">Object key relationships</a>                   </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
 <tr><td nowrap><a href="#parsing-context">Parsing context</a>                              </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
 <tr><td nowrap><a href="#fallback-value">Fallback value</a>                                </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th></tr>
@@ -2669,71 +2623,120 @@ The table below compares Doubter with its peers. Ajv schemas are written in JSON
 <tr><td nowrap colspan="6"><br><b>Async flow</b></td></tr>
 <tr><td nowrap><a href="#async-shapes">Async shapes</a>                                    </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
 <tr><td nowrap><a href="#refinements">Async refinements</a>                                </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
-<tr><td nowrap><a href="#async-conversions">Async conversions</a>                          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
+<tr><td nowrap><a href="#async-conversions">Async conversions</a>                          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-7">7</a></sup></th></tr>
 <tr><td nowrap><a href="#checks">Async checks</a>                                          </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
-<tr><td nowrap><a href="#alterations">Async alterations</a>                                </td><th>🟢</th><th>🔴</th><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
+<tr><td nowrap><a href="#alterations">Async alterations</a>                                </td><th>🟢</th><th>🔴</th><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-7">7</a></sup></th></tr>
 <tr><td nowrap><a href="#async-shapes">Check that shape is async</a>                       </td><th>🟢</th><th>🔴</th><th>🟢</th><th>🔴</th><th>🟢</th></tr>
 
 <tr><td nowrap colspan="6"><br><b>Type coercion</b></td></tr>
-<tr><td><a href="#coerce-to-a-string">String</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
-<tr><td><a href="#coerce-to-a-number">Number</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
-<tr><td><a href="#coerce-to-a-boolean">Boolean</a>                                  </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
-<tr><td><a href="#coerce-to-a-bigint">BigInt</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-date">Date</a>                                        </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup>8</sup></th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#coerce-to-a-string">String</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-8">8</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-8">8</a></sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-7">7</a></sup></th></tr>
+<tr><td><a href="#coerce-to-a-number">Number</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-8">8</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-8">8</a></sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-7">7</a></sup></th></tr>
+<tr><td><a href="#coerce-to-a-boolean">Boolean</a>                                  </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-8">8</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-8">8</a></sup></th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-7">7</a></sup></th></tr>
+<tr><td><a href="#coerce-to-a-bigint">BigInt</a>                                    </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-8">8</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-8">8</a></sup></th><th>🔴</th><th>🔴</th></tr>
+<tr><td><a href="#coerce-to-a-date">Date</a>                                        </td><th>🟢</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-8">8</a></sup></th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-8">8</a></sup></th><th>🔴</th><th>🔴</th></tr>
 <tr><td><a href="#coerce-to-a-set">Set</a>                                          </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
 <tr><td><a href="#coerce-to-a-map">Map</a>                                          </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-an-array">Array</a>                                     </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#coerce-to-an-array">Array</a>                                     </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-7">7</a></sup></th></tr>
 <tr><td><a href="#coerce-to-a-promise">Promise</a>                                  </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
 <tr><td><a href="#coerce-to-an-enum">Enum</a>                                       </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🔴</th></tr>
-<tr><td><a href="#coerce-to-a-const">Const</a>                                      </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup>7</sup></th></tr>
+<tr><td><a href="#coerce-to-a-const">Const</a>                                      </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-7">7</a></sup></th></tr>
 
 <tr><td colspan="6"><br><b>Other</b></td></tr>
 <tr><td><a href="#plugins">Plugin-centric</a>                                       </td><th>🟢</th><th>🔴</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
 <tr><td>Tree-shakeable                                                              </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
 <tr><td nowrap><a href="https://github.com/standard-schema/standard-schema#readme">Standard Schema</a></td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
-<tr><td nowrap><a href="#recommended-plugins">String formats</a>                           </td><th nowrap><sup>&numsp;</sup> 🌕 <sup>9</sup></th><th>🟢</th><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th></tr>
+<tr><td nowrap><a href="#recommended-plugins">String formats</a>                           </td><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-9">9</a></sup></th><th>🟢</th><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup><a href="#peers-note-10">10</a></sup></th></tr>
 <tr><td nowrap><a href="#compiled-shapes">Compiled shapes</a>                              </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
-<tr><td nowrap>JSON Schema conversion                                                      </td><th>🔴</th><th>🟢</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th><th>🔴</th><th>🟢</th></tr>
-<tr><td nowrap><a href="#localization">Built-in translations</a>                           </td><th>🔴</th><th>🟢</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th><th>🔴</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th></tr>
+<tr><td nowrap>JSON Schema conversion                                                      </td><th>🔴</th><th>🟢</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup><a href="#peers-note-10">10</a></sup></th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#localization">Built-in translations</a>                           </td><th>🔴</th><th>🟢</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup><a href="#peers-note-10">10</a></sup></th><th>🔴</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup><a href="#peers-note-10">10</a></sup></th></tr>
 
 </tbody>
 </table>
 
-1. Ajv can [check that a schema matches a type](https://ajv.js.org/guide/typescript.html), but infers types only from
-   JSON Type Definition schemas.
+1. <a id="peers-note-1"></a>Ajv can [check that a schema matches a type](https://ajv.js.org/guide/typescript.html), but
+   infers types only from JSON Type Definition schemas.
 
-2. Zod can stop after a failed refinement marked with [`abort`](https://zod.dev/api#abort), and `validate` stops at the
-   first failure but returns only a boolean. Doubter can stop at the first issue of any shape and return this issue.
+2. <a id="peers-note-2"></a>Zod can stop after a failed refinement marked with [`abort`](https://zod.dev/api#abort), and
+   `validate` stops at the first failure but returns only a boolean. Doubter can stop at the first issue of any shape
+   and return this issue.
 
-3. Zod can only [exclude values from an enum](https://zod.dev/api#exclude), and Valibot can only
-   [reject values](https://valibot.dev/api/notValue/) such as strings and numbers. Ajv can reject any value or schema
-   with `not`, but cannot replace a value. Doubter can exclude any shape from any other shape, and replace any value.
+3. <a id="peers-note-3"></a>Zod can only [exclude values from an enum](https://zod.dev/api#exclude), and Valibot can
+   only [reject values](https://valibot.dev/api/notValue/) such as strings and numbers. Ajv can reject any value or
+   schema with `not`, but cannot replace a value. Doubter can exclude any shape from any other shape, and replace any
+   value.
 
-4. Zod requires a separate [`z.discriminatedUnion`](https://zod.dev/api#discriminated-unions), Valibot requires
-   [`v.variant`](https://valibot.dev/api/variant/), and Ajv requires the
+4. <a id="peers-note-4"></a>Zod requires a separate [`z.discriminatedUnion`](https://zod.dev/api#discriminated-unions),
+   Valibot requires [`v.variant`](https://valibot.dev/api/variant/), and Ajv requires the
    [`discriminator`](https://ajv.js.org/json-schema.html#discriminator) keyword, all with an explicit discriminator key.
    Doubter uses `d.union` for all unions, and [detects the discriminator key](#discriminated-unions) automatically.
 
-5. Other libraries expose the structure of a schema, but not
+5. <a id="peers-note-5"></a>Other libraries expose the structure of a schema, but not
    [the list of input types and values that it accepts](#introspection).
 
-6. Zod, Valibot and Valita expose object properties and union members, and Ajv can get a sub-schema by its path in the
-   schema. Doubter can also [get a sub-shape at a key](#nested-shapes) of any composite shape, including unions and
-   intersections.
+6. <a id="peers-note-6"></a>Zod, Valibot and Valita expose object properties and union members, and Ajv can get a
+   sub-schema by its path in the schema. Doubter can also [get a sub-shape at a key](#nested-shapes) of any composite
+   shape, including unions and intersections.
 
-7. Ajv [changes the input in place](https://ajv.js.org/guide/modifying-data.html), so it can convert object properties
-   and array items, but not the root value. Constants are coerced only if `type` is also set.
+7. <a id="peers-note-7"></a>Ajv [changes the input in place](https://ajv.js.org/guide/modifying-data.html), so it can
+   convert object properties and array items, but not the root value. Constants are coerced only if `type` is also set.
 
-8. [Zod](https://zod.dev/api#coercion) and [Valibot](https://valibot.dev/api/toString/) coerce values with built-in
-   constructors, so `null` becomes `"null"` and `"false"` becomes `true`. Doubter [coerces](#type-coercion) `null` to an
-   empty string and `"false"` to `false`.
+8. <a id="peers-note-8"></a>[Zod](https://zod.dev/api#coercion) and [Valibot](https://valibot.dev/api/toString/) coerce
+   values with built-in constructors, so `null` becomes `"null"` and `"false"` becomes `true`. Doubter
+   [coerces](#type-coercion) `null` to an empty string and `"false"` to `false`.
 
-9. Doubter has a built-in [URL check](#url). Other formats are available in
+9. <a id="peers-note-9"></a>Doubter has a built-in [URL check](#url). Other formats are available in
    [@doubter/plugin-string-format](https://github.com/smikhalevski/doubter-plugin-string-format#readme).
 
-10. Available in separate packages: [@valibot/to-json-schema](https://www.npmjs.com/package/@valibot/to-json-schema),
+10. <a id="peers-note-10"></a>Available in separate packages:
+    [@valibot/to-json-schema](https://www.npmjs.com/package/@valibot/to-json-schema),
     [@valibot/i18n](https://www.npmjs.com/package/@valibot/i18n),
     [ajv-formats](https://www.npmjs.com/package/ajv-formats), and [ajv-i18n](https://www.npmjs.com/package/ajv-i18n).
+
+## Compiled shapes
+
+Doubter compiles a shape into a function when the shape parses its first input. This requires no action from you:
+there's nothing to call, import, or configure.
+
+```ts
+import * as d from 'doubter';
+
+const userShape = d.object({
+  name: d.string(),
+  age: d.number().int(),
+});
+
+userShape.parse({ name: 'Bill', age: 37 });
+// ✅ userShape is compiled
+
+const adminShape = userShape.extend({ role: d.const('admin') });
+
+adminShape.parse({ name: 'Jill', age: 41, role: 'admin' });
+// ✅ adminShape is compiled as well
+```
+
+Compilation doesn't change the behavior: outputs and issues are the same, and your callbacks are called once per input.
+If the environment forbids `new Function`, for example with a Content Security Policy, shapes aren't compiled and work
+as usual. [Async shapes](#async-shapes) aren't compiled either.
+
+Other libraries leave compilation to you:
+
+- Zod compiles only the schemas that you pass to [`z.compile`](https://zod.dev/compile), and a schema derived from a
+  compiled one must be compiled again. To compile all schemas, `zod/compile` must be imported before the modules that
+  create them. Refinements and transforms may run twice for an invalid input.
+
+- Ajv always compiles schemas, so where `new Function` is forbidden, validators
+  [must be generated at build time](https://ajv.js.org/standalone.html).
+
+- Valibot and Valita don't compile schemas.
+
+Vite, webpack, and other bundlers that resolve the `browser` export condition get `doubter` without the compiler, which
+makes a browser bundle [5 kB smaller](#bundle-size). Shapes work the same there, but aren't compiled. Import the plugin
+to compile shapes in a browser:
+
+```ts
+import * as d from 'doubter';
+import 'doubter/plugin/aot';
+```
 
 # `any`
 
