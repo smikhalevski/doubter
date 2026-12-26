@@ -33,7 +33,7 @@ Runtime validation and transformation library.
 - Zero dependencies.
 - [Pluggable architecture.](#plugins)
 - Compatible with [Standard Schema](https://github.com/standard-schema/standard-schema#readme).
-- Tree-shakable. [4&#8239;—&#8239;15&#8239;kB gzipped](https://bundlephobia.com/result?p=doubter) depending on
+- Tree-shakable. [4&#8239;—&#8239;14&#8239;kB gzipped](https://bundlephobia.com/result?p=doubter) depending on
   [what features you use](#bundle-size).
 - Check out the [Cookbook](#cookbook) for real-life examples!
 
@@ -2184,18 +2184,37 @@ d.number().gte(3); // ❌ gte is undefined
 
 ## Bundle size
 
-The bundle size depends on what you import:
+The bundle size depends on what you import. Sizes are minified and gzipped.
 
-| Import                                                                                                                                                | Minified and gzipped |
-| :---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------: |
-| `import { string } from 'doubter/core'`                                                                                                               |               4.1 kB |
-| `import { object, string, number } from 'doubter/core'`                                                                                               |               6.7 kB |
-| `import { object, string, number } from 'doubter/core'`<br>`import 'doubter/plugin/string-essentials'`<br>`import 'doubter/plugin/number-essentials'` |               7.5 kB |
-| `import * as d from 'doubter/core'`, all exports are used                                                                                             |              12.6 kB |
-| `import { string } from 'doubter'`                                                                                                                    |              15.4 kB |
-| `import * as d from 'doubter'`, all exports are used                                                                                                  |              17.9 kB |
+<!-- prettier-ignore -->
+```ts
+// 4.2 kB
+import { string } from 'doubter/core';
 
-`doubter` always includes all built-in plugins, so import `doubter/core` to get the smallest bundle.
+// 9.8 kB
+import { string } from 'doubter';
+
+// 7.0 kB
+import { object, string, number } from 'doubter/core';
+
+// 7.7 kB
+import { object, string, number } from 'doubter/core';
+import 'doubter/plugin/string-essentials';
+import 'doubter/plugin/number-essentials';
+
+// 13.4 kB, all exports are used
+import * as d from 'doubter/core';
+
+// 14.1 kB, all exports are used
+import * as d from 'doubter';
+
+// 19.0 kB, all exports are used
+import * as d from 'doubter';
+import 'doubter/plugin/aot';
+```
+
+`doubter` includes all built-in plugins, so import `doubter/core` to get the smallest bundle. In browser bundles,
+`doubter` [doesn't compile shapes](#compiled-shapes) until you import `doubter/plugin/aot`.
 
 ## Built-in plugins
 
@@ -2290,8 +2309,7 @@ The bundle size depends on what you import:
 
 - [**plugin/aot**](https://smikhalevski.github.io/doubter/modules/plugin_aot.html)
 
-  If `new Function` calls are allowed by the environment, this plugin compiles shapes to boost performance. Async shapes
-  aren't compiled.
+  [Compiles shapes](#compiled-shapes) to boost performance.
 
 ## Recommended plugins
 
@@ -2501,6 +2519,52 @@ npm run build
 npm run perf -- 'overall*'
 ```
 
+## Compiled shapes
+
+Doubter compiles a shape into a function when the shape parses its first input. This requires no action from you:
+there's nothing to call, import, or configure.
+
+```ts
+import * as d from 'doubter';
+
+const userShape = d.object({
+  name: d.string(),
+  age: d.number().int(),
+});
+
+userShape.parse({ name: 'Bill', age: 37 });
+// ✅ userShape is compiled
+
+const adminShape = userShape.extend({ role: d.const('admin') });
+
+adminShape.parse({ name: 'Jill', age: 41, role: 'admin' });
+// ✅ adminShape is compiled as well
+```
+
+Compilation doesn't change the behavior: outputs and issues are the same, and your callbacks are called once per input.
+If the environment forbids `new Function`, for example with a Content Security Policy, shapes aren't compiled and work
+as usual. [Async shapes](#async-shapes) aren't compiled either.
+
+Other libraries leave compilation to you:
+
+- Zod compiles only the schemas that you pass to [`z.compile`](https://zod.dev/compile), and a schema derived from a
+  compiled one must be compiled again. To compile all schemas, `zod/compile` must be imported before the modules that
+  create them. Refinements and transforms may run twice for an invalid input.
+
+- Ajv always compiles schemas, so where `new Function` is forbidden, validators
+  [must be generated at build time](https://ajv.js.org/standalone.html).
+
+- Valibot and Valita don't compile schemas.
+
+Vite, webpack, and other bundlers that resolve the `browser` export condition get `doubter` without the compiler, which
+makes a browser bundle [5 kB smaller](#bundle-size). Shapes work the same there, but aren't compiled. Import the plugin
+to compile shapes in a browser:
+
+```ts
+import * as d from 'doubter';
+import 'doubter/plugin/aot';
+```
+
 ## Detailed results
 
 Speed is in millions of operations per second (greater is better). Memory is the number of bytes allocated by an
@@ -2577,7 +2641,7 @@ The table below compares Doubter with its peers. Ajv schemas are written in JSON
 
 <table>
 <thead>
-<tr><th></th><th width="100">Doubter</th><td nowrap align="center" width="100"><b><a href="https://zod.dev">Zod</a></b> 4.6</td><td nowrap align="center" width="100"><b><a href="https://valibot.dev">Valibot</a></b> 1.6</td><td nowrap align="center" width="100"><b><a href="https://github.com/badrap/valita">Valita</a></b> 0.5</td><td nowrap align="center" width="100"><b><a href="https://ajv.js.org">Ajv</a></b> 8.20</td></tr>
+<tr><th></th><th width="100">Doubter</th><td nowrap align="center" width="100"><b><a href="https://zod.dev">Zod</a></b> 4.6.7</td><td nowrap align="center" width="100"><b><a href="https://valibot.dev">Valibot</a></b> 1.6.0</td><td nowrap align="center" width="100"><b><a href="https://github.com/badrap/valita">Valita</a></b> 0.5.6</td><td nowrap align="center" width="100"><b><a href="https://ajv.js.org">Ajv</a></b> 8.20.0</td></tr>
 </thead>
 <tbody>
 
@@ -2628,7 +2692,7 @@ The table below compares Doubter with its peers. Ajv schemas are written in JSON
 <tr><td>Tree-shakeable                                                              </td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
 <tr><td nowrap><a href="https://github.com/standard-schema/standard-schema#readme">Standard Schema</a></td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
 <tr><td nowrap><a href="#recommended-plugins">String formats</a>                           </td><th nowrap><sup>&numsp;</sup> 🌕 <sup>9</sup></th><th>🟢</th><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th></tr>
-<tr><td nowrap><a href="#built-in-plugins">Compiled shapes</a>                             </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#compiled-shapes">Compiled shapes</a>                              </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
 <tr><td nowrap>JSON Schema conversion                                                      </td><th>🔴</th><th>🟢</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th><th>🔴</th><th>🟢</th></tr>
 <tr><td nowrap><a href="#localization">Built-in translations</a>                           </td><th>🔴</th><th>🟢</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th><th>🔴</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup>10</sup></th></tr>
 

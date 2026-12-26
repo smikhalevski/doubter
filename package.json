@@ -6,7 +6,10 @@
   "main": "./index.js",
   "types": "./index.d.ts",
   "exports": {
-    ".": "./index.js",
+    ".": {
+      "browser": "./index.browser.js",
+      "default": "./index.js"
+    },
     "./core": "./core.js",
     "./utils": "./utils.js",
     "./plugin/aot": "./plugin/aot.js",
@@ -22,6 +25,7 @@
   },
   "sideEffects": [
     "./index.js",
+    "./index.browser.js",
     "./plugin/aot.js",
     "./plugin/array-essentials.js",
     "./plugin/bigint-essentials.js",
