@@ -29,6 +29,7 @@ Runtime validation and transformation library.
 - [Circular object references support.](#circular-object-references)
 - Collect all validation issues, or [exit early](#early-return).
 - [Runtime type introspection.](#introspection)
+- [Conversion to JSON Schema and back.](#json-schema)
 - [Human-oriented type coercion.](#type-coercion)
 - Zero dependencies.
 - [Pluggable architecture.](#plugins)
@@ -71,6 +72,7 @@ npm install --save-prod doubter
 - [Branded types](#branded-types)
 - [Type coercion](#type-coercion)
 - [Introspection](#introspection)
+- [JSON Schema](#json-schema)
 - [Localization](#localization)
 - [Plugins](#plugins)
 - [Advanced shapes](#advanced-shapes)
@@ -724,8 +726,8 @@ const userShape = d
 The `checkUser` operation is guaranteed to receive an object, but its properties aren't guaranteed to have correct
 types.
 
-Use [`tolerance`](https://smikhalevski.github.io/doubter/types/core.OperationOptions.html#tolerance) operation option to
-change how the operation behaves in case there are issues caused by the shape it is added to:
+Use [`tolerance`](https://smikhalevski.github.io/doubter/interfaces/core.OperationOptions.html#tolerance) operation
+option to change how the operation behaves in case there are issues caused by the shape it is added to:
 
 <dl>
 <dt>"skip"</dt>
@@ -2077,6 +2079,85 @@ shape.at('bar');
 // ⮕ null
 ```
 
+# JSON Schema
+
+[`doubter/json-schema`](https://smikhalevski.github.io/doubter/modules/json-schema.html) converts shapes to
+[JSON Schema](https://json-schema.org) and back:
+
+```ts
+import * as d from 'doubter';
+import { fromJSONSchema, toJSONSchema } from 'doubter/json-schema';
+
+const userShape = d.object({
+  name: d.string().min(1),
+  age: d.int().gte(18).optional(),
+});
+
+toJSONSchema(userShape);
+// ⮕ {
+//   $schema: 'https://json-schema.org/draft/2020-12/schema',
+//   type: 'object',
+//   properties: {
+//     name: { type: 'string', minLength: 1 },
+//     age: { type: 'integer', minimum: 18 }
+//   },
+//   required: ['name']
+// }
+```
+
+By default, the schema describes the input of a shape. Use the `side` option to describe the output:
+
+```ts
+const weightShape = d.string().convert(parseFloat).to(d.number().gt(0));
+
+toJSONSchema(weightShape);
+// ⮕ { $schema: '…', type: 'string' }
+
+toJSONSchema(weightShape, { side: 'output' });
+// ⮕ { $schema: '…', type: 'number', exclusiveMinimum: 0 }
+```
+
+Use the `dialect` option to choose the version of JSON Schema: `draft-2020-12` (default), `draft-07`, `draft-04`, or
+`openapi-3.0`. Shapes from the `definitions` option are referred to by name:
+
+```ts
+toJSONSchema(d.array(userShape), {
+  dialect: 'draft-07',
+  definitions: { User: userShape },
+});
+// ⮕ { $schema: '…', type: 'array', items: { $ref: '#/definitions/User' }, definitions: { User: { … } } }
+```
+
+[Refinements](#refinements) and other custom checks are left out, so the schema may allow values that the shape rejects.
+If a shape cannot be represented in JSON Schema,
+[`UnrepresentableError`](https://smikhalevski.github.io/doubter/classes/json-schema.UnrepresentableError.html) is
+thrown. Use the `replacer` option to provide a schema:
+
+```ts
+toJSONSchema(d.date(), {
+  replacer: (shape, schema) => (shape instanceof d.DateShape ? { type: 'string', format: 'date-time' } : schema),
+});
+// ⮕ { $schema: '…', type: 'string', format: 'date-time' }
+```
+
+Create a shape from a JSON Schema. Types aren't inferred from the schema, so provide them explicitly:
+
+```ts
+const shape = fromJSONSchema<{ name: string }>({
+  type: 'object',
+  properties: { name: { type: 'string', minLength: 1 } },
+  required: ['name'],
+});
+// ⮕ Shape<{ name: string }>
+
+shape.parse({ name: '' });
+// ❌ ValidationError: string.min at /name: Must have the minimum length of 1
+```
+
+`uri` is the only format that is checked, other formats are preserved as [annotations](#annotations-and-metadata). An
+error is thrown if the schema refers to an anchor or another document, or uses `$dynamicRef`, `$recursiveRef`,
+`unevaluatedItems`, or `unevaluatedProperties`.
+
 # Localization
 
 All shape factories and built-in checks support custom issue messages:
@@ -2647,7 +2728,7 @@ The table below compares Doubter with its peers. Ajv schemas are written in JSON
 <tr><td nowrap><a href="https://github.com/standard-schema/standard-schema#readme">Standard Schema</a></td><th>🟢</th><th>🟢</th><th>🟢</th><th>🟢</th><th>🔴</th></tr>
 <tr><td nowrap><a href="#recommended-plugins">String formats</a>                           </td><th nowrap><sup>&numsp;</sup> 🌕 <sup><a href="#peers-note-9">9</a></sup></th><th>🟢</th><th>🟢</th><th>🔴</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup><a href="#peers-note-10">10</a></sup></th></tr>
 <tr><td nowrap><a href="#compiled-shapes">Compiled shapes</a>                              </td><th>🟢</th><th>🟢</th><th>🔴</th><th>🔴</th><th>🟢</th></tr>
-<tr><td nowrap>JSON Schema conversion                                                      </td><th>🔴</th><th>🟢</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup><a href="#peers-note-10">10</a></sup></th><th>🔴</th><th>🟢</th></tr>
+<tr><td nowrap><a href="#json-schema">JSON Schema conversion</a>                           </td><th>🟢</th><th>🟢</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup><a href="#peers-note-10">10</a></sup></th><th>🔴</th><th>🟢</th></tr>
 <tr><td nowrap><a href="#localization">Built-in translations</a>                           </td><th>🔴</th><th>🟢</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup><a href="#peers-note-10">10</a></sup></th><th>🔴</th><th nowrap><sup>&numsp;&numsp;</sup> 🌕 <sup><a href="#peers-note-10">10</a></sup></th></tr>
 
 </tbody>

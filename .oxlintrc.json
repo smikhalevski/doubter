@@ -15,6 +15,7 @@
       "rules": {
         "no-sparse-arrays": "off",
         "unicorn/no-new-array": "off",
+        "unicorn/no-thenable": "off",
         "typescript/no-duplicate-enum-values": "off"
       }
     }

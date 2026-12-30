@@ -12,6 +12,13 @@ export function unique<T>(values: readonly T[]): readonly T[] {
 }
 
 /**
+ * Returns the array as is, or wraps the value into an array.
+ */
+export function toArray<T>(value: T | readonly T[]): readonly T[] {
+  return Array.isArray(value) ? value : [value as T];
+}
+
+/**
  * Converts the key to a number if it represents a valid array index, or returns -1 if the key isn't an index.
  */
 export function toArrayIndex(key: any): number {

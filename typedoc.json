@@ -11,7 +11,7 @@
   "navigation": {
     "includeFolders": false
   },
-  "entryPoints": ["./src/main/index.ts", "./src/main/utils.ts", "./src/main/plugin/*.ts"],
+  "entryPoints": ["./src/main/index.ts", "./src/main/json-schema.ts", "./src/main/utils.ts", "./src/main/plugin/*.ts"],
   "groupOrder": [
     "DSL",
     "Shapes",

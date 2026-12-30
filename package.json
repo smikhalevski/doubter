@@ -11,6 +11,7 @@
       "default": "./index.js"
     },
     "./core": "./core.js",
+    "./json-schema": "./json-schema.js",
     "./utils": "./utils.js",
     "./plugin/aot": "./plugin/aot.js",
     "./plugin/array-essentials": "./plugin/array-essentials.js",
