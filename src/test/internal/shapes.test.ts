@@ -1,6 +1,38 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import * as d from '../../main/index.ts';
-import { addCheckOperation, CheckOperation, reduceMaxIssues, unshiftIssuesPath } from '../../main/internal/shapes.ts';
+import {
+  addCheckOperation,
+  cacheMessage,
+  CheckOperation,
+  reduceMaxIssues,
+  unshiftIssuesPath,
+} from '../../main/internal/shapes.ts';
+
+describe('cacheMessage', () => {
+  test('returns a string as is', () => {
+    expect(cacheMessage('aaa')).toBe('aaa');
+  });
+
+  test('renders the message for the first issue only', () => {
+    const messageMock = vi.fn(issue => 'aaa' + issue.param);
+    const message = cacheMessage(messageMock) as d.MessageCallback;
+
+    expect(message({ code: 'xxx', param: 111 }, {})).toBe('aaa111');
+    expect(message({ code: 'xxx', param: 111 }, {})).toBe('aaa111');
+    expect(messageMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('renders the message for each issue if the param is mutable', () => {
+    const message = cacheMessage(issue => 'aaa' + issue.param.key1, true) as d.MessageCallback;
+    const param = { key1: 111 };
+
+    expect(message({ code: 'xxx', param }, {})).toBe('aaa111');
+
+    param.key1 = 222;
+
+    expect(message({ code: 'xxx', param }, {})).toBe('aaa222');
+  });
+});
 
 describe('addCheckOperation', () => {
   test('adds an operation that raises an issue if the predicate returns false', () => {
@@ -11,6 +43,28 @@ describe('addCheckOperation', () => {
       ok: false,
       issues: [{ code: 'aaa', input: -222, message: 'bbb', param: 111 }],
     });
+  });
+
+  test('renders the default message once, and the custom message for each issue', () => {
+    const messageMock1 = vi.fn(() => 'aaa');
+    const messageMock2 = vi.fn(issue => 'bbb' + issue.input);
+
+    const shape1 = addCheckOperation(d.number(), 'xxx', messageMock1, 111, undefined, () => false);
+    const shape2 = addCheckOperation(d.number(), 'xxx', messageMock1, 111, messageMock2, () => false);
+
+    expect(shape1.try(222)).toEqual({ ok: false, issues: [{ code: 'xxx', input: 222, message: 'aaa', param: 111 }] });
+    expect(shape1.try(333)).toEqual({ ok: false, issues: [{ code: 'xxx', input: 333, message: 'aaa', param: 111 }] });
+    expect(shape2.try(222)).toEqual({
+      ok: false,
+      issues: [{ code: 'xxx', input: 222, message: 'bbb222', param: 111 }],
+    });
+    expect(shape2.try(333)).toEqual({
+      ok: false,
+      issues: [{ code: 'xxx', input: 333, message: 'bbb333', param: 111 }],
+    });
+
+    expect(messageMock1).toHaveBeenCalledTimes(1);
+    expect(messageMock2).toHaveBeenCalledTimes(2);
   });
 
   test('returns the clone of the shape', () => {

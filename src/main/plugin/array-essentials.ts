@@ -11,6 +11,7 @@
  * @module plugin/array-essentials
  */
 
+import { NEVER } from '../coerce/never.ts';
 import {
   CODE_ARRAY_INCLUDES,
   CODE_ARRAY_MAX,
@@ -19,7 +20,7 @@ import {
   MESSAGE_ARRAY_MAX,
   MESSAGE_ARRAY_MIN,
 } from '../constants.ts';
-import { addCheckOperation } from '../internal/shapes.ts';
+import { addCheckOperation, defaultParseOptions, singleIssueParseOptions } from '../internal/shapes.ts';
 import { ArrayShape } from '../shape/ArrayShape.ts';
 import type { AnyShape } from '../shape/Shape.ts';
 import { Shape } from '../shape/Shape.ts';
@@ -123,8 +124,10 @@ ArrayShape.prototype.includes = function (param, issueOptions) {
 
   if (param.isAsync) {
     const callback: OperationCallback<Promise<Result>, unknown[], Shape> = async (value, param, options) => {
+      const paramOptions = options === defaultParseOptions ? singleIssueParseOptions : options;
+
       for (let i = 0; i < value.length; ++i) {
-        if ((await param.tryAsync(value[i], options)).ok) {
+        if ((await param.parseOrDefaultAsync(value[i], NEVER, paramOptions)) !== NEVER) {
           return null;
         }
       }
@@ -136,8 +139,11 @@ ArrayShape.prototype.includes = function (param, issueOptions) {
   }
 
   const callback: OperationCallback<Result, unknown[], Shape> = (value, param, options) => {
+    // Issues of elements aren't used, so one is enough
+    const paramOptions = options === defaultParseOptions ? singleIssueParseOptions : options;
+
     for (let i = 0; i < value.length; ++i) {
-      if (param.try(value[i], options).ok) {
+      if (param.parseOrDefault(value[i], NEVER, paramOptions) !== NEVER) {
         return null;
       }
     }

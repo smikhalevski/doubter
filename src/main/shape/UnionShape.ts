@@ -2,7 +2,7 @@ import { CODE_TYPE_UNION, MESSAGE_TYPE_UNION } from '../constants.ts';
 import { unique } from '../internal/arrays.ts';
 import { isArray, isObject } from '../internal/lang.ts';
 import { defineReadonlyProperty } from '../internal/objects.ts';
-import { areAsyncShapes, toDeepPartialShape } from '../internal/shapes.ts';
+import { areAsyncShapes, MAX_COMPARISON_COUNT, toDeepPartialShape } from '../internal/shapes.ts';
 import { isType } from '../internal/types.ts';
 import { Type } from '../Type.ts';
 import type { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.ts';
@@ -173,7 +173,7 @@ export interface Discriminator {
   key: string;
 
   /**
-   * Values for each shape.
+   * Values for each object shape.
    */
   valueGroups: Array<ReadonlyArray<unknown>>;
 }
@@ -198,16 +198,10 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
     undefined: emptyArray,
   };
 
-  const objectShapes: ObjectShapeLike[] = [];
   const bucketNames = Object.keys(buckets);
 
   for (let i = 0; i < shapes.length; ++i) {
     const shape = shapes[i];
-
-    if (shape instanceof ObjectShape) {
-      objectShapes.push(shape);
-    }
-
     const { inputs } = shape;
     const typeNames = inputs[0] === Type.UNKNOWN ? bucketNames : unique(inputs.map(input => Type.of(input).name));
 
@@ -216,10 +210,15 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
     }
   }
 
-  let discriminator;
+  const objectShapes = getObjectShapes(shapes);
+  const isObjectUnion = objectShapes.length === shapes.length;
+  const discriminator = getDiscriminator(shapes);
 
-  if (objectShapes.length !== shapes.length) {
-    // Mixed shape types in the union
+  if (discriminator === null) {
+    if (isObjectUnion) {
+      return input => (isObject(input) ? objectShapes : emptyArray);
+    }
+
     return input => {
       const type = Type.of(input);
 
@@ -228,13 +227,18 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
     };
   }
 
-  if (objectShapes.length > 1 && (discriminator = getDiscriminator(objectShapes)) !== null) {
-    // Discriminated object union
-    return createDiscriminatorLookup(objectShapes, discriminator);
+  const lookupObject = createDiscriminatorLookup(objectShapes, discriminator);
+
+  if (isObjectUnion) {
+    return lookupObject;
   }
 
-  // Non-discriminated object union
-  return input => (isObject(input) ? objectShapes : emptyArray);
+  return input => {
+    const type = Type.of(input);
+
+    // A type that is passed as an input is an object
+    return type === Type.OBJECT || type === input ? lookupObject(input) : buckets[type.name];
+  };
 }
 
 /**
@@ -242,63 +246,61 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
  */
 export function createDiscriminatorLookup(shapes: ObjectShapeLike[], discriminator: Discriminator): LookupCallback {
   const { key, valueGroups } = discriminator;
-  const shapeGroups: [ObjectShapeLike][] = [];
+  const shapesByValue = new Map<unknown, readonly AnyShape[]>();
   const emptyArray: AnyShape[] = [];
 
   for (let i = 0; i < shapes.length; ++i) {
-    shapeGroups.push([shapes[i]]);
-  }
+    const shapeGroup = [shapes[i]];
 
-  // If each shape has a single value associated with it then indexOf is used for lookup
-  let shapeValues: unknown[] | null = [];
-
-  for (let i = 0; i < valueGroups.length; ++i) {
-    const values = valueGroups[i];
-
-    if (values.length !== 1 || values[0] !== values[0]) {
-      // NaN cannot be used with indexOf
-      shapeValues = null;
-      break;
+    for (let j = 0; j < valueGroups[i].length; ++j) {
+      shapesByValue.set(valueGroups[i][j], shapeGroup);
     }
-
-    shapeValues.push(values[0]);
   }
 
-  if (shapeValues !== null) {
-    return input => {
-      let index;
-
-      if (isObject(input) && (index = shapeValues!.indexOf(input[key])) !== -1) {
-        return shapeGroups[index];
-      }
-
-      return emptyArray;
-    };
+  // NaN cannot be used with indexOf
+  if (shapesByValue.size > MAX_COMPARISON_COUNT || shapesByValue.has(NaN)) {
+    return input => (isObject(input) && shapesByValue.get(input[key])) || emptyArray;
   }
+
+  const values = Array.from(shapesByValue.keys());
+  const shapeGroups = Array.from(shapesByValue.values());
 
   return input => {
-    if (isObject(input)) {
-      const value = input[key];
+    const index = isObject(input) ? values.indexOf(input[key]) : -1;
 
-      for (let i = 0; i < valueGroups.length; ++i) {
-        if (valueGroups[i].includes(value)) {
-          return shapeGroups[i];
-        }
-      }
-    }
-
-    return emptyArray;
+    return index === -1 ? emptyArray : shapeGroups[index];
   };
+}
+
+/**
+ * Returns object shapes of the union, a {@link Discriminator} is used to pick one of them.
+ */
+export function getObjectShapes(shapes: readonly AnyShape[]): ObjectShapeLike[] {
+  return shapes.filter(shape => shape instanceof ObjectShape);
+}
+
+/**
+ * Returns `true` if the union applies the shape to plain objects.
+ */
+export function acceptsObjects({ inputs }: AnyShape): boolean {
+  return inputs[0] === Type.UNKNOWN || inputs.some(input => Type.of(input) === Type.OBJECT);
 }
 
 /**
  * Discriminator conforms the following rules:
  *
- * - A key that is common for all provided object shapes;
+ * - There are several object shapes in the union, and other shapes don't accept objects;
+ * - A key that is common for all object shapes;
  * - Values that correspond to the key are discrete;
  * - Values uniquely identify each shape.
  */
-export function getDiscriminator(shapes: ObjectShapeLike[]): Discriminator | null {
+export function getDiscriminator(unionShapes: readonly AnyShape[]): Discriminator | null {
+  const shapes = getObjectShapes(unionShapes);
+
+  if (shapes.length < 2 || shapes.length !== unionShapes.filter(acceptsObjects).length) {
+    return null;
+  }
+
   const { keys } = shapes[0];
   const seenValues = new Set();
   const valueGroups = [];

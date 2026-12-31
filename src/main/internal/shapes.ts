@@ -37,12 +37,18 @@ type ApplyOperations = (
 ) => Result | Promise<Result>;
 
 /**
+ * The maximum number of values that are compared one by one. If there are more values, a lookup is faster.
+ */
+export const MAX_COMPARISON_COUNT = 12;
+
+/**
  * Nonce is required to distinguish parallel invocations of async parsing.
  */
 let nonce = -1;
 
 export function nextNonce(): number {
-  return ++nonce;
+  // The mask keeps the nonce a small integer, since engines are slower with larger numbers
+  return (nonce = (nonce + 1) & 0x3fffffff);
 }
 
 /**
@@ -301,12 +307,28 @@ export class AlterOperation implements Operation {
 }
 
 /**
+ * Returns the message that is rendered for the first issue and then reused.
+ *
+ * @param message The default issue message. Must depend only on the issue param.
+ * @param isMutable `true` if the issue param can be changed later, so the message must be rendered for each issue.
+ */
+export function cacheMessage(message: Message, isMutable = false): Message {
+  if (isMutable || typeof message !== 'function') {
+    return message;
+  }
+
+  let cachedMessage: unknown;
+
+  return (issue, options) => (cachedMessage ??= message(issue, options));
+}
+
+/**
  * Adds {@link CheckOperation} to the shape.
  *
  * @param shape The shape to which the operation is added.
  * @param code The type of the operation, and the code of the issue.
- * @param message The default issue message.
- * @param param The param of the operation and the issue.
+ * @param message The default issue message. Must depend only on the param.
+ * @param param The param of the operation and the issue. Must not change later, since the default message is rendered once.
  * @param issueOptions The issue options or the issue message.
  * @param predicate Returns `true` if the output is valid. Must not have side effects.
  */
@@ -318,8 +340,10 @@ export function addCheckOperation<TShape extends Shape>(
   issueOptions: IssueOptions | Message | undefined,
   predicate: (value: InferOutput<TShape>) => boolean
 ): TShape {
+  const cachedMessage = cacheMessage(message);
+
   const callback: OperationCallback<Result> = (value, param, options) =>
-    predicate(value) ? null : [createIssue(code, value, message, param, options, issueOptions)];
+    predicate(value) ? null : [createIssue(code, value, cachedMessage, param, options, issueOptions)];
 
   return shape['_addOperation'](new CheckOperation(code, param, callback, predicate));
 }

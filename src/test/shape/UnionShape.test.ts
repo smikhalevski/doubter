@@ -5,11 +5,13 @@ import {
   ArrayShape,
   BooleanShape,
   ConstShape,
+  DateShape,
   EnumShape,
   IntersectionShape,
   NeverShape,
   NumberShape,
   ObjectShape,
+  ReadonlyShape,
   Shape,
   StringShape,
   UnionShape,
@@ -126,6 +128,30 @@ describe('UnionShape', () => {
     expect(shape.try({ type: 'bbb' })).toEqual({
       ok: false,
       issues: [{ code: 'yyy' }],
+    });
+  });
+
+  test('raises issues of a single object shape if other shapes do not accept objects', () => {
+    const shape1 = new ObjectShape({ type: new ConstShape('aaa') }, null).check(() => [{ code: 'xxx' }]);
+    const shape2 = new ObjectShape({ type: new ConstShape('bbb') }, null).check(() => [{ code: 'yyy' }]);
+
+    const shape = new UnionShape([shape1, new ConstShape(null), shape2]);
+
+    expect(shape.parse(null)).toBeNull();
+    expect(shape.try({ type: 'bbb' })).toEqual({
+      ok: false,
+      issues: [{ code: 'yyy' }],
+    });
+    expect(shape.try({ type: 'ccc' })).toEqual({
+      ok: false,
+      issues: [
+        {
+          code: CODE_TYPE_UNION,
+          input: { type: 'ccc' },
+          message: MESSAGE_TYPE_UNION,
+          param: { inputs: [Type.OBJECT, null], issueGroups: null },
+        },
+      ],
     });
   });
 
@@ -434,6 +460,37 @@ describe('getDiscriminator', () => {
     ).toBeNull();
   });
 
+  test('returns the discriminator of object shapes if other shapes do not accept objects', () => {
+    expect(
+      getDiscriminator([
+        new ObjectShape({ type: new ConstShape('aaa') }, null),
+        new ConstShape(null),
+        new ObjectShape({ type: new ConstShape('bbb') }, null),
+        new DateShape(),
+      ])
+    ).toEqual({
+      key: 'type',
+      valueGroups: [['aaa'], ['bbb']],
+    });
+  });
+
+  test('returns null if there is another shape that accepts objects', () => {
+    const shape1 = new ObjectShape({ type: new ConstShape('aaa') }, null);
+    const shape2 = new ObjectShape({ type: new ConstShape('bbb') }, null);
+
+    expect(getDiscriminator([shape1, shape2, new Shape()])).toBeNull();
+    expect(getDiscriminator([shape1, shape2, new ReadonlyShape(shape1)])).toBeNull();
+    expect(getDiscriminator([shape1, shape2, new EnumShape([111, {}])])).toBeNull();
+  });
+
+  test('returns null if there are not enough object shapes', () => {
+    const shape = new ObjectShape({ type: new ConstShape('aaa') }, null);
+
+    expect(getDiscriminator([])).toBeNull();
+    expect(getDiscriminator([shape])).toBeNull();
+    expect(getDiscriminator([shape, new StringShape()])).toBeNull();
+  });
+
   test('works with composite shapes', () => {
     expect(
       getDiscriminator([
@@ -479,6 +536,33 @@ describe('createDiscriminatorLookup', () => {
     expect(lookup({ type: 'aaa' })[0]).toBe(shape1);
     expect(lookup({ type: 111 })[0]).toBe(shape2);
   });
+
+  test('returns lookup for many values', () => {
+    const shapes: ObjectShape<any, null>[] = [];
+
+    for (let i = 0; i < 20; ++i) {
+      shapes.push(new ObjectShape({ type: new ConstShape(i) }, null));
+    }
+
+    const lookup = createDiscriminatorLookup(shapes, getDiscriminator(shapes)!);
+
+    expect(lookup({ type: 0 })[0]).toBe(shapes[0]);
+    expect(lookup({ type: 19 })[0]).toBe(shapes[19]);
+    expect(lookup({ type: 20 }).length).toBe(0);
+    expect(lookup(19).length).toBe(0);
+  });
+
+  test('returns lookup for NaN', () => {
+    const shape1 = new ObjectShape({ type: new ConstShape(NaN) }, null);
+    const shape2 = new ObjectShape({ type: new ConstShape(undefined) }, null);
+
+    const lookup = createDiscriminatorLookup([shape1, shape2], getDiscriminator([shape1, shape2])!)!;
+
+    expect(lookup({ type: NaN })[0]).toBe(shape1);
+    expect(lookup({})[0]).toBe(shape2);
+    expect(lookup({ type: 111 }).length).toBe(0);
+    expect(lookup(undefined).length).toBe(0);
+  });
 });
 
 describe('createLookup', () => {
@@ -505,6 +589,36 @@ describe('createLookup', () => {
 
     expect(new UnionShape([shape1, shape2]).parse(Type.UNKNOWN)).toBe(Type.UNKNOWN);
     expect(new UnionShape([shape1, new NumberShape()]).try(Type.UNKNOWN).ok).toBe(false);
+  });
+
+  test('uses the discriminator of object shapes if other shapes do not accept objects', () => {
+    const shape1 = new ObjectShape({ type: new ConstShape('aaa') }, null);
+    const shape2 = new ObjectShape({ type: new ConstShape('bbb') }, null);
+    const shape3 = new DateShape();
+    const shape4 = new StringShape();
+
+    const lookup = createLookup([shape1, shape2, shape3, shape4]);
+
+    expect(lookup({ type: 'aaa' })).toEqual([shape1]);
+    expect(lookup({ type: 'bbb' })).toEqual([shape2]);
+    expect(lookup({ type: 'ccc' }).length).toBe(0);
+    expect(lookup(Object.assign(new Date(), { type: 'aaa' }))).toEqual([shape3]);
+    expect(lookup('aaa')).toEqual([shape4]);
+    expect(lookup(111).length).toBe(0);
+
+    // A type that is passed as an input is an object
+    expect(lookup(Type.STRING).length).toBe(0);
+  });
+
+  test('does not use the discriminator if another shape accepts objects', () => {
+    const shape1 = new ObjectShape({ type: new ConstShape('aaa') }, null);
+    const shape2 = new ObjectShape({ type: new ConstShape('bbb') }, null);
+    const shape3 = new Shape();
+
+    const lookup = createLookup([shape1, shape2, shape3]);
+
+    expect(lookup({ type: 'bbb' })).toEqual([shape1, shape2, shape3]);
+    expect(lookup('aaa')).toEqual([shape3]);
   });
 
   test('shapes with unknown inputs are matched with any input', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { CODE_TYPE_ENUM } from '../../main/constants.ts';
 import type { Err } from '../../main/index.ts';
 import { EnumShape } from '../../main/index.ts';
@@ -138,6 +138,69 @@ describe('EnumShape', () => {
     });
   });
 
+  test('renders the default message once', () => {
+    const nameMock = vi.fn(() => 'aaa');
+
+    const shape = new EnumShape(['bbb', Object.defineProperty(() => undefined, 'name', { get: nameMock })]);
+
+    expect(shape.try(111).ok).toBe(false);
+    expect(shape.try(222).ok).toBe(false);
+    expect(nameMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('the default message shows the current state of an object', () => {
+    const value = { key1: 111 };
+    const shape = new EnumShape(['aaa', value]);
+
+    expect(shape.try('bbb')).toEqual({
+      ok: false,
+      issues: [
+        {
+          code: CODE_TYPE_ENUM,
+          input: 'bbb',
+          message: 'Must be equal to one of: "aaa", { key1: 111 }',
+          param: ['aaa', value],
+        },
+      ],
+    });
+
+    value.key1 = 222;
+
+    expect(shape.try('bbb')).toEqual({
+      ok: false,
+      issues: [
+        {
+          code: CODE_TYPE_ENUM,
+          input: 'bbb',
+          message: 'Must be equal to one of: "aaa", { key1: 222 }',
+          param: ['aaa', value],
+        },
+      ],
+    });
+  });
+
+  test('changes of the source array do not affect the shape', () => {
+    const source = ['aaa', 'bbb'];
+    const shape = new EnumShape(source);
+
+    source.push('ccc');
+
+    expect(shape.values).toEqual(['aaa', 'bbb']);
+    expect(shape.inputs).toEqual(['aaa', 'bbb']);
+    expect(shape.parseOrDefault('ccc')).toBe(undefined);
+    expect(shape.try('ccc')).toEqual({
+      ok: false,
+      issues: [
+        {
+          code: CODE_TYPE_ENUM,
+          input: 'ccc',
+          message: 'Must be equal to one of: "aaa", "bbb"',
+          param: ['aaa', 'bbb'],
+        },
+      ],
+    });
+  });
+
   describe('coerce', () => {
     test('detects types coercible to numeric enum value', () => {
       expect(new EnumShape(NumberMockEnum).coerce().inputs).toEqual([
@@ -204,6 +267,40 @@ describe('EnumShape', () => {
       expect(new EnumShape([111, 222]).coerce().try([[111]]).ok).toBe(false);
       expect(new EnumShape({ AAA: 'aaa' }).coerce().try([['aaa']]).ok).toBe(false);
       expect(new EnumShape({ AAA: 'aaa' }).coerce().try([['AAA']]).ok).toBe(false);
+    });
+
+    test('coerces the input once if values have the same type', () => {
+      const input = new String('333');
+      const valueOfMock = (input.valueOf = vi.fn(() => '333'));
+
+      expect(new EnumShape([111, 222, 333]).coerce().parse(input)).toBe(333);
+      expect(valueOfMock).toHaveBeenCalledTimes(1);
+
+      expect(new EnumShape([111, NaN]).coerce().parse(new Number(NaN))).toBe(NaN);
+      expect(new EnumShape([111, 222]).coerce().try('333').ok).toBe(false);
+      expect(new EnumShape([111, 222]).coerce().try('aaa').ok).toBe(false);
+    });
+
+    test('coerces to the first suitable value if values have different types', () => {
+      const shape = new EnumShape([111, 'aaa', true, '222', 222]).coerce();
+
+      expect(shape.parse('111')).toBe(111);
+      expect(shape.parse(new String('aaa'))).toBe('aaa');
+      expect(shape.parse('true')).toBe(true);
+      expect(shape.parse(BigInt(222))).toBe('222');
+      expect(shape.try('bbb').ok).toBe(false);
+    });
+
+    test('coerces to dates and wrapped primitive values', () => {
+      const value1 = new Date(111);
+      const value2 = new Date(222);
+      const value3 = new String('aaa');
+
+      const shape = new EnumShape([value1, value2, value3]).coerce();
+
+      expect(shape.parse(222)).toBe(value2);
+      expect(shape.parse('aaa')).toBe(value3);
+      expect(shape.try(333).ok).toBe(false);
     });
 
     test('coerces only keys of a numeric enum', () => {

@@ -1836,6 +1836,49 @@ describe('DenyShape', () => {
     });
   });
 
+  test('renders the default message once', () => {
+    const nameMock = vi.fn(() => 'aaa');
+
+    const deniedValue = Object.defineProperty(() => undefined, 'name', { get: nameMock });
+
+    const shape = new DenyShape(new Shape(), deniedValue);
+
+    expect(shape.try(deniedValue).ok).toBe(false);
+    expect(shape.try(deniedValue).ok).toBe(false);
+    expect(nameMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('the default message shows the current state of an object', () => {
+    const deniedValue = { key1: 111 };
+    const shape = new DenyShape(new Shape(), deniedValue);
+
+    expect(shape.try(deniedValue)).toEqual({
+      ok: false,
+      issues: [
+        {
+          code: CODE_ANY_DENY,
+          input: deniedValue,
+          message: 'Must not be equal to { key1: 111 }',
+          param: deniedValue,
+        },
+      ],
+    });
+
+    deniedValue.key1 = 222;
+
+    expect(shape.try(deniedValue)).toEqual({
+      ok: false,
+      issues: [
+        {
+          code: CODE_ANY_DENY,
+          input: deniedValue,
+          message: 'Must not be equal to { key1: 222 }',
+          param: deniedValue,
+        },
+      ],
+    });
+  });
+
   test('raises an issue if an output is denied', () => {
     const shape = new DenyShape(
       new Shape().convert(() => 111),
@@ -2003,6 +2046,21 @@ describe('CatchShape', () => {
     });
   });
 
+  test('stops at the first issue if the fallback is not a callback', () => {
+    const valueShape = new MockShape();
+    const objectShape = new ObjectShape({ key1: new StringShape(), key2: valueShape }, null);
+
+    expect(new CatchShape(objectShape, 'aaa').parse({ key1: 111 })).toBe('aaa');
+    expect(valueShape._apply).not.toHaveBeenCalled();
+
+    expect(new CatchShape(objectShape, () => 'aaa').parse({ key1: 111 })).toBe('aaa');
+    expect(valueShape._apply).toHaveBeenCalledTimes(1);
+
+    expect(new CatchShape(objectShape, 'aaa').parse({ key1: 111 }, { context: 222 })).toBe('aaa');
+    expect(valueShape._apply).toHaveBeenCalledTimes(2);
+    expect(valueShape._apply).toHaveBeenNthCalledWith(2, undefined, { context: 222 }, expect.any(Number));
+  });
+
   describe('inputs', () => {
     test('returns inputs of the underlying shape', () => {
       expect(new CatchShape(new StringShape(), 'aaa').inputs).toEqual([Type.STRING]);
@@ -2024,6 +2082,18 @@ describe('CatchShape', () => {
 
     test('returns the result of a fallback callback if parsing fails', async () => {
       await expect(new CatchShape(new StringShape(), () => 'aaa').parseAsync(111)).resolves.toBe('aaa');
+    });
+
+    test('stops at the first issue if the fallback is not a callback', async () => {
+      const valueShape = new AsyncMockShape();
+      const applySpy = vi.spyOn(valueShape, '_applyAsync');
+      const objectShape = new ObjectShape({ key1: new StringShape(), key2: valueShape }, null);
+
+      await expect(new CatchShape(objectShape, 'aaa').parseAsync({ key1: 111 })).resolves.toBe('aaa');
+      expect(applySpy).not.toHaveBeenCalled();
+
+      await expect(new CatchShape(objectShape, () => 'aaa').parseAsync({ key1: 111 })).resolves.toBe('aaa');
+      expect(applySpy).toHaveBeenCalledTimes(1);
     });
 
     test('returns a fallback value if an async shape raises issues', async () => {
@@ -2090,6 +2160,20 @@ describe('ExcludeShape', () => {
     });
   });
 
+  test('stops at the first issue of the excluded shape', () => {
+    const valueShape = new MockShape();
+    const excludedShape = new ObjectShape({ key1: new StringShape(), key2: valueShape }, null);
+    const shape = new ExcludeShape(new Shape(), excludedShape);
+    const input = { key1: 111 };
+
+    expect(shape.parse(input)).toBe(input);
+    expect(valueShape._apply).not.toHaveBeenCalled();
+
+    expect(shape.parse(input, { context: 222 })).toBe(input);
+    expect(valueShape._apply).toHaveBeenCalledTimes(1);
+    expect(valueShape._apply).toHaveBeenNthCalledWith(1, undefined, { context: 222 }, expect.any(Number));
+  });
+
   describe('inputs', () => {
     test('returns inputs of the underlying shape', () => {
       expect(new ExcludeShape(new ConstShape('aaa'), new StringShape()).inputs).toEqual(['aaa']);
@@ -2142,6 +2226,16 @@ describe('ExcludeShape', () => {
   describe('async', () => {
     test('returns the output as is if it is not excluded', async () => {
       await expect(new ExcludeShape(new AsyncMockShape(), new StringShape()).parseAsync(222)).resolves.toBe(222);
+    });
+
+    test('stops at the first issue of the excluded shape', async () => {
+      const valueShape = new AsyncMockShape();
+      const applySpy = vi.spyOn(valueShape, '_applyAsync');
+      const excludedShape = new ObjectShape({ key1: new StringShape(), key2: valueShape }, null);
+      const input = { key1: 111 };
+
+      await expect(new ExcludeShape(new Shape(), excludedShape).parseAsync(input)).resolves.toBe(input);
+      expect(applySpy).not.toHaveBeenCalled();
     });
 
     test('does not apply exclusion if an underlying shape raised an issue', async () => {

@@ -74,6 +74,32 @@ test('returns a valid input as is', () => {
   expect(shape.parseOrDefault(input)).toBe(input);
 });
 
+test('returns the default value without raising issues', () => {
+  const messageMock = vi.fn(() => 'aaa');
+  const shape = d.object({ key1: d.string(messageMock), key2: d.number().min(5, messageMock) });
+
+  expect(shape.parseOrDefault({ key1: 'bbb', key2: 5 }, 'ccc')).toEqual({ key1: 'bbb', key2: 5 });
+  expect(shape.parseOrDefault({ key1: 111, key2: 5 }, 'ccc')).toBe('ccc');
+  expect(shape.parseOrDefault({ key1: 'bbb', key2: 1 }, 'ccc')).toBe('ccc');
+  expect(shape.readonly().parseOrDefault({ key1: 111, key2: 5 }, 'ccc')).toBe('ccc');
+  expect(messageMock).not.toHaveBeenCalled();
+
+  expect(getCodes(shape.try({ key1: 111, key2: 1 }))).toEqual([
+    [CODE_TYPE_STRING, ['key1']],
+    ['number.gte', ['key2']],
+  ]);
+  expect(messageMock).toHaveBeenCalledTimes(2);
+});
+
+test('returns the default value only if the input cannot be coerced', () => {
+  const shape = d.const(111).coerce();
+
+  expect(shape.parseOrDefault('111', 222)).toBe(111);
+  expect(shape.parseOrDefault('aaa', 222)).toBe(222);
+  expect(d.object({ key1: shape }).parseOrDefault({ key1: '111' }, 222)).toEqual({ key1: 111 });
+  expect(d.object({ key1: shape }).parseOrDefault({ key1: 'aaa' }, 222)).toBe(222);
+});
+
 describe('operations', () => {
   test('calls callbacks once', () => {
     const cbMock1 = vi.fn(value => value + 'x');
@@ -457,6 +483,50 @@ describe('wrappers', () => {
     expect(shape.deny(333).parse(111)).toBe(222);
   });
 
+  test('excludes values that conform a shape', () => {
+    const shape = d
+      .string()
+      .trim()
+      .not(d.enum(['aaa', 'bbb']));
+
+    expect(shape.parse(' ccc ')).toBe('ccc');
+    expect(shape.parseOrDefault(' ccc ')).toBe('ccc');
+    expect(getCodes(shape.try(' aaa '))).toEqual([['any.exclude', undefined]]);
+    expect(getCodes(shape.try(111))).toEqual([[CODE_TYPE_STRING, undefined]]);
+    expect(d.object({ key1: shape }).parse({ key1: ' ccc ' })).toEqual({ key1: 'ccc' });
+    expect(getCodes(d.object({ key1: shape }).try({ key1: 'bbb' }))).toEqual([['any.exclude', ['key1']]]);
+    expect(d.or([shape, d.number()]).parse('ccc')).toBe('ccc');
+    expect(d.or([shape, d.number()]).try('aaa').ok).toBe(false);
+    expect(shape.not(d.const('ccc')).try('ccc').ok).toBe(false);
+  });
+
+  test('does not change the output with the excluded shape', () => {
+    const shape = d.any().not(d.object({ key1: d.number().coerce().gt(5) }).strip());
+    const input = { key1: '3', key2: 'aaa' };
+
+    expect(shape.parse(input)).toBe(input);
+    expect(shape.try({ key1: '7', key2: 'aaa' }).ok).toBe(false);
+  });
+
+  test('excludes values that can be coerced', () => {
+    const shape = d.string().not(d.const(111).coerce());
+
+    expect(shape.parse('222')).toBe('222');
+    expect(shape.try('111').ok).toBe(false);
+    expect(d.object({ key1: shape }).try({ key1: '111' }).ok).toBe(false);
+  });
+
+  test('calls callbacks of the excluded shape once', () => {
+    const cbMock = vi.fn(value => value === 'aaa');
+    const shape = d.object({ key1: d.string().not(d.string().refine(cbMock)) });
+
+    expect(shape.parse({ key1: 'bbb' })).toEqual({ key1: 'bbb' });
+    expect(cbMock).toHaveBeenCalledTimes(1);
+
+    expect(getCodes(shape.try({ key1: 'aaa' }))).toEqual([['any.exclude', ['key1']]]);
+    expect(cbMock).toHaveBeenCalledTimes(2);
+  });
+
   test('applies each of intersected shapes to the input', () => {
     const shape = d.and([d.any().replace(111, 222), d.any().replace(222, 333)]);
 
@@ -513,6 +583,37 @@ describe('wrappers', () => {
     expect(getCodes(shape.try({ key1: {}, key3: [111] }))).toEqual([[CODE_TYPE_STRING, ['key1', 'key2']]]);
   });
 
+  test('freezes union options, and values of records and arrays', () => {
+    const shape = d.object({ key1: d.string().trim() }).readonly();
+
+    const input1 = { key1: 'aaa' };
+    const input2 = { key1: ' aaa ' };
+
+    const outputs = [
+      d.or([d.string(), shape]).parse(input1),
+      d.or([d.string(), shape]).parse(input2),
+      d.record(shape).parse({ key2: input1 }).key2,
+      d.array(shape.nullable()).parse([null, input2])[1],
+    ];
+
+    for (let i = 0; i < outputs.length; ++i) {
+      expect(outputs[i]).toEqual({ key1: 'aaa' });
+      expect(Object.isFrozen(outputs[i])).toBe(true);
+    }
+
+    expect(input1).toEqual({ key1: 'aaa' });
+    expect(input2).toEqual({ key1: ' aaa ' });
+    expect(Object.isFrozen(input1)).toBe(false);
+    expect(Object.isFrozen(input2)).toBe(false);
+
+    const input3 = [111];
+    const output3 = d.or([d.string(), d.array(d.number()).readonly()]).parse(input3);
+
+    expect(output3).toEqual([111]);
+    expect(Object.isFrozen(output3)).toBe(true);
+    expect(Object.isFrozen(input3)).toBe(false);
+  });
+
   test('does not freeze an object that has a custom prototype and the constructor key', () => {
     const input = Object.create({}, { constructor: { value: Object } });
 
@@ -553,6 +654,19 @@ describe('objects', () => {
   const keys = Array.from({ length: 20 }, (_, index) => 'key' + index);
   const manyKeys = Object.fromEntries(keys.map(key => [key, 'aaa']));
   const manyShapes = Object.fromEntries(keys.map(key => [key, d.string()]));
+
+  test('checks functions, promises, and absent properties', () => {
+    const shape = d.object({ key1: d.fn(), key2: d.promise(), key3: d.never().optional() });
+    const input = { key1: () => undefined, key2: Promise.resolve(111) };
+
+    expect(shape.parse(input)).toBe(input);
+    expect(shape.parseOrDefault(input)).toBe(input);
+    expect(getCodes(shape.try({ key1: 111, key2: 222, key3: 333 }))).toEqual([
+      ['type.function', ['key1']],
+      ['type.promise', ['key2']],
+      ['type.never', ['key3']],
+    ]);
+  });
 
   test('does not change the input', () => {
     const input = Object.freeze({ key1: 'aaa', key3: 'bbb' });
@@ -1115,6 +1229,21 @@ describe('functions', () => {
     expect(cbMock).toHaveBeenNthCalledWith(2, 333, undefined, options);
   });
 
+  test('ensures a strict function that is a property or a union option', () => {
+    const shape = d.fn([d.string()]).strict();
+    const fn = (value: unknown) => value;
+
+    expect(d.object({ key1: shape }).parse({ key1: fn }).key1('aaa')).toBe('aaa');
+    expect(() =>
+      d
+        .object({ key1: shape })
+        .parse({ key1: fn })
+        .key1(111 as any)
+    ).toThrow(d.ValidationError);
+    expect(() => (d.or([d.number(), shape]).parse(fn) as Function)(111)).toThrow(d.ValidationError);
+    expect(d.or([d.number(), d.fn([d.string()])]).parse(fn)).toBe(fn);
+  });
+
   test('does not ensure an async function', () => {
     expect(() => d.fn([d.number().refineAsync(() => Promise.resolve(true))]).ensure(() => undefined)).toThrow(
       new Error(ERROR_ASYNC_SIGNATURE)
@@ -1130,6 +1259,10 @@ describe('unions', () => {
     expect(d.or([d.instanceOf(Object), d.string()]).parse({ key1: 111 })).toEqual({ key1: 111 });
     expect(d.or([d.string().catch('aaa'), d.number()]).parse(111)).toBe(111);
     expect(d.or([d.string().catch('aaa').optional(), d.number()]).parse(111)).toBe(111);
+    expect(d.or([d.object({ key1: d.string() }).catch('aaa'), d.number()]).parse({ key1: 111 })).toBe('aaa');
+    expect(d.or([d.object({ key1: d.string() }).catch('aaa'), d.number()]).try(undefined).ok).toBe(false);
+    expect(d.or([d.object({ key1: d.string() }).nullable(), d.number()]).parse(null)).toBeNull();
+    expect(d.or([d.never(), d.promise(), d.number()]).parse(111)).toBe(111);
   });
 
   test('applies options that replace, deny or pipe the input', () => {
@@ -1142,6 +1275,43 @@ describe('unions', () => {
     expect(getCodes(shape.try(false))).toEqual([['any.deny', undefined]]);
     expect(getCodes(shape.try(1))).toEqual([['number.gte', undefined]]);
     expect(getCodes(shape.try(undefined))).toEqual([[CODE_TYPE_UNION, undefined]]);
+  });
+
+  test('picks an object option by the discriminator', () => {
+    const values = ['aaa', 'bbb', NaN, null, undefined, 111, -0, true, Symbol(), {}, 'ccc', 'ddd', 'eee', 'fff', 222];
+    const shape = new d.UnionShape(values.map(value => d.object({ type: d.const(value), key1: d.const(value) })));
+
+    for (let i = 0; i < values.length; ++i) {
+      const input = { type: values[i], key1: values[i] };
+
+      expect(shape.parse(input)).toBe(input);
+      expect(shape.parseOrDefault(input)).toBe(input);
+      expect(getCodes(shape.try({ type: values[i], key1: 'xxx' }))).toEqual([[CODE_TYPE_CONST, ['key1']]]);
+    }
+
+    expect(getCodes(shape.try({ type: 'xxx', key1: 'xxx' }))).toEqual([[CODE_TYPE_UNION, undefined]]);
+    expect(getCodes(shape.try(null))).toEqual([[CODE_TYPE_UNION, undefined]]);
+    expect(getCodes(shape.try('aaa'))).toEqual([[CODE_TYPE_UNION, undefined]]);
+  });
+
+  test('picks an object option by the discriminator if other options do not accept objects', () => {
+    const shape = d.or([
+      d.object({ type: d.const('aaa'), key1: d.string() }),
+      d.null(),
+      d.object({ type: d.enum(['bbb', 'ccc']), key1: d.number().optional(111) }),
+      d.date(),
+    ]);
+
+    expect(shape.parse(null)).toBeNull();
+    expect(shape.parse({ type: 'aaa', key1: 'xxx' })).toEqual({ type: 'aaa', key1: 'xxx' });
+    expect(shape.parse({ type: 'ccc' })).toEqual({ type: 'ccc', key1: 111 });
+    expect(getCodes(shape.try({ type: 'aaa', key1: 222 }))).toEqual([[CODE_TYPE_STRING, ['key1']]]);
+    expect(getCodes(shape.try({ type: 'ddd' }))).toEqual([[CODE_TYPE_UNION, undefined]]);
+
+    // A date isn't changed by the object option
+    const date = Object.assign(new Date(333), { type: 'ccc' });
+
+    expect(shape.parse(date)).toBe(date);
   });
 
   test('looks up options of a discriminated union by the discriminator that has a fallback', () => {

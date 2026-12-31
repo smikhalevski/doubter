@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { CODE_ARRAY_INCLUDES, CODE_ARRAY_MAX, CODE_ARRAY_MIN, MESSAGE_ARRAY_INCLUDES } from '../../main/constants.ts';
-import { ArrayShape, ConstShape, Shape } from '../../main/index.ts';
+import { ArrayShape, ConstShape, ObjectShape, Shape, StringShape } from '../../main/index.ts';
 
 describe('length', () => {
   test('checks length', () => {
@@ -77,6 +77,25 @@ describe('includes', () => {
         },
       ],
     });
+  });
+
+  test('checks that an array includes an element that is changed by the shape', () => {
+    const shape = new ArrayShape([], new Shape()).includes(new StringShape().convert(() => undefined));
+
+    expect(shape.parse([111, 'aaa'])).toEqual([111, 'aaa']);
+    expect(shape.try([111, 222]).ok).toBe(false);
+  });
+
+  test('stops at the first issue of an element', () => {
+    const cbMock = vi.fn(() => true);
+    const elementShape = new ObjectShape({ key1: new StringShape(), key2: new Shape().refine(cbMock) }, null);
+    const shape = new ArrayShape([], new Shape()).includes(elementShape);
+
+    expect(shape.try([{ key1: 111 }, { key1: 222 }]).ok).toBe(false);
+    expect(cbMock).not.toHaveBeenCalled();
+
+    expect(shape.try([{ key1: 111 }, { key1: 'aaa' }]).ok).toBe(true);
+    expect(cbMock).toHaveBeenCalledTimes(1);
   });
 
   test('checks that an array includes an element that conforms the async shape', async () => {

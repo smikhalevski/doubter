@@ -62,48 +62,40 @@ export function coerceToConst<T>(value: T, input: unknown): T {
 
   const canonicalValue = getCanonicalValue(value);
 
-  let coercedInput;
+  if (canonicalValue instanceof Date) {
+    const date = coerceToDate(input);
 
-  switch (typeof canonicalValue) {
+    return date !== NEVER && date.getTime() === canonicalValue.getTime() ? value : NEVER;
+  }
+
+  return isEqual(coerceToTypeOf(canonicalValue, input), canonicalValue) ? value : NEVER;
+}
+
+/**
+ * Coerces an input value to the type of the given primitive value.
+ *
+ * @param value The primitive value.
+ * @param input The input to coerce.
+ * @returns The coerced input, or {@link NEVER} if coercion isn't possible. An input is returned as is if there's no
+ * coercion to the type.
+ */
+export function coerceToTypeOf(value: unknown, input: unknown): unknown {
+  switch (typeof value) {
     case 'bigint':
-      coercedInput = coerceToBigInt(input);
-      break;
+      return coerceToBigInt(input);
 
     case 'number':
-      coercedInput = (input = getCanonicalValue(input)) !== input ? input : coerceToNumber(input);
-      break;
+      input = getCanonicalValue(input);
+
+      return input !== input ? input : coerceToNumber(input);
 
     case 'string':
-      coercedInput = coerceToString(input);
-      break;
+      return coerceToString(input);
 
     case 'boolean':
-      coercedInput = coerceToBoolean(input);
-      break;
-
-    // Date
-    case 'object':
-      if (
-        value !== null &&
-        value instanceof Date &&
-        (input = coerceToDate(input)) !== NEVER &&
-        (input as Date).getTime() === value.getTime()
-      ) {
-        coercedInput = value;
-      } else {
-        coercedInput = input;
-      }
-
-      break;
+      return coerceToBoolean(input);
 
     default:
-      coercedInput = input;
-      break;
+      return input;
   }
-
-  if (isEqual(coercedInput, canonicalValue)) {
-    return value;
-  }
-
-  return NEVER;
 }

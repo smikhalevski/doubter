@@ -239,7 +239,9 @@ ObjectShape.prototype.nonEmpty = function (issueOptions) {
   return this.minKeyCount(1, issueOptions);
 };
 
-ObjectShape.prototype.allKeys = RecordShape.prototype.allKeys = function (param, issueOptions): any {
+ObjectShape.prototype.allKeys = RecordShape.prototype.allKeys = function (keys, issueOptions): any {
+  const param = keys.slice(0);
+
   return addCheckOperation(this, CODE_OBJECT_ALL_KEYS, MESSAGE_OBJECT_ALL_KEYS, param, issueOptions, value => {
     const keyCount = getDefinedKeyCount(value, param, param.length);
 
@@ -247,7 +249,9 @@ ObjectShape.prototype.allKeys = RecordShape.prototype.allKeys = function (param,
   });
 };
 
-ObjectShape.prototype.notAllKeys = RecordShape.prototype.notAllKeys = function (param, issueOptions): any {
+ObjectShape.prototype.notAllKeys = RecordShape.prototype.notAllKeys = function (keys, issueOptions): any {
+  const param = keys.slice(0);
+
   return addCheckOperation(
     this,
     CODE_OBJECT_NOT_ALL_KEYS,
@@ -258,7 +262,9 @@ ObjectShape.prototype.notAllKeys = RecordShape.prototype.notAllKeys = function (
   );
 };
 
-ObjectShape.prototype.orKeys = RecordShape.prototype.orKeys = function (param, issueOptions): any {
+ObjectShape.prototype.orKeys = RecordShape.prototype.orKeys = function (keys, issueOptions): any {
+  const param = keys.slice(0);
+
   return addCheckOperation(
     this,
     CODE_OBJECT_OR_KEYS,
@@ -269,7 +275,9 @@ ObjectShape.prototype.orKeys = RecordShape.prototype.orKeys = function (param, i
   );
 };
 
-ObjectShape.prototype.xorKeys = RecordShape.prototype.xorKeys = function (param, issueOptions): any {
+ObjectShape.prototype.xorKeys = RecordShape.prototype.xorKeys = function (keys, issueOptions): any {
+  const param = keys.slice(0);
+
   return addCheckOperation(
     this,
     CODE_OBJECT_XOR_KEYS,
@@ -280,7 +288,9 @@ ObjectShape.prototype.xorKeys = RecordShape.prototype.xorKeys = function (param,
   );
 };
 
-ObjectShape.prototype.oxorKeys = RecordShape.prototype.oxorKeys = function (param, issueOptions): any {
+ObjectShape.prototype.oxorKeys = RecordShape.prototype.oxorKeys = function (keys, issueOptions): any {
+  const param = keys.slice(0);
+
   return addCheckOperation(
     this,
     CODE_OBJECT_OXOR_KEYS,

@@ -1,9 +1,10 @@
-import { coerceToConst, getConstCoercibleInputs } from '../coerce/const.ts';
+import { coerceToConst, coerceToTypeOf, getConstCoercibleInputs } from '../coerce/const.ts';
 import { NEVER } from '../coerce/never.ts';
 import { CODE_TYPE_ENUM, MESSAGE_TYPE_ENUM } from '../constants.ts';
 import { unique } from '../internal/arrays.ts';
-import { getCanonicalValue, isArray } from '../internal/lang.ts';
-import { hasOwn } from '../internal/objects.ts';
+import { getCanonicalValue, isArray, isObjectLike } from '../internal/lang.ts';
+import { defineReadonlyProperty, hasOwn } from '../internal/objects.ts';
+import { cacheMessage } from '../internal/shapes.ts';
 import { Type } from '../Type.ts';
 import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
 import { createIssue } from '../utils.ts';
@@ -69,6 +70,28 @@ export class EnumShape<out TValue> extends Shape<TValue> {
     return shape;
   }
 
+  /**
+   * The default issue message.
+   */
+  private get _defaultMessage(): Message {
+    const isMutable = this.values.some(isObjectLike);
+
+    return defineReadonlyProperty(this, '_defaultMessage', cacheMessage(MESSAGE_TYPE_ENUM, isMutable));
+  }
+
+  /**
+   * `true` if all values are primitives of the same type, so an input is coerced once instead of for each value.
+   */
+  private get _isUniform(): boolean {
+    const type = typeof this.values[0];
+
+    return defineReadonlyProperty(
+      this,
+      '_isUniform',
+      type !== 'object' && this.values.every(value => typeof value === type)
+    );
+  }
+
   protected _getInputs(): readonly unknown[] {
     const inputs: unknown[] = this.values.slice(0);
 
@@ -94,14 +117,56 @@ export class EnumShape<out TValue> extends Shape<TValue> {
   protected _apply(input: any, options: ParseOptions, _nonce: number): Result<TValue> {
     let output = input;
 
-    if (
-      !this._valueSet.has(input) &&
-      (!this.isCoercing || (output = coerceToEnum(this.source, this.values, this._valueSet, input)) === NEVER)
-    ) {
-      return [createIssue(CODE_TYPE_ENUM, input, MESSAGE_TYPE_ENUM, this.values, options, this._options)];
+    if (!this._valueSet.has(input) && (!this.isCoercing || (output = this._coerce(input)) === NEVER)) {
+      return [createIssue(CODE_TYPE_ENUM, input, this._defaultMessage, this.values, options, this._options)];
     }
 
     return this._applyOperations(input, output, options, null) as Result;
+  }
+
+  /**
+   * Coerces an input to one of enum values.
+   *
+   * @param input The input that isn't an enum value.
+   * @returns The enum value, or {@link NEVER} if coercion isn't possible.
+   */
+  private _coerce(input: any): any {
+    const { source, values, _valueSet } = this;
+
+    if (isArray(input) && input.length === 1) {
+      input = input[0];
+
+      if (_valueSet.has(input)) {
+        return input;
+      }
+      if (isArray(input)) {
+        // Only one level of arrays is unwrapped
+        return NEVER;
+      }
+    }
+
+    if (!isArray(source) && typeof (input = getCanonicalValue(input)) === 'string' && hasOwn(source, input)) {
+      const value = (source as Record<string, TValue>)[input];
+
+      // Numeric enums also contain a mapping from a value to its key
+      if (_valueSet.has(value)) {
+        return value;
+      }
+    }
+
+    if (this._isUniform) {
+      const value: any = coerceToTypeOf(values[0], input);
+
+      return _valueSet.has(value) ? value : NEVER;
+    }
+
+    for (let i = 0; i < values.length; ++i) {
+      if (coerceToConst(values[i], input) !== NEVER) {
+        return values[i];
+      }
+    }
+
+    return NEVER;
   }
 }
 
@@ -112,7 +177,8 @@ export class EnumShape<out TValue> extends Shape<TValue> {
  */
 export function getEnumValues(source: Record<string, any>): any[] {
   if (isArray(source)) {
-    return unique(source);
+    // The source array can be changed later
+    return unique(source.slice(0));
   }
 
   const values = [];
@@ -127,40 +193,4 @@ export function getEnumValues(source: Record<string, any>): any[] {
   }
 
   return unique(values);
-}
-
-function coerceToEnum<TValue>(
-  source: readonly TValue[] | Record<string, TValue>,
-  values: readonly TValue[],
-  valueSet: ReadonlySet<TValue>,
-  input: any
-): TValue {
-  if (isArray(input) && input.length === 1) {
-    input = input[0];
-
-    if (valueSet.has(input)) {
-      return input;
-    }
-    if (isArray(input)) {
-      // Only one level of arrays is unwrapped
-      return NEVER;
-    }
-  }
-
-  if (!isArray(source) && typeof (input = getCanonicalValue(input)) === 'string' && hasOwn(source, input)) {
-    const value = (source as Record<string, TValue>)[input];
-
-    // Numeric enums also contain a mapping from a value to its key
-    if (valueSet.has(value)) {
-      return value;
-    }
-  }
-
-  for (let i = 0; i < values.length; ++i) {
-    if (coerceToConst(values[i], input) !== NEVER) {
-      return values[i];
-    }
-  }
-
-  return NEVER;
 }

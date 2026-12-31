@@ -286,7 +286,7 @@ function addDefault(shape: AnyShape, defaultValue: unknown): AnyShape {
 
   let isApplied = false;
 
-  return defaultShape.addOperation((value, _param, options) => {
+  return addInternalOperation(defaultShape, (value, _param, options) => {
     if (value !== defaultValue || isApplied) {
       // The default value of a recursive schema can contain itself
       return null;
@@ -587,7 +587,7 @@ function createTupleShape(
   // An array can be shorter than the tuple, so there's a shape for each length
   const shapes = headShapes.map((_shape, index) => new ArrayShape(headShapes.slice(0, index) as [], null));
 
-  return addOperation(new ArrayShape([], new Shape()), (value, _param, options) =>
+  return addInternalOperation(new ArrayShape([], new Shape()), (value, _param, options) =>
     toResult((value.length < shapes.length ? shapes[value.length] : tupleShape).try(value, options))
   );
 }
@@ -711,7 +711,7 @@ function addPatternProperties(
     return shapes.length === 0 && !hasOwn(properties, key) ? [additionalShape] : shapes;
   };
 
-  return addOperation(shape, (value, _param, options) => applyKeyShapes(value, options, getShapes));
+  return addInternalOperation(shape, (value, _param, options) => applyKeyShapes(value, options, getShapes));
 }
 
 /**
@@ -818,7 +818,7 @@ function createConditionalShape(
   const thenShape = createShape(thenSchema, context);
   const elseShape = createShape(elseSchema, context);
 
-  return addOperation(new Shape(), (value, _param, options) =>
+  return addInternalOperation(new Shape(), (value, _param, options) =>
     toResult((ifShape.try(value, singleIssueParseOptions).ok ? thenShape : elseShape).try(value, options))
   );
 }
@@ -827,7 +827,7 @@ function createConditionalShape(
  * Adds an operation to the shape. In contrast to {@link Shape.addOperation}, issues aren't cloned, so the callback must
  * return new issues each time.
  */
-function addOperation<TShape extends Shape>(shape: TShape, callback: OperationCallback<Result>): TShape {
+function addInternalOperation<TShape extends Shape>(shape: TShape, callback: OperationCallback<Result>): TShape {
   return shape['_addOperation']({
     type: callback,
     param: undefined,

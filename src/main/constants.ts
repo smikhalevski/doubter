@@ -121,7 +121,7 @@ export const MESSAGE_TYPE_NEVER: Message = 'Must not be used';
 export const MESSAGE_TYPE_NUMBER: Message = 'Must be a number';
 export const MESSAGE_TYPE_OBJECT: Message = 'Must be an object';
 export const MESSAGE_TYPE_PROMISE: Message = 'Must be a Promise';
-export const MESSAGE_TYPE_TUPLE: Message = issue => 'Must be a tuple of length ' + inspect(issue.param);
+export const MESSAGE_TYPE_TUPLE: Message = issue => 'Must be a tuple of length ' + issue.param;
 export const MESSAGE_TYPE_SET: Message = 'Must be a Set';
 export const MESSAGE_TYPE_STRING: Message = 'Must be a string';
 export const MESSAGE_TYPE_SYMBOL: Message = 'Must be a symbol';

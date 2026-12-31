@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { coerceToConst } from '../../main/coerce/const.ts';
+import { coerceToConst, coerceToTypeOf } from '../../main/coerce/const.ts';
 import { NEVER } from '../../main/index.ts';
 
 describe('coerceToConst', () => {
@@ -58,5 +58,25 @@ describe('coerceToConst', () => {
     expect(coerceToConst(value, [[value]])).toBe(NEVER);
     expect(coerceToConst(111, [[111]])).toBe(NEVER);
     expect(coerceToConst('aaa', [['aaa']])).toBe(NEVER);
+  });
+});
+
+describe('coerceToTypeOf', () => {
+  test('coerces to the type of the value', () => {
+    expect(coerceToTypeOf(BigInt(111), '222')).toEqual(BigInt(222));
+    expect(coerceToTypeOf(111, '222')).toBe(222);
+    expect(coerceToTypeOf(111, new Number(NaN))).toBe(NaN);
+    expect(coerceToTypeOf('aaa', 111)).toBe('111');
+    expect(coerceToTypeOf(true, 'false')).toBe(false);
+  });
+
+  test('returns NEVER if coercion is not possible', () => {
+    expect(coerceToTypeOf(111, 'aaa')).toBe(NEVER);
+    expect(coerceToTypeOf(true, 'aaa')).toBe(NEVER);
+  });
+
+  test('returns an input as is if there is no coercion to the type', () => {
+    expect(coerceToTypeOf(undefined, 'aaa')).toBe('aaa');
+    expect(coerceToTypeOf(Symbol(), 111)).toBe(111);
   });
 });

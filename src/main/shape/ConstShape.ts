@@ -1,7 +1,9 @@
 import { coerceToConst, getConstCoercibleInputs } from '../coerce/const.ts';
 import { NEVER } from '../coerce/never.ts';
 import { CODE_TYPE_CONST, MESSAGE_TYPE_CONST } from '../constants.ts';
-import { isEqual } from '../internal/lang.ts';
+import { isEqual, isObjectLike } from '../internal/lang.ts';
+import { defineReadonlyProperty } from '../internal/objects.ts';
+import { cacheMessage } from '../internal/shapes.ts';
 import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
 import { createIssue } from '../utils.ts';
 import { Shape } from './Shape.ts';
@@ -57,6 +59,13 @@ export class ConstShape<out TValue> extends Shape<TValue> {
     return shape;
   }
 
+  /**
+   * The default issue message.
+   */
+  private get _defaultMessage(): Message {
+    return defineReadonlyProperty(this, '_defaultMessage', cacheMessage(MESSAGE_TYPE_CONST, isObjectLike(this.value)));
+  }
+
   protected _getInputs(): readonly unknown[] {
     const { value } = this;
 
@@ -80,7 +89,7 @@ export class ConstShape<out TValue> extends Shape<TValue> {
     let output = input;
 
     if (!isEqual(input, this.value) && (!this.isCoercing || (output = coerceToConst(this.value, input)) === NEVER)) {
-      return [createIssue(CODE_TYPE_CONST, input, MESSAGE_TYPE_CONST, this.value, options, this._options)];
+      return [createIssue(CODE_TYPE_CONST, input, this._defaultMessage, this.value, options, this._options)];
     }
 
     return this._applyOperations(input, output, options, null) as Result;

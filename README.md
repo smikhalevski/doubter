@@ -2287,27 +2287,27 @@ The bundle size depends on what you import. Sizes are minified and gzipped.
 
 <!-- prettier-ignore -->
 ```ts
-// 4.2 kB
+// 4.3 kB
 import { string } from 'doubter/core';
 
-// 10.1 kB
+// 10.3 kB
 import { string } from 'doubter';
 
-// 7.1 kB
+// 7.3 kB
 import { object, string, number } from 'doubter/core';
 
-// 7.9 kB
+// 8.1 kB
 import { object, string, number } from 'doubter/core';
 import 'doubter/plugin/string-essentials';
 import 'doubter/plugin/number-essentials';
 
-// 13.7 kB, all exports are used
+// 14.0 kB, all exports are used
 import * as d from 'doubter/core';
 
-// 14.6 kB, all exports are used
+// 14.9 kB, all exports are used
 import * as d from 'doubter';
 
-// 19.4 kB, all exports are used
+// 20.0 kB, all exports are used
 import * as d from 'doubter';
 import 'doubter/plugin/aot';
 ```
@@ -2813,7 +2813,7 @@ adminShape.parse({ name: 'Jill', age: 41, role: 'admin' });
 // ✅ adminShape is compiled as well
 ```
 
-Compilation doesn't change the behavior: outputs and issues are the same, and your callbacks are called once per input.
+Compilation doesn't change the behavior: outputs and issues are the same, and your callbacks aren't called twice.
 If the environment forbids `new Function`, for example with a Content Security Policy, shapes aren't compiled and work
 as usual. [Async shapes](#async-shapes) aren't compiled either.
 
@@ -4628,7 +4628,8 @@ const businessShape = d.union([entrepreneurShape, companyShape]);
 ```
 
 `union` would detect that all object shapes in the union have the `businessType` property with distinct values and would
-enable a discriminated union optimization.
+enable a discriminated union optimization. The union can also contain shapes that don't accept objects, such as
+`d.null()`.
 
 Discriminated unions raise fewer issues because only one shape from the union can be applied to an input:
 

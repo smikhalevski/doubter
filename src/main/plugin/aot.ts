@@ -18,7 +18,7 @@ import { NEVER } from '../coerce/never.ts';
 import { coerceToNumber } from '../coerce/number.ts';
 import { coerceToString } from '../coerce/string.ts';
 import { unique } from '../internal/arrays.ts';
-import { isArray, isEqual, isObject, isPlainObject, isValidDate } from '../internal/lang.ts';
+import { isArray, isEqual, isObject, isValidDate } from '../internal/lang.ts';
 import {
   cloneRecord,
   defineReadonlyProperty,
@@ -35,6 +35,7 @@ import {
   concatIssues,
   CustomOperation,
   defaultParseOptions,
+  MAX_COMPARISON_COUNT,
   nextNonce,
   reduceMaxIssues,
   singleIssueParseOptions,
@@ -50,15 +51,18 @@ import { FunctionShape, KEY_RETURN, parseValue } from '../shape/FunctionShape.ts
 import { InstanceShape } from '../shape/InstanceShape.ts';
 import { IntersectionShape } from '../shape/IntersectionShape.ts';
 import { MapShape } from '../shape/MapShape.ts';
+import { NeverShape } from '../shape/NeverShape.ts';
 import { NumberShape } from '../shape/NumberShape.ts';
 import { ObjectShape } from '../shape/ObjectShape.ts';
+import { PromiseShape } from '../shape/PromiseShape.ts';
 import { freezeOutput, ReadonlyShape } from '../shape/ReadonlyShape.ts';
 import { anyKeyShape, RecordShape } from '../shape/RecordShape.ts';
 import { SetShape } from '../shape/SetShape.ts';
-import { CatchShape, ConvertShape, DenyShape, PipeShape, ReplaceShape, Shape } from '../shape/Shape.ts';
+import { CatchShape, ConvertShape, DenyShape, ExcludeShape, PipeShape, ReplaceShape, Shape } from '../shape/Shape.ts';
 import { StringShape } from '../shape/StringShape.ts';
 import { SymbolShape } from '../shape/SymbolShape.ts';
-import { getDiscriminator, UnionShape } from '../shape/UnionShape.ts';
+import type { Discriminator } from '../shape/UnionShape.ts';
+import { acceptsObjects, getDiscriminator, getObjectShapes, UnionShape } from '../shape/UnionShape.ts';
 import type { Issue, Operation, ParseOptions, Result } from '../types.ts';
 import { ValidationError } from '../ValidationError.ts';
 
@@ -70,7 +74,8 @@ import { ValidationError } from '../ValidationError.ts';
 //   the `result` variable, and the `failed` block is left.
 // - An application does the same as Shape._apply, it is used for shapes that cannot be converted.
 //
-// The input that is rejected by a conversion is parsed from scratch by the shape, which raises issues.
+// The input that is rejected by a conversion is parsed from scratch by the shape, which raises issues. If they aren't
+// used, as in Shape.parseOrDefault, then the input is rejected right away.
 
 /**
  * Returns the output of the shape type without side effects, or {@link INVALID} if the input is invalid.
@@ -105,7 +110,7 @@ interface Conversion {
 }
 
 /**
- * The type of primitive values or dates.
+ * The type of values that are checked with a condition.
  */
 interface ValueType {
   ctor: abstract new (...args: any[]) => Shape;
@@ -120,11 +125,6 @@ interface ValueType {
    */
   createConditionSource: (name: string) => string;
 }
-
-/**
- * The maximum number of values that are compared one by one. If there are more values, a lookup is faster.
- */
-const MAX_COMPARISON_COUNT = 12;
 
 /**
  * The marker that is returned if the input is invalid.
@@ -169,7 +169,6 @@ const helpers = {
   isArray,
   isEqual,
   isObject,
-  isPlainObject,
   isValidDate,
   NEVER,
   nextNonce,
@@ -192,6 +191,8 @@ const valueTypes: ValueType[] = [
   { ctor: BigIntShape, coerce: coerceToBigInt, createConditionSource: name => `typeof ${name} === "bigint"` },
   { ctor: DateShape, coerce: coerceToDate, createConditionSource: name => `isValidDate(${name})` },
   { ctor: SymbolShape, coerce: null, createConditionSource: name => `typeof ${name} === "symbol"` },
+  { ctor: PromiseShape, coerce: null, createConditionSource: name => `${name} instanceof Promise` },
+  { ctor: NeverShape, coerce: null, createConditionSource: () => 'false' },
 ];
 
 /**
@@ -358,7 +359,7 @@ function compileMethod(shape: Shape, key: 'parse' | 'try' | 'parseOrDefault'): a
       let result;
 
       failed: {
-        ${createParseSource(shape, refs)}
+        ${createParseSource(shape, refs, key === 'parseOrDefault')}
         ${doneSource}
       }
       ${failedSource}
@@ -429,13 +430,17 @@ function compileEnsure({ argsShape, returnShape, thisShape }: FunctionShape<any,
 /**
  * Returns the source that replaces the `value` variable with the shape output. If there are issues, they are assigned
  * to the `result` variable and the `failed` block is left.
+ *
+ * @param shape The shape that parses the value.
+ * @param refs Values that are available in the source.
+ * @param isSilent If `true` then issues aren't used, so the input that is rejected by a conversion doesn't raise them.
  */
-function createParseSource(shape: Shape, refs: unknown[]): string {
+function createParseSource(shape: Shape, refs: unknown[], isSilent = false): string {
   const { operations } = shape;
 
   if (operations.length === 0) {
     if (isAppliedAs(shape, PipeShape)) {
-      return createParseSource(shape.inputShape, refs) + createParseSource(shape.outputShape, refs);
+      return createParseSource(shape.inputShape, refs, isSilent) + createParseSource(shape.outputShape, refs, isSilent);
     }
 
     if (isAppliedAs(shape, ReplaceShape)) {
@@ -443,7 +448,7 @@ function createParseSource(shape: Shape, refs: unknown[]): string {
         if (${createEqualConditionSource('value', shape.inputValue, refs)}) {
           value = ${toSource(shape.outputValue, refs)};
         } else {
-          ${createParseSource(shape.baseShape, refs)}
+          ${createParseSource(shape.baseShape, refs, isSilent)}
         }`;
     }
 
@@ -458,14 +463,7 @@ function createParseSource(shape: Shape, refs: unknown[]): string {
     }
 
     if (isAppliedAs(shape, ReadonlyShape)) {
-      return `{
-        const input = value;
-        ${createParseSource(shape.baseShape, refs)}
-        value =
-          isObject(value) && value.constructor === Object && Object.getPrototypeOf(value) === Object.prototype
-            ? Object.freeze(value === input ? { ...value } : value)
-            : ${toSource(freezeOutput, refs)}(input, value);
-      }`;
+      return createFreezeSource('value', createParseSource(shape.baseShape, refs, isSilent), refs);
     }
   }
 
@@ -493,6 +491,12 @@ function createParseSource(shape: Shape, refs: unknown[]): string {
     isPure = false;
   }
 
+  let rejectSource = 'break failed;';
+
+  if (!isSilent || source.includes(INEXACT)) {
+    rejectSource = (inputSource && 'value = input;') + createApplySource(toSource(shape, refs) + '._apply');
+  }
+
   return `
     parsed: {
       ${inputSource}
@@ -500,9 +504,27 @@ function createParseSource(shape: Shape, refs: unknown[]): string {
         ${source}
         break parsed;
       }
-      ${inputSource && 'value = input;'}
-      ${createApplySource(toSource(shape, refs) + '._apply')}
+      ${rejectSource}
     }`;
+}
+
+/**
+ * Returns the source that updates the variable and freezes its value. The value that wasn't updated is cloned first.
+ *
+ * Plain objects are frozen in place, since a function call is slower.
+ *
+ * @param name The name of the variable.
+ * @param source The source that updates the variable.
+ * @param refs Values that are available in the source.
+ */
+function createFreezeSource(name: string, source: string, refs: unknown[]): string {
+  return `{
+    const ${name}Input = ${name};
+    ${source}
+    ${name} = isObject(${name}) && ${name}.constructor === Object && Object.getPrototypeOf(${name}) === Object.prototype
+      ? Object.freeze(${name} === ${name}Input ? { ...${name} } : ${name})
+      : ${toSource(freezeOutput, refs)}(${name}Input, ${name});
+  }`;
 }
 
 /**
@@ -752,6 +774,27 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
     return denySource + source + (isChanging(source, name) ? denySource : '');
   }
 
+  if (isAppliedAs(shape, ExcludeShape)) {
+    const excludedName = name + 'Excluded';
+    const source = createConvertSource(shape.excludedShape, excludedName, `break ${excludedName}Checked;`, refs);
+
+    if (source.includes(INEXACT)) {
+      // The excluded shape may accept the output that is rejected by its conversion
+      return UNCONVERTIBLE;
+    }
+
+    return `
+      ${createConvertSource(shape.baseShape, name, reject, refs)}
+      ${excludedName}Checked: {
+        ${createVariableSource(excludedName, name, source)}
+        ${reject}
+      }`;
+  }
+
+  if (isAppliedAs(shape, ReadonlyShape)) {
+    return createFreezeSource(name, createConvertSource(shape.baseShape, name, reject, refs), refs);
+  }
+
   if (isAppliedAs(shape, InstanceShape)) {
     return `if (!(${name} instanceof ${toSource(shape.ctor, refs)})) ${reject}`;
   }
@@ -825,6 +868,10 @@ function createConditionSource(shape: Shape, name: string, refs: unknown[]): str
     return valueType.createConditionSource(name);
   }
 
+  if (isAppliedAs(shape, FunctionShape) && !shape.isStrict) {
+    return `typeof ${name} === "function"`;
+  }
+
   if (isAppliedAs(shape, ConstShape)) {
     return createEqualConditionSource(name, shape.value, refs);
   }
@@ -871,7 +918,7 @@ function acceptsOnlyInputs(shape: Shape): boolean {
 }
 
 /**
- * Returns the type of values that the shape accepts, or `undefined` if it isn't a type of primitive values or dates.
+ * Returns the type of values that the shape accepts, or `undefined` if there's no such type among {@link valueTypes}.
  */
 function getValueType(shape: Shape): ValueType | undefined {
   return valueTypes.find(valueType => isAppliedAs(shape, valueType.ctor));
@@ -973,48 +1020,97 @@ function createObjectConvertSource(shape: ObjectShape<any, any>, refs: unknown[]
  */
 function createUnionConvertSource(shape: UnionShape<any>, refs: unknown[]): string {
   const shapes = unique<Shape>(shape.shapes);
-  const isObjectUnion = shapes.every(optionShape => optionShape instanceof ObjectShape);
-  const discriminator = isObjectUnion && shapes.length > 1 ? getDiscriminator(shapes as ObjectShape<any, any>[]) : null;
+  const discriminator = getDiscriminator(shapes);
+  const optionSources = [];
+
+  if (discriminator !== null) {
+    optionSources.push(createDiscriminatedOptionsSource(shape, getObjectShapes(shapes), discriminator, refs));
+  }
+
+  for (let i = 0; i < shapes.length; ++i) {
+    if (discriminator === null || !(shapes[i] instanceof ObjectShape)) {
+      optionSources.push(createOptionSource(shape, shapes[i], refs));
+    }
+  }
 
   let source = '';
 
-  for (let i = 0; i < shapes.length; ++i) {
-    const optionShape = shapes[i];
-    const optionSource = createConvertSource(optionShape, 'output', 'break option;', refs);
-
-    if (optionSource.includes(INEXACT)) {
-      return UNCONVERTIBLE;
-    }
-
-    // The union looks up the option by inputs of this shape: an object union uses the discriminator if there is one,
-    // or applies all options otherwise
-    let lookupShape: Shape | null = optionShape;
-
-    if (isObjectUnion) {
-      lookupShape = discriminator === null ? null : optionShape.at(discriminator.key);
-    }
-
-    let lookupSource = '';
-
-    if (lookupShape !== null && !acceptsOnlyInputs(lookupShape)) {
-      // The option may convert an input that the union doesn't apply it to: a discriminator that has a fallback accepts
-      // any value, and an object shape accepts a Date instance. A plain object is always looked up as an object.
-      const isObjectLookup = isAppliedAs(lookupShape, ObjectShape) || isAppliedAs(lookupShape, RecordShape);
-
-      lookupSource = `if (${isObjectLookup ? '!isPlainObject(input) && ' : ''}
-        !${toSource(shape, refs)}._lookup(input).includes(${toSource(optionShape, refs)})) break option;`;
-    }
-
+  for (let i = 0; i < optionSources.length; ++i) {
     source += `
-      option: {
-        ${optionSource}
-        ${lookupSource}
-        return output;
-      }
-      ${isChanging(optionSource, 'output') ? 'output = input;' : ''}`;
+      option: { ${optionSources[i]} }
+      ${isChanging(optionSources[i], 'output') ? 'output = input;' : ''}`;
   }
 
-  return source + 'return INVALID;';
+  // The option that rejects valid input must not give way to the next one
+  return source.includes(INEXACT) ? UNCONVERTIBLE : source + 'return INVALID;';
+}
+
+/**
+ * Returns the source that returns the output of the option, or leaves the `option` block if the input is rejected.
+ */
+function createOptionSource(shape: UnionShape<any>, optionShape: Shape, refs: unknown[]): string {
+  const source = createConvertSource(optionShape, 'output', 'break option;', refs);
+  const isObjectUnion = shape.shapes.every((unionShape: Shape) => unionShape instanceof ObjectShape);
+
+  if (isObjectUnion || acceptsOnlyInputs(optionShape)) {
+    return source + 'return output;';
+  }
+
+  // The option may convert an input that the union doesn't apply it to: an object shape accepts a Date instance.
+  // The lookup is slow, so it is skipped for plain objects.
+  return `
+    ${source}
+    if (
+      ${acceptsObjects(optionShape) ? `(input == null || ${notPlainObjectSource}) &&` : ''}
+      !${toSource(shape, refs)}._lookup(input).includes(${toSource(optionShape, refs)})
+    ) {
+      break option;
+    }
+    return output;`;
+}
+
+/**
+ * The same as {@link createOptionSource}, but the option is picked among object shapes with the discriminator.
+ */
+function createDiscriminatedOptionsSource(
+  shape: UnionShape<any>,
+  objectShapes: readonly Shape[],
+  { key, valueGroups }: Discriminator,
+  refs: unknown[]
+): string {
+  const optionIndices = new Map<unknown, number>();
+
+  let source = '';
+  let lookupSource = '';
+  let comparisonCount = 0;
+
+  for (let i = 0; i < objectShapes.length; ++i) {
+    const values = valueGroups[i];
+    const optionSource = createOptionSource(shape, objectShapes[i], refs);
+
+    comparisonCount += values.length;
+
+    // A case label is never equal to NaN
+    if (comparisonCount <= MAX_COMPARISON_COUNT && !values.includes(NaN)) {
+      source += values.map(value => `case ${toSource(value, refs)}: `).join('') + optionSource;
+      continue;
+    }
+
+    for (let j = 0; j < values.length; ++j) {
+      optionIndices.set(values[j], i);
+    }
+
+    lookupSource += `case ${i}: ${optionSource}`;
+  }
+
+  if (lookupSource !== '') {
+    source += `default: switch (${toSource(optionIndices, refs)}.get(value)) { ${lookupSource} }`;
+  }
+
+  return `
+    if (input === null || typeof input !== "object") break option;
+    const value = input[${toStringSource(key)}];
+    switch (value) { ${source} }`;
 }
 
 /**

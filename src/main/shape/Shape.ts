@@ -7,12 +7,13 @@ import {
   MESSAGE_ANY_REFINE,
 } from '../constants.ts';
 import { unknownInputs } from '../internal/inputs.ts';
-import { isArray, isEqual } from '../internal/lang.ts';
+import { isArray, isEqual, isObjectLike } from '../internal/lang.ts';
 import { defineReadonlyProperty } from '../internal/objects.ts';
 import type { Promisify } from '../internal/shapes.ts';
 import {
   adaptCheckResult,
   AlterOperation,
+  cacheMessage,
   captureIssues,
   composeOperations,
   CustomOperation,
@@ -1625,6 +1626,17 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
     return new DenyShape(toDeepPartialShape(this.baseShape), this.deniedValue, this._options);
   }
 
+  /**
+   * The default issue message.
+   */
+  private get _defaultMessage(): Message {
+    return defineReadonlyProperty(
+      this,
+      '_defaultMessage',
+      cacheMessage(MESSAGE_ANY_DENY, isObjectLike(this.deniedValue))
+    );
+  }
+
   protected _isAsync(): boolean {
     return this.baseShape.isAsync;
   }
@@ -1670,7 +1682,7 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
     const output = result === null ? input : result.value;
 
     if (isEqual(output, deniedValue)) {
-      return [createIssue(CODE_ANY_DENY, input, MESSAGE_ANY_DENY, deniedValue, options, this._options)];
+      return [createIssue(CODE_ANY_DENY, input, this._defaultMessage, deniedValue, options, this._options)];
     }
 
     return this._applyOperations(input, output, options, null);
@@ -1739,7 +1751,14 @@ export class CatchShape<out TBaseShape extends AnyShape, out TFallbackValue>
     options: ParseOptions,
     nonce: number
   ): Result<InferOutput<TBaseShape> | TFallbackValue> {
-    return this._applyFallback(input, this.baseShape['_apply'](input, options, nonce), options) as Result;
+    let baseOptions = options;
+
+    if (options === defaultParseOptions && typeof this.fallback !== 'function') {
+      // Only a callback receives issues, otherwise one issue is enough
+      baseOptions = singleIssueParseOptions;
+    }
+
+    return this._applyFallback(input, this.baseShape['_apply'](input, baseOptions, nonce), options) as Result;
   }
 
   protected _applyAsync(
@@ -1752,7 +1771,13 @@ export class CatchShape<out TBaseShape extends AnyShape, out TFallbackValue>
       return super._applyAsync(input, options, nonce);
     }
 
-    return this.baseShape['_applyAsync'](input, options, nonce).then(result =>
+    let baseOptions = options;
+
+    if (options === defaultParseOptions && typeof this.fallback !== 'function') {
+      baseOptions = singleIssueParseOptions;
+    }
+
+    return this.baseShape['_applyAsync'](input, baseOptions, nonce).then(result =>
       this._applyFallback(input, result, options)
     );
   }
@@ -1865,7 +1890,10 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
 
     const output = result === null ? input : result.value;
 
-    if (!isArray(excludedShape['_apply'](output, options, nonce))) {
+    // Issues of the excluded shape aren't used, so one is enough
+    const excludedOptions = options === defaultParseOptions ? singleIssueParseOptions : options;
+
+    if (!isArray(excludedShape['_apply'](output, excludedOptions, nonce))) {
       return [createIssue(CODE_ANY_EXCLUDE, input, MESSAGE_ANY_EXCLUDE, excludedShape, options, this._options)];
     }
 
@@ -1894,9 +1922,11 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
 
     const output = result === null ? input : result.value;
 
+    const excludedOptions = options === defaultParseOptions ? singleIssueParseOptions : options;
+
     const excludedResult = excludedShape.isAsync
-      ? await excludedShape['_applyAsync'](output, options, nonce)
-      : excludedShape['_apply'](output, options, nonce);
+      ? await excludedShape['_applyAsync'](output, excludedOptions, nonce)
+      : excludedShape['_apply'](output, excludedOptions, nonce);
 
     if (!isArray(excludedResult)) {
       return [createIssue(CODE_ANY_EXCLUDE, input, MESSAGE_ANY_EXCLUDE, excludedShape, options, this._options)];
