@@ -6,14 +6,12 @@ export function defineReadonlyProperty<T>(obj: object, key: PropertyKey, value: 
 /**
  * Updates object property value, prevents prototype pollution.
  */
-export function setProperty<T>(obj: any, key: PropertyKey, value: T): T {
+export function setProperty(obj: any, key: PropertyKey, value: unknown): void {
   if (key === '__proto__') {
     Object.defineProperty(obj, key, { value, configurable: true, writable: true, enumerable: true });
   } else {
     obj[key] = value;
   }
-
-  return value;
 }
 
 /**

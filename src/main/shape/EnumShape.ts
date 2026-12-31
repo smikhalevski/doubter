@@ -2,7 +2,7 @@ import { coerceToConst, coerceToTypeOf, getConstCoercibleInputs } from '../coerc
 import { NEVER } from '../coerce/never.ts';
 import { CODE_TYPE_ENUM, MESSAGE_TYPE_ENUM } from '../constants.ts';
 import { unique } from '../internal/arrays.ts';
-import { getCanonicalValue, isArray, isObjectLike } from '../internal/lang.ts';
+import { isArray, isObjectLike, unwrapPrimitive } from '../internal/lang.ts';
 import { defineReadonlyProperty, hasOwn } from '../internal/objects.ts';
 import { cacheMessage } from '../internal/shapes.ts';
 import { Type } from '../Type.ts';
@@ -23,14 +23,14 @@ export class EnumShape<out TValue> extends Shape<TValue> {
   readonly source: readonly TValue[] | Record<string, TValue>;
 
   /**
-   * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
-   */
-  isCoercing = false;
-
-  /**
    * The array of unique enum values.
    */
   readonly values: readonly TValue[];
+
+  /**
+   * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
+   */
+  isCoercing = false;
 
   /**
    * Same as {@link EnumShape.values} but optimized for lookups.
@@ -40,7 +40,7 @@ export class EnumShape<out TValue> extends Shape<TValue> {
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link EnumShape} instance.
@@ -56,7 +56,7 @@ export class EnumShape<out TValue> extends Shape<TValue> {
     this.values = getEnumValues(source);
 
     this._valueSet = new Set(this.values);
-    this._options = options;
+    this._issueOptions = options;
   }
 
   /**
@@ -118,7 +118,7 @@ export class EnumShape<out TValue> extends Shape<TValue> {
     let output = input;
 
     if (!this._valueSet.has(input) && (!this.isCoercing || (output = this._coerce(input)) === NEVER)) {
-      return [createIssue(CODE_TYPE_ENUM, input, this._defaultMessage, this.values, options, this._options)];
+      return [createIssue(CODE_TYPE_ENUM, input, this._defaultMessage, this.values, options, this._issueOptions)];
     }
 
     return this._applyOperations(input, output, options, null) as Result;
@@ -145,7 +145,7 @@ export class EnumShape<out TValue> extends Shape<TValue> {
       }
     }
 
-    if (!isArray(source) && typeof (input = getCanonicalValue(input)) === 'string' && hasOwn(source, input)) {
+    if (!isArray(source) && typeof (input = unwrapPrimitive(input)) === 'string' && hasOwn(source, input)) {
       const value = (source as Record<string, TValue>)[input];
 
       // Numeric enums also contain a mapping from a value to its key

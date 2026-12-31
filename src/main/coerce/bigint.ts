@@ -1,4 +1,4 @@
-import { getCanonicalValue, isArray, isBlank } from '../internal/lang.ts';
+import { isArray, isBlank, unwrapPrimitive } from '../internal/lang.ts';
 import { Type } from '../Type.ts';
 import { NEVER } from './never.ts';
 
@@ -31,7 +31,7 @@ export function coerceToBigInt(input: unknown): bigint {
     return 0n;
   }
 
-  input = getCanonicalValue(input);
+  input = unwrapPrimitive(input);
 
   if (typeof input === 'string') {
     try {

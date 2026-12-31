@@ -21,7 +21,7 @@ export class NumberShape extends Shape<number> {
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link NumberShape} instance.
@@ -31,7 +31,7 @@ export class NumberShape extends Shape<number> {
   constructor(options?: IssueOptions | Message) {
     super();
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   /**
@@ -72,7 +72,7 @@ export class NumberShape extends Shape<number> {
       (typeof output !== 'number' || output !== output) &&
       (!this.isCoercing || (output = coerceToNumber(input)) === NEVER)
     ) {
-      return [createIssue(CODE_TYPE_NUMBER, input, MESSAGE_TYPE_NUMBER, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_NUMBER, input, MESSAGE_TYPE_NUMBER, undefined, options, this._issueOptions)];
     }
 
     return this._applyOperations(input, output, options, null) as Result;

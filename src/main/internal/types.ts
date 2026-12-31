@@ -1,4 +1,5 @@
 import { Type } from '../Type.ts';
+import { unknownInputs } from './inputs.ts';
 import { isEqual } from './lang.ts';
 
 export function isType(value: unknown): value is Type {
@@ -16,12 +17,15 @@ export function isAssignable(a: unknown, b: unknown): boolean {
  * Returns an array of unique types and literals that comprise a union.
  */
 export function unionTypes(types: readonly unknown[]): readonly unknown[] {
-  const uniqueTypes = new Set(types);
+  const typeSet = new Set(types);
 
-  // Types absorb their literals, and an unknown type absorbs everything
-  const unionTypes = Array.from(uniqueTypes).filter(type =>
-    uniqueTypes.has(Type.UNKNOWN) ? type === Type.UNKNOWN : isType(type) || !uniqueTypes.has(Type.of(type))
-  );
+  if (typeSet.has(Type.UNKNOWN)) {
+    // An unknown type absorbs everything
+    return unknownInputs;
+  }
+
+  // Types absorb their literals
+  const unionTypes = Array.from(typeSet).filter(type => isType(type) || !typeSet.has(Type.of(type)));
 
   return unionTypes.length === types.length ? types : unionTypes;
 }
@@ -38,15 +42,18 @@ export function distributeTypes(types: ReadonlyArray<ReadonlyArray<unknown>>): r
   return types.length === 0 ? [] : types.reduce(intersectTypes);
 }
 
-function intersectTypes(a: readonly unknown[], b: readonly unknown[]): unknown[] {
+function intersectTypes(leftTypes: readonly unknown[], rightTypes: readonly unknown[]): unknown[] {
   const types = [];
 
-  for (let i = 0; i < a.length; ++i) {
-    for (let j = 0; j < b.length; ++j) {
-      if (isAssignable(b[j], a[i])) {
-        types.push(b[j]);
-      } else if (isAssignable(a[i], b[j])) {
-        types.push(a[i]);
+  for (let i = 0; i < leftTypes.length; ++i) {
+    for (let j = 0; j < rightTypes.length; ++j) {
+      if (isAssignable(rightTypes[j], leftTypes[i])) {
+        types.push(rightTypes[j]);
+        continue;
+      }
+
+      if (isAssignable(leftTypes[i], rightTypes[j])) {
+        types.push(leftTypes[i]);
       }
     }
   }

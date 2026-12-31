@@ -2290,7 +2290,7 @@ The bundle size depends on what you import. Sizes are minified and gzipped.
 // 4.3 kB
 import { string } from 'doubter/core';
 
-// 10.3 kB
+// 10.2 kB
 import { string } from 'doubter';
 
 // 7.3 kB
@@ -2304,7 +2304,7 @@ import 'doubter/plugin/number-essentials';
 // 14.0 kB, all exports are used
 import * as d from 'doubter/core';
 
-// 14.9 kB, all exports are used
+// 14.8 kB, all exports are used
 import * as d from 'doubter';
 
 // 20.0 kB, all exports are used
@@ -2813,9 +2813,9 @@ adminShape.parse({ name: 'Jill', age: 41, role: 'admin' });
 // ✅ adminShape is compiled as well
 ```
 
-Compilation doesn't change the behavior: outputs and issues are the same, and your callbacks aren't called twice.
-If the environment forbids `new Function`, for example with a Content Security Policy, shapes aren't compiled and work
-as usual. [Async shapes](#async-shapes) aren't compiled either.
+Compilation doesn't change the behavior: outputs and issues are the same, and your callbacks aren't called twice. If the
+environment forbids `new Function`, for example with a Content Security Policy, shapes aren't compiled and work as
+usual. [Async shapes](#async-shapes) aren't compiled either.
 
 Other libraries leave compilation to you:
 

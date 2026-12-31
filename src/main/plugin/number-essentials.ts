@@ -220,7 +220,7 @@ declare module '../core.ts' {
 }
 
 NumberShape.prototype.finite = function (issueOptions) {
-  return addCheckOperation(this, CODE_NUMBER_FINITE, MESSAGE_NUMBER_FINITE, undefined, issueOptions, isFinite);
+  return addCheckOperation(this, CODE_NUMBER_FINITE, MESSAGE_NUMBER_FINITE, undefined, issueOptions, Number.isFinite);
 };
 
 NumberShape.prototype.int = function (issueOptions) {

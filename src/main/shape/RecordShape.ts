@@ -41,7 +41,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link RecordShape} instance.
@@ -58,7 +58,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
     this.keyShape = keyShape;
     this.valueShape = valueShape;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   at(key: unknown): AnyShape | null {
@@ -66,7 +66,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
   }
 
   deepPartial(): RecordShape<TKeyShape, OptionalDeepPartialShape<TValueShape>> {
-    return new RecordShape<any, any>(this.keyShape, toDeepPartialShape(this.valueShape).optional(), this._options);
+    return new RecordShape<any, any>(this.keyShape, toDeepPartialShape(this.valueShape).optional(), this._issueOptions);
   }
 
   /**
@@ -90,7 +90,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
     nonce: number
   ): Result<Record<InferOutput<TKeyShape>, InferOutput<TValueShape>>> {
     if (!isObject(input)) {
-      return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._issueOptions)];
     }
 
     const { keyShape, valueShape, operations } = this;
@@ -105,7 +105,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
       let value = input[inputKey];
       let isChanged = input !== output;
 
-      index++;
+      ++index;
 
       if (keyShape !== anyKeyShape) {
         const keyResult = keyShape['_apply'](key, childOptions, nonce);
@@ -176,7 +176,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
     }
 
     if (!isObject(input)) {
-      return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._issueOptions)];
     }
 
     const { keyShape, valueShape, operations } = this;
@@ -191,7 +191,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
       let value = input[inputKey];
       let isChanged = input !== output;
 
-      index++;
+      ++index;
 
       if (keyShape !== anyKeyShape) {
         const keyResult: Result = keyShape.isAsync

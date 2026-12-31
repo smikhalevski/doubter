@@ -39,7 +39,7 @@ export class IntersectionShape<out TShapes extends readonly AnyShape[]>
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link IntersectionShape} instance.
@@ -53,19 +53,11 @@ export class IntersectionShape<out TShapes extends readonly AnyShape[]>
 
     this.shapes = shapes;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   at(key: unknown): AnyShape | null {
-    const shapes = [];
-
-    for (let i = 0; i < this.shapes.length; ++i) {
-      const valueShape = this.shapes[i].at(key);
-
-      if (valueShape !== null) {
-        shapes.push(valueShape);
-      }
-    }
+    const shapes = this.shapes.map(shape => shape.at(key)).filter(shape => shape !== null);
 
     if (shapes.length === 0) {
       return null;
@@ -77,7 +69,7 @@ export class IntersectionShape<out TShapes extends readonly AnyShape[]>
   }
 
   deepPartial(): DeepPartialIntersectionShape<TShapes> {
-    return new IntersectionShape<any>(this.shapes.map(toDeepPartialShape), this._options);
+    return new IntersectionShape<any>(this.shapes.map(toDeepPartialShape), this._issueOptions);
   }
 
   protected _isAsync(): boolean {
@@ -187,7 +179,9 @@ export class IntersectionShape<out TShapes extends readonly AnyShape[]>
    */
   private _applyMergedOutput(input: any, output: unknown, options: ParseOptions): Result | Promise<Result> {
     if (output === NEVER) {
-      return [createIssue(CODE_TYPE_INTERSECTION, input, MESSAGE_TYPE_INTERSECTION, undefined, options, this._options)];
+      return [
+        createIssue(CODE_TYPE_INTERSECTION, input, MESSAGE_TYPE_INTERSECTION, undefined, options, this._issueOptions),
+      ];
     }
 
     return this._applyOperations(input, output, options, null);
@@ -201,7 +195,6 @@ export function mergeValues(a: any, b: any): any {
   if (isEqual(a, b)) {
     return a;
   }
-
   if (a === NEVER || b === NEVER) {
     return NEVER;
   }

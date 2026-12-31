@@ -31,7 +31,7 @@ export class ConstShape<out TValue> extends Shape<TValue> {
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link ConstShape} instance.
@@ -45,7 +45,7 @@ export class ConstShape<out TValue> extends Shape<TValue> {
 
     this.value = value;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   /**
@@ -89,7 +89,7 @@ export class ConstShape<out TValue> extends Shape<TValue> {
     let output = input;
 
     if (!isEqual(input, this.value) && (!this.isCoercing || (output = coerceToConst(this.value, input)) === NEVER)) {
-      return [createIssue(CODE_TYPE_CONST, input, this._defaultMessage, this.value, options, this._options)];
+      return [createIssue(CODE_TYPE_CONST, input, this._defaultMessage, this.value, options, this._issueOptions)];
     }
 
     return this._applyOperations(input, output, options, null) as Result;

@@ -39,7 +39,7 @@ export class InstanceShape<out TCtor extends abstract new (...args: any) => any>
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link InstanceShape} instance.
@@ -53,7 +53,7 @@ export class InstanceShape<out TCtor extends abstract new (...args: any) => any>
 
     this.ctor = ctor;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   protected _getInputs(): readonly unknown[] {
@@ -85,7 +85,9 @@ export class InstanceShape<out TCtor extends abstract new (...args: any) => any>
 
   protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<InstanceType<TCtor>> {
     if (!(input instanceof this.ctor)) {
-      return [createIssue(CODE_TYPE_INSTANCE_OF, input, MESSAGE_TYPE_INSTANCE_OF, this.ctor, options, this._options)];
+      return [
+        createIssue(CODE_TYPE_INSTANCE_OF, input, MESSAGE_TYPE_INSTANCE_OF, this.ctor, options, this._issueOptions),
+      ];
     }
 
     return this._applyOperations(input, input, options, null) as Result;

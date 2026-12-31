@@ -11,7 +11,7 @@ import { Shape } from './Shape.ts';
  *
  * @group Shapes
  */
-export class StringShape extends Shape<string, string> {
+export class StringShape extends Shape<string> {
   /**
    * `true` if this shape coerces input values to the required type during parsing, or `false` otherwise.
    */
@@ -20,7 +20,7 @@ export class StringShape extends Shape<string, string> {
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link StringShape} instance.
@@ -30,7 +30,7 @@ export class StringShape extends Shape<string, string> {
   constructor(options?: IssueOptions | Message) {
     super();
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   /**
@@ -52,7 +52,7 @@ export class StringShape extends Shape<string, string> {
     let output = input;
 
     if (typeof output !== 'string' && (!this.isCoercing || (output = coerceToString(input)) === NEVER)) {
-      return [createIssue(CODE_TYPE_STRING, input, MESSAGE_TYPE_STRING, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_STRING, input, MESSAGE_TYPE_STRING, undefined, options, this._issueOptions)];
     }
 
     return this._applyOperations(input, output, options, null) as Result;

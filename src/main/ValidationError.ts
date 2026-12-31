@@ -11,7 +11,7 @@ export class ValidationError extends TypeError {
   /**
    * The array of issues that caused the error.
    */
-  public issues: Issue[];
+  issues: Issue[];
 
   /**
    * Creates a new {@link ValidationError} instance.

@@ -25,10 +25,10 @@ test('compiles object shapes that do not have an index signature', () => {
   const shape = new ObjectShape({ key1: new StringShape() }, null);
 
   // Compiled functions are anonymous
-  expect(shape['_applyRestUnchecked'].name).toBe('');
-  expect(shape.exact()['_applyRestChecked'].name).toBe('');
-  expect(shape.strip()['_applyRestUnchecked'].name).toBe('');
-  expect(shape.rest(new StringShape())['_applyRestChecked'].name).toBe('_applyRestChecked');
+  expect(shape['_applyShapeKeys'].name).toBe('');
+  expect(shape.exact()['_applyInputKeys'].name).toBe('');
+  expect(shape.strip()['_applyShapeKeys'].name).toBe('');
+  expect(shape.rest(new StringShape())['_applyInputKeys'].name).toBe('_applyInputKeys');
 });
 
 test('compiles a shape once', () => {
@@ -36,8 +36,8 @@ test('compiles a shape once', () => {
   const shape2 = shape1.exact();
 
   expect(shape1.parse).toBe(shape1.parse);
-  expect(shape1['_applyRestUnchecked']).toBe(shape1['_applyRestUnchecked']);
-  expect(shape2['_applyRestChecked']).toBe(shape2['_applyRestChecked']);
+  expect(shape1['_applyShapeKeys']).toBe(shape1['_applyShapeKeys']);
+  expect(shape2['_applyInputKeys']).toBe(shape2['_applyInputKeys']);
 });
 
 test('does not compile shapes that override _apply', () => {

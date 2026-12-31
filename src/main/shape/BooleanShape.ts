@@ -20,7 +20,7 @@ export class BooleanShape extends Shape<boolean> {
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link BooleanShape} instance.
@@ -30,7 +30,7 @@ export class BooleanShape extends Shape<boolean> {
   constructor(options?: IssueOptions | Message) {
     super();
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   /**
@@ -52,7 +52,7 @@ export class BooleanShape extends Shape<boolean> {
     let output = input;
 
     if (typeof output !== 'boolean' && (!this.isCoercing || (output = coerceToBoolean(input)) === NEVER)) {
-      return [createIssue(CODE_TYPE_BOOLEAN, input, MESSAGE_TYPE_BOOLEAN, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_BOOLEAN, input, MESSAGE_TYPE_BOOLEAN, undefined, options, this._issueOptions)];
     }
 
     return this._applyOperations(input, output, options, null) as Result;

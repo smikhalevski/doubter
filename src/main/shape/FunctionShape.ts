@@ -74,12 +74,12 @@ export class FunctionShape<
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Parsing options that are used by a wrapper.
    */
-  protected _parseOptions: ParseOptions | undefined;
+  protected _parseOptions = defaultParseOptions;
 
   /**
    * Creates a new {@link FunctionShape} instance.
@@ -104,7 +104,7 @@ export class FunctionShape<
     this.returnShape = returnShape;
     this.thisShape = thisShape;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   /**
@@ -148,7 +148,7 @@ export class FunctionShape<
    * collected, no type coercion.
    * @returns The new function shape.
    */
-  strict(options?: ParseOptions): this {
+  strict(options = defaultParseOptions): this {
     const shape = this._clone();
     shape.isStrict = true;
     shape._parseOptions = options;
@@ -177,22 +177,20 @@ export class FunctionShape<
     ...args: InferInput<TArgsShape>
   ) => InferOrDefault<TReturnShape, '$inferOutput', ReturnType<TFunction>>;
 
-  ensure(fn: Function, options?: ParseOptions) {
+  ensure(fn: Function, options = this._parseOptions) {
     if (this.isAsyncSignature) {
       throw new Error(ERROR_ASYNC_SIGNATURE);
     }
 
     const { argsShape, returnShape, thisShape } = this;
 
-    const parseOptions = options || this._parseOptions || defaultParseOptions;
-
     return function (this: any, ...args: any) {
       const fnValue = fn.apply(
-        thisShape !== null ? parseValue(KEY_THIS, thisShape, this, parseOptions) : this,
-        parseValue(KEY_ARGS, argsShape, args, parseOptions)
+        thisShape !== null ? parseValue(KEY_THIS, thisShape, this, options) : this,
+        parseValue(KEY_ARGS, argsShape, args, options)
       );
 
-      return returnShape !== null ? parseValue(KEY_RETURN, returnShape, fnValue, parseOptions) : fnValue;
+      return returnShape !== null ? parseValue(KEY_RETURN, returnShape, fnValue, options) : fnValue;
     };
   }
 
@@ -222,40 +220,38 @@ export class FunctionShape<
     ...args: InferInput<TArgsShape>
   ) => Promisify<InferOrDefault<TReturnShape, '$inferOutput', ReturnType<TFunction>>>;
 
-  ensureAsync(fn: Function, options?: ParseOptions) {
+  ensureAsync(fn: Function, options = this._parseOptions) {
     const { argsShape, returnShape, thisShape } = this;
 
-    const parseOptions = options || this._parseOptions || defaultParseOptions;
-
     const applyFunction = (thisValue: unknown, args: unknown) =>
-      applyShape(argsShape, args, parseOptions, nextNonce(), result =>
+      applyShape(argsShape, args, options, nextNonce(), result =>
         fn.apply(thisValue, getResultValue(KEY_ARGS, result, args))
       );
 
     const applyReturnShape = (value: unknown) =>
-      applyShape(returnShape!, value, parseOptions, nextNonce(), result => getResultValue(KEY_RETURN, result, value));
+      applyShape(returnShape!, value, options, nextNonce(), result => getResultValue(KEY_RETURN, result, value));
 
-    return function (this: any, ...args: any) {
-      return new Promise(resolve => {
-        let fnValue;
+    return async function (this: any, ...args: any) {
+      let fnValue;
 
-        if (thisShape === null) {
-          fnValue = applyFunction(this, args);
-        } else {
-          fnValue = applyShape(thisShape, this, parseOptions, nextNonce(), result =>
-            applyFunction(getResultValue(KEY_THIS, result, this), args)
-          );
-        }
+      if (thisShape === null) {
+        fnValue = applyFunction(this, args);
+      } else {
+        fnValue = applyShape(thisShape, this, options, nextNonce(), result =>
+          applyFunction(getResultValue(KEY_THIS, result, this), args)
+        );
+      }
 
-        if (returnShape === null) {
-          resolve(fnValue);
-        } else if (fnValue instanceof Promise && !returnShape.inputs.includes(Type.PROMISE)) {
-          // The return shape describes the value with which the promise is fulfilled
-          resolve(fnValue.then(applyReturnShape));
-        } else {
-          resolve(applyReturnShape(fnValue));
-        }
-      });
+      if (returnShape === null) {
+        return fnValue;
+      }
+
+      if (fnValue instanceof Promise && !returnShape.inputs.includes(Type.PROMISE)) {
+        // The return shape describes the value with which the promise is fulfilled
+        return fnValue.then(applyReturnShape);
+      }
+
+      return applyReturnShape(fnValue);
     };
   }
 
@@ -274,7 +270,7 @@ export class FunctionShape<
     ) => InferOrDefault<TReturnShape, '$inferOutput'>
   > {
     if (typeof input !== 'function') {
-      return [createIssue(CODE_TYPE_FUNCTION, input, MESSAGE_TYPE_FUNCTION, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_FUNCTION, input, MESSAGE_TYPE_FUNCTION, undefined, options, this._issueOptions)];
     }
 
     return this._applyStrict(input, this._applyOperations(input, input, options, null) as Result);
@@ -315,8 +311,11 @@ export class FunctionShape<
   /**
    * Returns a function shape with the same arguments and options as this shape.
    */
-  private _derive<R extends AnyShape | null, T extends AnyShape | null>(returnShape: R, thisShape: T) {
-    const shape = new FunctionShape(this.argsShape, returnShape, thisShape, this._options);
+  private _derive<TNewReturnShape extends AnyShape | null, TNewThisShape extends AnyShape | null>(
+    returnShape: TNewReturnShape,
+    thisShape: TNewThisShape
+  ) {
+    const shape = new FunctionShape(this.argsShape, returnShape, thisShape, this._issueOptions);
 
     shape.isStrict = this.isStrict;
     shape._parseOptions = this._parseOptions;

@@ -81,7 +81,7 @@ export function isBlank(value: string): boolean {
  *
  * @param value The value to unwrap.
  */
-export function getCanonicalValue(value: unknown): unknown {
+export function unwrapPrimitive(value: unknown): unknown {
   if (
     isObjectLike(value) &&
     (value instanceof String ||

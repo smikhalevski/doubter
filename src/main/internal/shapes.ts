@@ -385,7 +385,6 @@ function composeOperation(operation: Operation, next: ApplyOperations): ApplyOpe
       if (tolerance === 'abort') {
         return issues;
       }
-
       if (tolerance === 'skip') {
         return next(input, output, options, issues);
       }
@@ -403,16 +402,17 @@ function composeOperation(operation: Operation, next: ApplyOperations): ApplyOpe
       result = captureIssues(error);
     }
 
-    if (result !== null) {
-      if (isArray(result)) {
-        issues = concatIssues(issues, result);
+    if (result === null) {
+      return next(input, output, options, issues);
+    }
+    if (!isArray(result)) {
+      return next(input, result.value, options, issues);
+    }
 
-        if (tolerance === 'abort' || (options.maxIssues !== undefined && issues.length >= options.maxIssues)) {
-          return issues;
-        }
-      } else {
-        output = result.value;
-      }
+    issues = concatIssues(issues, result);
+
+    if (tolerance === 'abort' || (options.maxIssues !== undefined && issues.length >= options.maxIssues)) {
+      return issues;
     }
 
     return next(input, output, options, issues);
@@ -429,7 +429,6 @@ function composeAsyncOperation(operation: Operation, next: ApplyOperations): App
       if (tolerance === 'abort') {
         return issues;
       }
-
       if (tolerance === 'skip') {
         return next(input, output, options, issues);
       }
@@ -447,16 +446,17 @@ function composeAsyncOperation(operation: Operation, next: ApplyOperations): App
       result = captureIssues(error);
     }
 
-    if (result !== null) {
-      if (isArray(result)) {
-        issues = concatIssues(issues, result);
+    if (result === null) {
+      return next(input, output, options, issues);
+    }
+    if (!isArray(result)) {
+      return next(input, result.value, options, issues);
+    }
 
-        if (tolerance === 'abort' || (options.maxIssues !== undefined && issues.length >= options.maxIssues)) {
-          return issues;
-        }
-      } else {
-        output = result.value;
-      }
+    issues = concatIssues(issues, result);
+
+    if (tolerance === 'abort' || (options.maxIssues !== undefined && issues.length >= options.maxIssues)) {
+      return issues;
     }
 
     return next(input, output, options, issues);

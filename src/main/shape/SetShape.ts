@@ -36,7 +36,7 @@ export class SetShape<out TValueShape extends AnyShape>
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link SetShape} instance.
@@ -50,7 +50,7 @@ export class SetShape<out TValueShape extends AnyShape>
 
     this.valueShape = valueShape;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   at(key: unknown): AnyShape | null {
@@ -58,7 +58,7 @@ export class SetShape<out TValueShape extends AnyShape>
   }
 
   deepPartial(): SetShape<OptionalDeepPartialShape<TValueShape>> {
-    const shape = new SetShape<any>(toDeepPartialShape(this.valueShape).optional(), this._options);
+    const shape = new SetShape<any>(toDeepPartialShape(this.valueShape).optional(), this._issueOptions);
     shape.isCoercing = this.isCoercing;
     return shape;
   }
@@ -94,14 +94,14 @@ export class SetShape<out TValueShape extends AnyShape>
   protected _apply(input: any, options: ParseOptions, nonce: number): Result<Set<InferOutput<TValueShape>>> {
     const { valueShape, operations } = this;
 
-    let values = input;
+    let valueSet = input;
 
     if (!(input instanceof Set)) {
       if (!this.isCoercing) {
-        return [createIssue(CODE_TYPE_SET, input, MESSAGE_TYPE_SET, undefined, options, this._options)];
+        return [createIssue(CODE_TYPE_SET, input, MESSAGE_TYPE_SET, undefined, options, this._issueOptions)];
       }
 
-      values = coerceToSet(input);
+      valueSet = coerceToSet(input);
     }
 
     // Allocated only if some values were changed
@@ -110,10 +110,10 @@ export class SetShape<out TValueShape extends AnyShape>
     let childOptions = options;
     let index = -1;
 
-    for (const value of values) {
+    for (const value of valueSet) {
       const result = valueShape['_apply'](value, childOptions, nonce);
 
-      index++;
+      ++index;
 
       if (result === null) {
         continue;
@@ -135,12 +135,12 @@ export class SetShape<out TValueShape extends AnyShape>
       }
 
       if (issues === null || operations.length !== 0) {
-        outputValues ||= Array.from(values);
+        outputValues ||= Array.from(valueSet);
         outputValues[index] = result.value;
       }
     }
 
-    const output = outputValues === null ? values : new Set(outputValues);
+    const output = outputValues === null ? valueSet : new Set(outputValues);
 
     return this._applyOperations(input, output, options, issues) as Result;
   }
@@ -157,17 +157,17 @@ export class SetShape<out TValueShape extends AnyShape>
 
     const { valueShape, operations } = this;
 
-    let values = input;
+    let valueSet = input;
 
     if (!(input instanceof Set)) {
       if (!this.isCoercing) {
-        return [createIssue(CODE_TYPE_SET, input, MESSAGE_TYPE_SET, undefined, options, this._options)];
+        return [createIssue(CODE_TYPE_SET, input, MESSAGE_TYPE_SET, undefined, options, this._issueOptions)];
       }
 
-      values = coerceToSet(input);
+      valueSet = coerceToSet(input);
     }
 
-    const outputValues = Array.from(values);
+    const outputValues = Array.from(valueSet);
 
     let isChanged = false;
     let issues = null;
@@ -202,6 +202,6 @@ export class SetShape<out TValueShape extends AnyShape>
       }
     }
 
-    return this._applyOperations(input, isChanged ? new Set(outputValues) : values, options, issues);
+    return this._applyOperations(input, isChanged ? new Set(outputValues) : valueSet, options, issues);
   }
 }

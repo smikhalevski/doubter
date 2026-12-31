@@ -158,12 +158,12 @@ interface Context {
   /**
    * Names of shapes that have a definition.
    */
-  readonly names: Map<AnyShape, string>;
+  readonly nameMap: Map<AnyShape, string>;
 
   /**
    * Descriptions of shapes that have a definition, or `null` if a shape is being described.
    */
-  readonly descriptions: Map<AnyShape, Description | null>;
+  readonly descriptionMap: Map<AnyShape, Description | null>;
 
   /**
    * The context that describes the input if this one describes the output, or `null` if it wasn't needed yet.
@@ -186,7 +186,7 @@ export class UnrepresentableError extends Error {
   /**
    * The shape that cannot be represented in JSON Schema.
    */
-  public shape: AnyShape;
+  shape: AnyShape;
 
   /**
    * Creates a new {@link UnrepresentableError} instance.
@@ -276,13 +276,13 @@ export function toJSONSchema(shape: AnyShape, options: ToJSONSchemaOptions = {})
 
   const { uri, definitionsPointer } = dialects[dialect];
   const definitionNames = Object.keys(namedShapes);
-  const names = new Map<AnyShape, string>();
+  const nameMap = new Map<AnyShape, string>();
 
   for (let i = 0; i < definitionNames.length; ++i) {
     const namedShape = namedShapes[definitionNames[i]];
 
-    if (!names.has(namedShape)) {
-      names.set(namedShape, definitionNames[i]);
+    if (!nameMap.has(namedShape)) {
+      nameMap.set(namedShape, definitionNames[i]);
     }
   }
 
@@ -292,11 +292,11 @@ export function toJSONSchema(shape: AnyShape, options: ToJSONSchemaOptions = {})
     side,
     replacer,
     // An OpenAPI schema is a part of a larger document, so there's no pointer to its root
-    rootShape: dialect === 'openapi-3.0' || names.has(shape) ? null : shape,
+    rootShape: dialect === 'openapi-3.0' || nameMap.has(shape) ? null : shape,
     definitionsPointer,
     definitions: {},
-    names,
-    descriptions: new Map(),
+    nameMap,
+    descriptionMap: new Map(),
     inputContext: null,
 
     generateName() {
@@ -345,29 +345,29 @@ export function toJSONSchema(shape: AnyShape, options: ToJSONSchemaOptions = {})
  * Describes the shape, or refers to its definition if there's one.
  */
 function describeShape(shape: AnyShape, context: Context): Description {
-  const { definitions, names, descriptions } = context;
+  const { definitions, nameMap, descriptionMap } = context;
 
-  let description = descriptions.get(shape);
+  let description = descriptionMap.get(shape);
 
   if (description !== undefined || shape === context.rootShape) {
     return describeReference(shape, description || null, context);
   }
 
-  descriptions.set(shape, null);
+  descriptionMap.set(shape, null);
 
   try {
     description = describeInline(shape, context);
   } finally {
-    descriptions.delete(shape);
+    descriptionMap.delete(shape);
   }
 
-  const name = names.get(shape);
+  const name = nameMap.get(shape);
 
   if (name === undefined) {
     return description;
   }
 
-  descriptions.set(shape, description);
+  descriptionMap.set(shape, description);
   setProperty(definitions, name, description.schema);
 
   return describeReference(shape, description, context);
@@ -388,17 +388,17 @@ function describeReference(shape: AnyShape, description: Description | null, con
 }
 
 function getPointer(shape: AnyShape, context: Context): string {
-  const { names } = context;
+  const { nameMap } = context;
 
   if (shape === context.rootShape) {
     return '#';
   }
 
-  let name = names.get(shape);
+  let name = nameMap.get(shape);
 
   if (name === undefined) {
     name = context.generateName();
-    names.set(shape, name);
+    nameMap.set(shape, name);
   }
 
   // Reserved characters of a JSON pointer are escaped first, since the pointer is a URI fragment
@@ -811,8 +811,8 @@ function describeInput(shape: AnyShape, context: Context): Description | null {
       ...context,
       side: 'input',
       rootShape: null,
-      names: new Map(),
-      descriptions: new Map(),
+      nameMap: new Map(),
+      descriptionMap: new Map(),
     };
 
     context = context.inputContext;
@@ -873,7 +873,6 @@ function describeCheck(description: Description, operation: Operation, context: 
   if (hasOwn(lowerLimitKeywords, type)) {
     return addLimit(schema, lowerLimitKeywords[type], Number(param), Math.max);
   }
-
   if (hasOwn(upperLimitKeywords, type)) {
     return addLimit(schema, upperLimitKeywords[type], Number(param), Math.min);
   }
@@ -958,13 +957,12 @@ function describeIncludes(description: Description, param: unknown, context: Con
     return LOSS_INCOMPLETE;
   }
 
-  let itemDescription = null;
-
-  if (param instanceof Shape) {
-    itemDescription = describeInput(param, context);
-  } else if (isJSONPrimitive(param)) {
-    itemDescription = createDescription(createValuesSchema([param]));
+  if (isJSONPrimitive(param)) {
+    addKeyword(description.schema, 'contains', createValuesSchema([param]));
+    return LOSS_NONE;
   }
+
+  const itemDescription = param instanceof Shape ? describeInput(param, context) : null;
 
   if (itemDescription === null || itemDescription.loss === LOSS_CONVERTED) {
     return LOSS_INCOMPLETE;
@@ -1008,7 +1006,7 @@ function addLimit(
   limit: number,
   pickLimit: (a: number, b: number) => number
 ): number {
-  if (!isFinite(limit)) {
+  if (!Number.isFinite(limit)) {
     return LOSS_INCOMPLETE;
   }
 
@@ -1082,7 +1080,6 @@ function uniteSchemas(schemas: readonly JSONSchema[]): JSONSchema {
   if (schemas.length === 0) {
     return { not: {} };
   }
-
   if (schemas.length === 1) {
     return schemas[0];
   }

@@ -1,7 +1,7 @@
 import { InstanceShape } from '../shape/InstanceShape.ts';
 import type { IssueOptions, Message } from '../types.ts';
 
-const defaultShapeCache = new WeakMap<Function, InstanceShape<any>>();
+const defaultShapeMap = new WeakMap<Function, InstanceShape<any>>();
 
 /**
  * Creates the class instance shape.
@@ -19,7 +19,7 @@ export function instanceOf<TCtor extends abstract new (...args: any) => any>(
     return new InstanceShape(ctor, options);
   }
 
-  let defaultShape = defaultShapeCache.get(ctor);
+  let defaultShape = defaultShapeMap.get(ctor);
 
   if (defaultShape !== undefined) {
     return defaultShape;
@@ -27,7 +27,7 @@ export function instanceOf<TCtor extends abstract new (...args: any) => any>(
 
   defaultShape = new InstanceShape(ctor);
 
-  defaultShapeCache.set(ctor, defaultShape);
+  defaultShapeMap.set(ctor, defaultShape);
 
   return defaultShape;
 }

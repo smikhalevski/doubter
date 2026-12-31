@@ -3,6 +3,7 @@ export { array } from './dsl/array.ts';
 export { bigint } from './dsl/bigint.ts';
 export { boolean, boolean as bool } from './dsl/boolean.ts';
 export { const_ as const } from './dsl/const.ts';
+export { convert, convertAsync } from './dsl/convert.ts';
 export { date } from './dsl/date.ts';
 export { enum_ as enum } from './dsl/enum.ts';
 export { exactObject } from './dsl/exactObject.ts';
@@ -27,7 +28,6 @@ export { record } from './dsl/record.ts';
 export { set } from './dsl/set.ts';
 export { string } from './dsl/string.ts';
 export { symbol } from './dsl/symbol.ts';
-export { convert, convertAsync } from './dsl/convert.ts';
 export { tuple } from './dsl/tuple.ts';
 export { uint } from './dsl/uint.ts';
 export { uint32 } from './dsl/uint32.ts';
@@ -56,7 +56,7 @@ export { PromiseShape } from './shape/PromiseShape.ts';
 export { ReadonlyShape } from './shape/ReadonlyShape.ts';
 export { RecordShape } from './shape/RecordShape.ts';
 export { SetShape } from './shape/SetShape.ts';
-export { CatchShape, DenyShape, ExcludeShape, PipeShape, ReplaceShape, Shape, ConvertShape } from './shape/Shape.ts';
+export { CatchShape, ConvertShape, DenyShape, ExcludeShape, PipeShape, ReplaceShape, Shape } from './shape/Shape.ts';
 export { StringShape } from './shape/StringShape.ts';
 export { SymbolShape } from './shape/SymbolShape.ts';
 export { UnionShape } from './shape/UnionShape.ts';
@@ -68,12 +68,12 @@ export type { ObjectKeysMode } from './shape/ObjectShape.ts';
 export type {
   AllowShape,
   AnyShape,
+  BrandShape,
   DeepPartialProtocol,
   DeepPartialShape,
   InferInput,
-  NotShape,
   InferOutput,
+  NotShape,
   RefineShape,
-  BrandShape,
 } from './shape/Shape.ts';
 export type * from './types.ts';

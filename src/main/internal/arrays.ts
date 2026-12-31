@@ -1,3 +1,5 @@
+import { isArray } from './lang.ts';
+
 /**
  * Returns an array of unique values, or the same array if it has no duplicates.
  */
@@ -6,16 +8,16 @@ export function unique<T>(values: T[]): T[];
 export function unique<T>(values: readonly T[]): readonly T[];
 
 export function unique<T>(values: readonly T[]): readonly T[] {
-  const uniqueValues = new Set(values);
+  const valueSet = new Set(values);
 
-  return uniqueValues.size === values.length ? values : Array.from(uniqueValues);
+  return valueSet.size === values.length ? values : Array.from(valueSet);
 }
 
 /**
  * Returns the array as is, or wraps the value into an array.
  */
 export function toArray<T>(value: T | readonly T[]): readonly T[] {
-  return Array.isArray(value) ? value : [value as T];
+  return isArray(value) ? value : [value as T];
 }
 
 /**

@@ -1,4 +1,4 @@
-import { getCanonicalValue, isArray, isEqual } from '../internal/lang.ts';
+import { isArray, isEqual, unwrapPrimitive } from '../internal/lang.ts';
 import { Type } from '../Type.ts';
 import { bigintCoercibleInputs, coerceToBigInt } from './bigint.ts';
 import { booleanCoercibleInputs, coerceToBoolean } from './boolean.ts';
@@ -20,18 +20,18 @@ const nanCoercibleInputs: readonly unknown[] = Object.freeze([
  * Returns the array of types that are coercible to a constant value with {@link coerceToConst}.
  */
 export function getConstCoercibleInputs(value: unknown): readonly unknown[] {
-  const canonicalValue = getCanonicalValue(value);
+  const unwrappedValue = unwrapPrimitive(value);
 
-  if (typeof canonicalValue === 'bigint') {
+  if (typeof unwrappedValue === 'bigint') {
     return bigintCoercibleInputs;
   }
-  if (typeof canonicalValue === 'number') {
-    return canonicalValue !== canonicalValue ? nanCoercibleInputs : numberCoercibleInputs;
+  if (typeof unwrappedValue === 'number') {
+    return unwrappedValue !== unwrappedValue ? nanCoercibleInputs : numberCoercibleInputs;
   }
-  if (typeof canonicalValue === 'string') {
+  if (typeof unwrappedValue === 'string') {
     return stringCoercibleInputs;
   }
-  if (typeof canonicalValue === 'boolean') {
+  if (typeof unwrappedValue === 'boolean') {
     return booleanCoercibleInputs;
   }
   if (value instanceof Date) {
@@ -60,15 +60,15 @@ export function coerceToConst<T>(value: T, input: unknown): T {
     }
   }
 
-  const canonicalValue = getCanonicalValue(value);
+  const unwrappedValue = unwrapPrimitive(value);
 
-  if (canonicalValue instanceof Date) {
+  if (unwrappedValue instanceof Date) {
     const date = coerceToDate(input);
 
-    return date !== NEVER && date.getTime() === canonicalValue.getTime() ? value : NEVER;
+    return date !== NEVER && date.getTime() === unwrappedValue.getTime() ? value : NEVER;
   }
 
-  return isEqual(coerceToTypeOf(canonicalValue, input), canonicalValue) ? value : NEVER;
+  return isEqual(coerceToTypeOf(unwrappedValue, input), unwrappedValue) ? value : NEVER;
 }
 
 /**
@@ -85,7 +85,7 @@ export function coerceToTypeOf(value: unknown, input: unknown): unknown {
       return coerceToBigInt(input);
 
     case 'number':
-      input = getCanonicalValue(input);
+      input = unwrapPrimitive(input);
 
       return input !== input ? input : coerceToNumber(input);
 

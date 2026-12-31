@@ -52,7 +52,7 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link MapShape} instance.
@@ -69,7 +69,7 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
     this.keyShape = keyShape;
     this.valueShape = valueShape;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   at(_key: unknown): AnyShape | null {
@@ -78,10 +78,9 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
 
   deepPartial(): MapShape<DeepPartialShape<TKeyShape>, OptionalDeepPartialShape<TValueShape>> {
     const keyShape = toDeepPartialShape(this.keyShape);
-
     const valueShape = toDeepPartialShape(this.valueShape).optional();
 
-    const shape = new MapShape<any, any>(keyShape, valueShape, this._options);
+    const shape = new MapShape<any, any>(keyShape, valueShape, this._issueOptions);
     shape.isCoercing = this.isCoercing;
     return shape;
   }
@@ -124,7 +123,7 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
     let entries = input;
 
     if (!(input instanceof Map) && (!this.isCoercing || (entries = coerceToMapEntries(input)) === NEVER)) {
-      return [createIssue(CODE_TYPE_MAP, input, MESSAGE_TYPE_MAP, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_MAP, input, MESSAGE_TYPE_MAP, undefined, options, this._issueOptions)];
     }
 
     // Allocated only if some entries were changed
@@ -138,7 +137,7 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
       let value = entry[1];
       let isChanged = false;
 
-      index++;
+      ++index;
 
       const keyResult = keyShape['_apply'](key, childOptions, nonce);
 
@@ -206,7 +205,7 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
     let entries = input;
 
     if (!(input instanceof Map) && (!this.isCoercing || (entries = coerceToMapEntries(input)) === NEVER)) {
-      return [createIssue(CODE_TYPE_MAP, input, MESSAGE_TYPE_MAP, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_MAP, input, MESSAGE_TYPE_MAP, undefined, options, this._issueOptions)];
     }
 
     const outputEntries: [unknown, unknown][] = Array.from(entries);

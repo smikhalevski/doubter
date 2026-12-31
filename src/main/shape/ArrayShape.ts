@@ -73,7 +73,7 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link ArrayShape} instance.
@@ -90,7 +90,7 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
     this.headShapes = headShapes;
     this.restShape = restShape;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   at(key: unknown): AnyShape | null {
@@ -115,7 +115,7 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
    * @template TShape The shape of rest elements.
    */
   rest<TShape extends AnyShape | null>(restShape: TShape): ArrayShape<THeadShapes, TShape> {
-    const shape = new ArrayShape(this.headShapes, restShape, this._options);
+    const shape = new ArrayShape(this.headShapes, restShape, this._issueOptions);
     shape.isCoercing = this.isCoercing;
     return shape;
   }
@@ -125,7 +125,7 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
 
     const restShape = this.restShape !== null ? toDeepPartialShape(this.restShape).optional() : null;
 
-    const shape = new ArrayShape<any, any>(headShapes, restShape, this._options);
+    const shape = new ArrayShape<any, any>(headShapes, restShape, this._issueOptions);
     shape.isCoercing = this.isCoercing;
     return shape;
   }
@@ -149,7 +149,7 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
   }
 
   protected _isAsync(): boolean {
-    return areAsyncShapes(this.headShapes) || this.restShape?.isAsync || false;
+    return this.restShape?.isAsync || areAsyncShapes(this.headShapes);
   }
 
   protected _getInputs(): readonly unknown[] {
@@ -313,9 +313,9 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
     const { length } = this.headShapes;
 
     if (length !== 0 || this.restShape === null) {
-      return createIssue(CODE_TYPE_TUPLE, input, MESSAGE_TYPE_TUPLE, length, options, this._options);
+      return createIssue(CODE_TYPE_TUPLE, input, MESSAGE_TYPE_TUPLE, length, options, this._issueOptions);
     }
 
-    return createIssue(CODE_TYPE_ARRAY, input, MESSAGE_TYPE_ARRAY, undefined, options, this._options);
+    return createIssue(CODE_TYPE_ARRAY, input, MESSAGE_TYPE_ARRAY, undefined, options, this._issueOptions);
   }
 }

@@ -141,12 +141,12 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * The issue options or the issue message that are used if an object has unknown properties.
    */
-  protected _exactOptions: IssueOptions | Message | undefined = undefined;
+  protected _exactIssueOptions: IssueOptions | Message | undefined = undefined;
 
   /**
    * Creates a new {@link ObjectShape} instance.
@@ -176,14 +176,14 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
     this.keys = Object.keys(propShapes);
     this.valueShapes = Object.values(propShapes);
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   /**
    * The mapping from an object key to its index in {@link ObjectShape.keys}.
    */
-  private get _keyIndices(): Map<string, number> {
-    return defineReadonlyProperty(this, '_keyIndices', new Map(this.keys.map((key, index) => [key, index])));
+  private get _keyIndexMap(): Map<string, number> {
+    return defineReadonlyProperty(this, '_keyIndexMap', new Map(this.keys.map((key, index) => [key, index])));
   }
 
   /**
@@ -193,8 +193,8 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
     return defineReadonlyProperty(this, 'keyShape', new EnumShape(this.keys));
   }
 
-  at(key: any): AnyShape | null {
-    return hasOwn(this.propShapes, key) ? this.propShapes[key] : this.restShape;
+  at(key: unknown): AnyShape | null {
+    return hasOwn(this.propShapes, key as string) ? this.propShapes[key as string] : this.restShape;
   }
 
   /**
@@ -329,9 +329,9 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
    * @returns The new object shape.
    */
   exact(options?: IssueOptions | Message): ObjectShape<TPropShapes, null> {
-    const shape = new ObjectShape(this.propShapes, null, this._options, 'exact');
+    const shape = new ObjectShape(this.propShapes, null, this._issueOptions, 'exact');
 
-    shape._exactOptions = options;
+    shape._exactIssueOptions = options;
 
     return copyOperations(this, shape);
   }
@@ -344,7 +344,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
    * @returns The new object shape.
    */
   strip(): ObjectShape<TPropShapes, null> {
-    return copyOperations(this, new ObjectShape(this.propShapes, null, this._options, 'stripped'));
+    return copyOperations(this, new ObjectShape(this.propShapes, null, this._issueOptions, 'stripped'));
   }
 
   /**
@@ -353,7 +353,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
    * @returns The new object shape.
    */
   preserve(): ObjectShape<TPropShapes, null> {
-    return copyOperations(this, new ObjectShape(this.propShapes, null, this._options));
+    return copyOperations(this, new ObjectShape(this.propShapes, null, this._issueOptions));
   }
 
   /**
@@ -366,7 +366,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
    * @template TShape The index signature shape.
    */
   rest<TShape extends AnyShape | null>(restShape: TShape): ObjectShape<TPropShapes, TShape> {
-    return copyOperations(this, new ObjectShape(this.propShapes, restShape, this._options));
+    return copyOperations(this, new ObjectShape(this.propShapes, restShape, this._issueOptions));
   }
 
   /**
@@ -390,14 +390,14 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
     nonce: number
   ): Result<InferObject<TPropShapes, TRestShape, '$inferOutput'>> {
     if (!isObject(input)) {
-      return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._issueOptions)];
     }
 
     if (this.keysMode === 'exact' || this.restShape !== null) {
-      return this._applyRestChecked(input, options, nonce);
+      return this._applyInputKeys(input, options, nonce);
     }
 
-    return this._applyRestUnchecked(input, options, nonce);
+    return this._applyShapeKeys(input, options, nonce);
   }
 
   protected async _applyAsync(
@@ -410,7 +410,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
       return this._apply(input, options, nonce);
     }
 
-    const { keys, keysMode, restShape, operations, valueShapes, _keyIndices } = this;
+    const { keys, keysMode, restShape, operations, valueShapes, _keyIndexMap } = this;
 
     const isStrippable = keysMode === 'stripped' && restShape === null;
 
@@ -428,7 +428,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
       const inputKeys: string[] = [];
 
       for (const key in input) {
-        const index = _keyIndices.get(key);
+        const index = _keyIndexMap.get(key);
 
         if (index !== undefined) {
           seenBitmask = toggleBit(seenBitmask, index);
@@ -458,7 +458,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
     }
 
     let output = isStripped ? {} : input;
-    let issues: Issue[] | null = null;
+    let issues = null;
     let childOptions = options;
 
     // Unknown keys are checked first to avoid excessive async calls
@@ -477,7 +477,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
     for (let i = 0; i < parsedKeys.length; ++i) {
       const key = parsedKeys[i];
       const value = input[key];
-      const index = parsedKeys === keys ? i : _keyIndices.get(key);
+      const index = parsedKeys === keys ? i : _keyIndexMap.get(key);
       const valueShape = index === undefined ? restShape! : valueShapes[index];
 
       if (isStripped && (value !== undefined || key in input)) {
@@ -525,13 +525,13 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
   }
 
   private _hasUnknownKeys(input: object): boolean {
-    const { keys, _keyIndices } = this;
+    const { keys, _keyIndexMap } = this;
 
     let index = 0;
 
     for (const key in input) {
       // Usually, input keys have the same order as shape keys
-      if (key !== keys[index++] && !_keyIndices.has(key)) {
+      if (key !== keys[index++] && !_keyIndexMap.has(key)) {
         return true;
       }
     }
@@ -540,16 +540,16 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
   }
 
   private _createExactIssue(input: unknown, unknownKeys: string[], options: ParseOptions): Issue {
-    return createIssue(CODE_OBJECT_EXACT, input, MESSAGE_OBJECT_EXACT, unknownKeys, options, this._exactOptions);
+    return createIssue(CODE_OBJECT_EXACT, input, MESSAGE_OBJECT_EXACT, unknownKeys, options, this._exactIssueOptions);
   }
 
   /**
    * Returns an object shape with the same options as this shape, but with different properties.
    */
   private _derive(propShapes: Record<string, AnyShape>, restShape: AnyShape | null = this.restShape) {
-    const shape = new ObjectShape<any, any>(propShapes, restShape, this._options, this.keysMode);
+    const shape = new ObjectShape<any, any>(propShapes, restShape, this._issueOptions, this.keysMode);
 
-    shape._exactOptions = this._exactOptions;
+    shape._exactIssueOptions = this._exactIssueOptions;
 
     return shape;
   }
@@ -563,7 +563,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
    * @param restShape The shape of unknown properties.
    */
   private _mapProps(
-    listedKeys: ReadonlyArray<PropertyKey> | undefined,
+    listedKeys: readonly PropertyKey[] | undefined,
     cb: (shape: AnyShape, isListed: boolean) => AnyShape | null,
     restShape?: AnyShape | null
   ) {
@@ -587,7 +587,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
   /**
    * Unknown keys aren't checked, they are either preserved as is, or stripped.
    */
-  private _applyRestUnchecked(input: Record<string, any>, options: ParseOptions, nonce: number): Result {
+  private _applyShapeKeys(input: Record<string, any>, options: ParseOptions, nonce: number): Result {
     const { keys, keysMode, operations, valueShapes } = this;
 
     const keysLength = keys.length;
@@ -595,9 +595,9 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
     // `true` if the output has only known keys, they are added in the order of shape keys
     let isStripped = keysMode === 'stripped' && this._hasUnknownKeys(input);
 
+    let output = isStripped ? {} : input;
     let issues = null;
     let childOptions = options;
-    let output = isStripped ? {} : input;
 
     for (let i = 0; i < keysLength; ++i) {
       const key = keys[i];
@@ -648,14 +648,14 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
   /**
    * Unknown keys are either parsed with a {@link ObjectShape.restShape}, or cause an issue.
    */
-  private _applyRestChecked(input: Record<string, any>, options: ParseOptions, nonce: number): Result {
-    const { keys, restShape, operations, valueShapes, _keyIndices } = this;
+  private _applyInputKeys(input: Record<string, any>, options: ParseOptions, nonce: number): Result {
+    const { keys, restShape, operations, valueShapes, _keyIndexMap } = this;
 
     const keysLength = keys.length;
 
-    let issues: Issue[] | null = null;
-    let childOptions = options;
     let output = input;
+    let issues = null;
+    let childOptions = options;
 
     let seenCount = 0;
     let seenBitmask: Bitmask = 0;
@@ -664,13 +664,13 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
 
     for (const key in input) {
       // Usually, input keys have the same order as shape keys
-      const index = keys[seenCount] === key ? seenCount : _keyIndices.get(key);
+      const index = keys[seenCount] === key ? seenCount : _keyIndexMap.get(key);
 
       let valueShape: AnyShape | null = restShape;
 
       // The key is known
       if (index !== undefined) {
-        seenCount++;
+        ++seenCount;
         seenBitmask = toggleBit(seenBitmask, index);
 
         valueShape = valueShapes[index];

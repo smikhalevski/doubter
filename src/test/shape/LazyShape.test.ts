@@ -215,7 +215,7 @@ describe('LazyShape', () => {
       const shape: LazyShape<any, any> = new LazyShape(() => shape, identity);
 
       expect(shape.parse(111)).toBe(111);
-      expect(shape['_seenInputs']).toEqual([]);
+      expect(shape['_syncSeenInputs']).toEqual([]);
     });
 
     test('parses cyclic shapes', () => {
@@ -225,7 +225,7 @@ describe('LazyShape', () => {
       input.key1 = input;
 
       expect(shape.parse(input)).toBe(input);
-      expect(shape['_seenInputs']).toEqual([]);
+      expect(shape['_syncSeenInputs']).toEqual([]);
     });
 
     test('shows issues only for the first input value', () => {
@@ -268,8 +268,8 @@ describe('LazyShape', () => {
       input.key1 = input;
 
       expect(() => shape.parse(input)).toThrow('expected');
-      expect(shape['_seenInputs']).toEqual([]);
-      expect(shape.providedShape.propShapes.key1['_seenInputs']).toEqual([]);
+      expect(shape['_syncSeenInputs']).toEqual([]);
+      expect(shape.providedShape.propShapes.key1['_syncSeenInputs']).toEqual([]);
     });
 
     test('nested parse invocations are separated by nonce', () => {
@@ -336,7 +336,7 @@ describe('LazyShape', () => {
 
       expect(shape.parse(input)).toBe(input);
       expect(pointerProviderMock).not.toHaveBeenCalled();
-      expect(shape['_seenInputs']).toEqual([]);
+      expect(shape['_syncSeenInputs']).toEqual([]);
     });
 
     test('detects a primitive that is converted to a value that contains it', () => {
@@ -397,8 +397,8 @@ describe('LazyShape', () => {
 
       await expect(shape.parseAsync(input)).rejects.toEqual(new Error('expected'));
 
-      expect(shape['_seenInputsMap'].size).toBe(0);
-      expect(shape.providedShape.propShapes.key1['_seenInputsMap'].size).toBe(0);
+      expect(shape['_asyncSeenInputsMap'].size).toBe(0);
+      expect(shape.providedShape.propShapes.key1['_asyncSeenInputsMap'].size).toBe(0);
     });
 
     test('parallel parse calls of cyclic shapes are separated by nonce', async () => {

@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import {
-  getCanonicalValue,
   isBlank,
   isEqual,
   isEqualOrSubclass,
   isIterableObject,
   isValidDate,
+  unwrapPrimitive,
 } from '../../main/internal/lang.ts';
 
 describe('isEqual', () => {
@@ -102,26 +102,26 @@ describe('isBlank', () => {
   });
 });
 
-describe('getCanonicalValue', () => {
+describe('unwrapPrimitive', () => {
   test('unwraps primitives', () => {
-    expect(getCanonicalValue(new String('aaa'))).toBe('aaa');
-    expect(getCanonicalValue(new Number(111))).toBe(111);
-    expect(getCanonicalValue(new Boolean(true))).toBe(true);
-    expect(getCanonicalValue(Object(BigInt(111)))).toBe(BigInt(111));
-    expect(getCanonicalValue(Object(Symbol.for('aaa')))).toBe(Symbol.for('aaa'));
+    expect(unwrapPrimitive(new String('aaa'))).toBe('aaa');
+    expect(unwrapPrimitive(new Number(111))).toBe(111);
+    expect(unwrapPrimitive(new Boolean(true))).toBe(true);
+    expect(unwrapPrimitive(Object(BigInt(111)))).toBe(BigInt(111));
+    expect(unwrapPrimitive(Object(Symbol.for('aaa')))).toBe(Symbol.for('aaa'));
   });
 
   test('preserves objects as is', () => {
     const obj = { valueOf: () => 111 };
 
-    expect(getCanonicalValue(obj)).toBe(obj);
+    expect(unwrapPrimitive(obj)).toBe(obj);
   });
 
   test('preserves objects that have the prototype of a wrapper object, but are not wrapper objects', () => {
     for (const ctor of [String, Number, Boolean, BigInt, Symbol]) {
       const obj = Object.create(ctor.prototype);
 
-      expect(getCanonicalValue(obj)).toBe(obj);
+      expect(unwrapPrimitive(obj)).toBe(obj);
     }
   });
 });

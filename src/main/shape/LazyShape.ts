@@ -41,12 +41,12 @@ export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
    * The stack of inputs that are being parsed synchronously, each input follows the nonce of its parsing process.
    * Synchronous calls are nested, so all parsing processes share the stack.
    */
-  private _seenInputs: unknown[] = [];
+  private _syncSeenInputs: unknown[] = [];
 
   /**
    * The map from nonce to a stack of inputs that are being parsed asynchronously.
    */
-  private _seenInputsMap = new Map<number, unknown[]>();
+  private _asyncSeenInputsMap = new Map<number, unknown[]>();
 
   /**
    * The deep partial alternative of this shape, or `null` if it wasn't requested yet.
@@ -150,8 +150,8 @@ export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
 
   protected _clone(): this {
     const shape = super._clone();
-    shape._seenInputs = [];
-    shape._seenInputsMap = new Map();
+    shape._syncSeenInputs = [];
+    shape._asyncSeenInputsMap = new Map();
     return shape;
   }
 
@@ -160,7 +160,7 @@ export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
     options: ParseOptions,
     nonce: number
   ): Result<InferOutput<TProvidedShape> | TPointer> {
-    const seenInputs = this._seenInputs;
+    const seenInputs = this._syncSeenInputs;
 
     // The stack is read from its top, so it stays consistent even if an overflow of the call stack has left an entry
     // at the bottom
@@ -198,18 +198,28 @@ export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
       return this._apply(input, options, nonce);
     }
 
-    const seenInputs = this._getSeenInputs(nonce);
+    let seenInputs = this._asyncSeenInputsMap.get(nonce);
+
+    if (seenInputs === undefined) {
+      seenInputs = [];
+      this._asyncSeenInputsMap.set(nonce, seenInputs);
+    }
 
     if (seenInputs.includes(input)) {
       return this._applyPointer(input, options);
     }
 
+    seenInputs.push(input);
+
     let result;
     try {
-      seenInputs.push(input);
       result = await this.providedShape['_applyAsync'](input, options, nonce);
     } finally {
-      this._popSeenInput(seenInputs, nonce);
+      seenInputs.pop();
+
+      if (seenInputs.length === 0) {
+        this._asyncSeenInputsMap.delete(nonce);
+      }
     }
 
     if (isArray(result)) {
@@ -217,25 +227,6 @@ export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
     }
 
     return this._applyOperations(input, result === null ? input : result.value, options, null);
-  }
-
-  private _getSeenInputs(nonce: number): unknown[] {
-    let seenInputs = this._seenInputsMap.get(nonce);
-
-    if (seenInputs === undefined) {
-      seenInputs = [];
-      this._seenInputsMap.set(nonce, seenInputs);
-    }
-
-    return seenInputs;
-  }
-
-  private _popSeenInput(seenInputs: unknown[], nonce: number): void {
-    seenInputs.pop();
-
-    if (seenInputs.length === 0) {
-      this._seenInputsMap.delete(nonce);
-    }
   }
 
   /**

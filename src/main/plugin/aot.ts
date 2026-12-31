@@ -101,12 +101,12 @@ interface Conversion {
   /**
    * `true` if valid input is never changed.
    */
-  isConstant: boolean;
+  keepsInput: boolean;
 
   /**
-   * `true` if valid input is never rejected.
+   * `true` if valid input may be rejected.
    */
-  isExact: boolean;
+  canRejectValid: boolean;
 }
 
 /**
@@ -134,12 +134,12 @@ const INVALID = Symbol('invalid');
 /**
  * The marker in the source of a conversion that is impossible, since user callbacks must be called.
  */
-const UNCONVERTIBLE = '/*unconvertible*/';
+const MARKER_UNCONVERTIBLE = '/*unconvertible*/';
 
 /**
  * The marker in the source of a conversion that may reject valid input.
  */
-const INEXACT = '/*inexact*/';
+const MARKER_CAN_REJECT_VALID = '/*can_reject_valid*/';
 
 /**
  * The condition that is `true` if the `input` variable holds a class instance. An engine knows the prototype after a
@@ -196,11 +196,16 @@ const valueTypes: ValueType[] = [
 ];
 
 /**
+ * Methods of {@link Shape} that are replaced with compiled ones.
+ */
+const parseMethods = ['parse', 'try', 'parseOrDefault'] as const;
+
+/**
  * Methods of {@link ObjectShape} that are replaced with compiled ones.
  */
-const applyRests = {
-  _applyRestChecked: ObjectShape.prototype['_applyRestChecked'],
-  _applyRestUnchecked: ObjectShape.prototype['_applyRestUnchecked'],
+const applyMethods: Record<string, Apply> = {
+  _applyShapeKeys: ObjectShape.prototype['_applyShapeKeys'],
+  _applyInputKeys: ObjectShape.prototype['_applyInputKeys'],
 };
 
 const getConversion = memoize(compileConversion);
@@ -215,7 +220,8 @@ try {
   // Throws if code evaluation isn't supported
   new Function('');
 
-  for (const key of ['parse', 'try', 'parseOrDefault'] as const) {
+  for (let i = 0; i < parseMethods.length; ++i) {
+    const key = parseMethods[i];
     const getter = Object.getOwnPropertyDescriptor(Shape.prototype, key)!.get!;
 
     Object.defineProperty(Shape.prototype, key, {
@@ -227,21 +233,25 @@ try {
     });
   }
 
-  for (const key of ['_applyRestChecked', '_applyRestUnchecked'] as const) {
+  for (const key in applyMethods) {
     Object.defineProperty(ObjectShape.prototype, key, {
       configurable: true,
 
       get(this: ObjectShape<any, any>) {
-        const applyRest = this.restShape === null ? compileApplyObject(this, false) : applyRests[key];
+        const applyKeys = this.restShape === null ? compileApplyObject(this, false) : applyMethods[key];
 
-        return defineReadonlyProperty(this, key, applyRest);
+        return defineReadonlyProperty(this, key, applyKeys);
       },
     });
   }
 
   const { ensure } = FunctionShape.prototype;
 
-  FunctionShape.prototype.ensure = function (this: FunctionShape<any, any, any>, fn: Function, options?: ParseOptions) {
+  FunctionShape.prototype.ensure = function (
+    this: FunctionShape<any, any, any>,
+    fn: Function,
+    options = this['_parseOptions']
+  ) {
     const ensuredFn = ensure.call(this, fn as any, options);
     const compiledEnsure = getEnsure(this);
 
@@ -249,21 +259,21 @@ try {
       return ensuredFn;
     }
 
-    return compiledEnsure(fn, ensuredFn, options || this['_parseOptions'] || defaultParseOptions);
+    return compiledEnsure(fn, ensuredFn, options);
   } as typeof ensure;
 } catch {
   // Shapes aren't compiled
 }
 
 function memoize<TShape extends Shape, TResult>(cb: (shape: TShape) => TResult): (shape: TShape) => TResult {
-  const cache = new WeakMap<TShape, TResult>();
+  const resultMap = new WeakMap<TShape, TResult>();
 
   return shape => {
-    let value = cache.get(shape);
+    let value = resultMap.get(shape);
 
     if (value === undefined) {
       value = cb(shape);
-      cache.set(shape, value);
+      resultMap.set(shape, value);
     }
 
     return value;
@@ -322,7 +332,10 @@ function isChanging(source: string, name: string): boolean {
 /**
  * Returns `true` if the shape is applied to the input in the same way as the given class.
  */
-function isAppliedAs<T extends Shape>(shape: Shape, ctor: abstract new (...args: any[]) => T): shape is T {
+function isAppliedAs<TShape extends Shape>(
+  shape: Shape,
+  ctor: abstract new (...args: any[]) => TShape
+): shape is TShape {
   return shape['_apply'] === ctor.prototype['_apply'];
 }
 
@@ -392,7 +405,7 @@ function compileEnsure({ argsShape, returnShape, thisShape }: FunctionShape<any,
     argsSource += ', arg' + i;
   }
 
-  if (source.includes(UNCONVERTIBLE)) {
+  if (source.includes(MARKER_UNCONVERTIBLE)) {
     return null;
   }
 
@@ -404,7 +417,7 @@ function compileEnsure({ argsShape, returnShape, thisShape }: FunctionShape<any,
 
     returnSource = createConvertSource(returnShape, 'value', reject, refs);
 
-    if (returnSource.includes(UNCONVERTIBLE)) {
+    if (returnSource.includes(MARKER_UNCONVERTIBLE)) {
       returnSource = reject;
     }
   }
@@ -469,7 +482,7 @@ function createParseSource(shape: Shape, refs: unknown[], isSilent = false): str
 
   let source = createTypeSource(shape, 'value', 'break checked;', refs);
 
-  if (source.includes(UNCONVERTIBLE)) {
+  if (source.includes(MARKER_UNCONVERTIBLE)) {
     const apply = getApply(shape);
 
     return createApplySource(apply === null ? toSource(shape, refs) + '._apply' : toSource(apply, refs));
@@ -493,7 +506,7 @@ function createParseSource(shape: Shape, refs: unknown[], isSilent = false): str
 
   let rejectSource = 'break failed;';
 
-  if (!isSilent || source.includes(INEXACT)) {
+  if (!isSilent || source.includes(MARKER_CAN_REJECT_VALID)) {
     rejectSource = (inputSource && 'value = input;') + createApplySource(toSource(shape, refs) + '._apply');
   }
 
@@ -614,7 +627,7 @@ function createConvertSource(shape: Shape, name: string, reject: string, refs: u
     if (operation instanceof CheckOperation) {
       source += `if (!${toSource(operation.predicate, refs)}(${name})) ${reject}`;
     } else {
-      source += UNCONVERTIBLE;
+      source += MARKER_UNCONVERTIBLE;
     }
   }
 
@@ -630,7 +643,7 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
   const keyName = name + 'Key';
 
   // Coercion may turn invalid input into valid
-  const rejectType = isCoercing(shape) ? reject + INEXACT : reject;
+  const rejectType = isCoercing(shape) ? reject + MARKER_CAN_REJECT_VALID : reject;
 
   if (conditionSource !== null) {
     const coerce = isCoercing(shape) && getValueType(shape)?.coerce;
@@ -643,17 +656,17 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
   }
 
   if (isAppliedAs(shape, ObjectShape) || isAppliedAs(shape, UnionShape) || isAppliedAs(shape, CatchShape)) {
-    const { convert, isConstant, isExact } = getConversion(shape);
+    const { convert, keepsInput, canRejectValid } = getConversion(shape);
 
     if (convert === null) {
-      return UNCONVERTIBLE;
+      return MARKER_UNCONVERTIBLE;
     }
 
     const callSource = `${toSource(convert, refs)}(${name})`;
-    const outputSource = isConstant ? callSource : `(${name} = ${callSource})`;
+    const outputSource = keepsInput ? callSource : `(${name} = ${callSource})`;
 
     return `
-      if (${outputSource} === INVALID) ${isExact ? reject : reject + INEXACT}`;
+      if (${outputSource} === INVALID) ${canRejectValid ? reject + MARKER_CAN_REJECT_VALID : reject}`;
   }
 
   if (isAppliedAs(shape, ArrayShape)) {
@@ -675,7 +688,7 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
     const source = createConvertSource(shape.valueShape, itemName, reject, refs);
 
     if (isChanging(source, itemName)) {
-      return UNCONVERTIBLE;
+      return MARKER_UNCONVERTIBLE;
     }
 
     return `if (!(${name} instanceof Set)) ${rejectType} for (const ${itemName} of ${name}) { ${source} }`;
@@ -686,7 +699,7 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
     const source = createConvertSource(shape.valueShape, itemName, reject, refs);
 
     if (isChanging(keyConvertSource, keyName) || isChanging(source, itemName)) {
-      return UNCONVERTIBLE;
+      return MARKER_UNCONVERTIBLE;
     }
 
     // Keys and values are iterated side by side, since an engine creates an array for each entry of a map
@@ -709,7 +722,7 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
     const source = createConvertSource(shape.valueShape, itemName, reject, refs);
 
     if (isChanging(keyConvertSource, keyName)) {
-      return UNCONVERTIBLE;
+      return MARKER_UNCONVERTIBLE;
     }
 
     if (!isChanging(source, itemName)) {
@@ -748,7 +761,7 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
       source += createConvertSource(shapes[i], name, reject, refs);
     }
 
-    return isChanging(source, name) ? UNCONVERTIBLE : source;
+    return isChanging(source, name) ? MARKER_UNCONVERTIBLE : source;
   }
 
   if (isAppliedAs(shape, PipeShape)) {
@@ -778,9 +791,9 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
     const excludedName = name + 'Excluded';
     const source = createConvertSource(shape.excludedShape, excludedName, `break ${excludedName}Checked;`, refs);
 
-    if (source.includes(INEXACT)) {
+    if (source.includes(MARKER_CAN_REJECT_VALID)) {
       // The excluded shape may accept the output that is rejected by its conversion
-      return UNCONVERTIBLE;
+      return MARKER_UNCONVERTIBLE;
     }
 
     return `
@@ -799,7 +812,7 @@ function createTypeSource(shape: Shape, name: string, reject: string, refs: unkn
     return `if (!(${name} instanceof ${toSource(shape.ctor, refs)})) ${reject}`;
   }
 
-  return isAppliedAs(shape, Shape) ? '' : UNCONVERTIBLE;
+  return isAppliedAs(shape, Shape) ? '' : MARKER_UNCONVERTIBLE;
 }
 
 /**
@@ -974,11 +987,15 @@ function compileConversion(shape: ObjectShape<any, any> | UnionShape<any> | Catc
 
   let convert = null;
 
-  if (!source.includes(UNCONVERTIBLE)) {
+  if (!source.includes(MARKER_UNCONVERTIBLE)) {
     convert = compile(`function (input) { let output = input; ${source} return output; }`, refs);
   }
 
-  return { convert, isConstant: !isChanging(source, 'output'), isExact: !source.includes(INEXACT) };
+  return {
+    convert,
+    keepsInput: !isChanging(source, 'output'),
+    canRejectValid: source.includes(MARKER_CAN_REJECT_VALID),
+  };
 }
 
 /**
@@ -1042,7 +1059,7 @@ function createUnionConvertSource(shape: UnionShape<any>, refs: unknown[]): stri
   }
 
   // The option that rejects valid input must not give way to the next one
-  return source.includes(INEXACT) ? UNCONVERTIBLE : source + 'return INVALID;';
+  return source.includes(MARKER_CAN_REJECT_VALID) ? MARKER_UNCONVERTIBLE : source + 'return INVALID;';
 }
 
 /**
@@ -1078,7 +1095,7 @@ function createDiscriminatedOptionsSource(
   { key, valueGroups }: Discriminator,
   refs: unknown[]
 ): string {
-  const optionIndices = new Map<unknown, number>();
+  const optionIndexMap = new Map<unknown, number>();
 
   let source = '';
   let lookupSource = '';
@@ -1097,14 +1114,14 @@ function createDiscriminatedOptionsSource(
     }
 
     for (let j = 0; j < values.length; ++j) {
-      optionIndices.set(values[j], i);
+      optionIndexMap.set(values[j], i);
     }
 
     lookupSource += `case ${i}: ${optionSource}`;
   }
 
   if (lookupSource !== '') {
-    source += `default: switch (${toSource(optionIndices, refs)}.get(value)) { ${lookupSource} }`;
+    source += `default: switch (${toSource(optionIndexMap, refs)}.get(value)) { ${lookupSource} }`;
   }
 
   return `
@@ -1123,7 +1140,7 @@ function createCatchConvertSource(shape: CatchShape<any, any>, refs: unknown[]):
   const source = createConvertSource(baseShape, 'output', `return output = ${toSource(fallback, refs)};`, refs);
 
   // A callback receives issues, and valid input must not be replaced with a fallback
-  return typeof fallback === 'function' || source.includes(INEXACT) ? UNCONVERTIBLE : source;
+  return typeof fallback === 'function' || source.includes(MARKER_CAN_REJECT_VALID) ? MARKER_UNCONVERTIBLE : source;
 }
 
 /**
@@ -1145,7 +1162,7 @@ function compileHasUnknownKeys(shape: ObjectShape<any, any>): (input: object) =>
 
         for (const key in input) {
           if (key !== ${toSource(expectedKeys, refs)}[index]) {
-            index = ${toSource(shape['_keyIndices'], refs)}.get(key);
+            index = ${toSource(shape['_keyIndexMap'], refs)}.get(key);
 
             if (index === undefined) return true;
           }
@@ -1290,7 +1307,7 @@ function compileApplyObject(shape: ObjectShape<any, any>, isOptimistic: boolean)
   const { keys, keysMode, valueShapes } = shape;
   const refs: unknown[] = [];
   const shapeSource = toSource(shape, refs);
-  const applyRest = applyRests[keysMode === 'exact' ? '_applyRestChecked' : '_applyRestUnchecked'];
+  const applyKeys = applyMethods[keysMode === 'exact' ? '_applyInputKeys' : '_applyShapeKeys'];
 
   let convertSource = isOptimistic ? 'if (input === null || typeof input !== "object") break valid;' : '';
   let parseSource = '';
@@ -1299,9 +1316,11 @@ function compileApplyObject(shape: ObjectShape<any, any>, isOptimistic: boolean)
   for (let i = 0; i < keys.length; ++i) {
     const name = 'item' + i;
     const keySource = toStringSource(keys[i]);
-    const source = isOptimistic ? createConvertSource(valueShapes[i], name, 'break valid;', refs) : UNCONVERTIBLE;
+    const source = isOptimistic
+      ? createConvertSource(valueShapes[i], name, 'break valid;', refs)
+      : MARKER_UNCONVERTIBLE;
 
-    if (!source.includes(UNCONVERTIBLE)) {
+    if (!source.includes(MARKER_UNCONVERTIBLE)) {
       convertSource += createVariableSource(name, `input[${keySource}]`, source);
       continue;
     }
@@ -1311,7 +1330,7 @@ function compileApplyObject(shape: ObjectShape<any, any>, isOptimistic: boolean)
       `input[${keySource}]`,
       createItemParseSource(valueShapes[i], name, keySource, refs)
     );
-    parsedCount++;
+    ++parsedCount;
   }
 
   if (isOptimistic) {
@@ -1331,7 +1350,7 @@ function compileApplyObject(shape: ObjectShape<any, any>, isOptimistic: boolean)
   const returnSource = createReturnSource(shape, createOutputSource(shape, convertSource + parseSource, refs), refs);
 
   // The object that cannot be parsed by the compiled code is parsed by the shape
-  const applySource = isOptimistic ? `${shapeSource}._apply(` : `${toSource(applyRest, refs)}.call(${shapeSource}, `;
+  const applySource = isOptimistic ? `${shapeSource}._apply(` : `${toSource(applyKeys, refs)}.call(${shapeSource}, `;
 
   return compile(
     `function (input, shapeOptions, nonce) {

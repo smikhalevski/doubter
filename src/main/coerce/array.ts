@@ -1,4 +1,4 @@
-import { getCanonicalValue, isArray, isIterableObject } from '../internal/lang.ts';
+import { isArray, isIterableObject, unwrapPrimitive } from '../internal/lang.ts';
 
 /**
  * Coerces a value to an array.
@@ -7,7 +7,7 @@ import { getCanonicalValue, isArray, isIterableObject } from '../internal/lang.t
  * @returns An array.
  */
 export function coerceToArray(input: unknown): unknown[] {
-  if (isIterableObject(getCanonicalValue(input))) {
+  if (isIterableObject(unwrapPrimitive(input))) {
     return Array.from(input as Iterable<unknown>);
   }
 

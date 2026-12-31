@@ -41,7 +41,7 @@ export class PromiseShape<out TValueShape extends AnyShape | null>
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link PromiseShape} instance.
@@ -55,13 +55,13 @@ export class PromiseShape<out TValueShape extends AnyShape | null>
 
     this.valueShape = valueShape;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   deepPartial(): DeepPartialPromiseShape<TValueShape> {
     const valueShape = this.valueShape !== null ? toDeepPartialShape(this.valueShape).optional() : null;
 
-    const shape = new PromiseShape<any>(valueShape, this._options);
+    const shape = new PromiseShape<any>(valueShape, this._issueOptions);
     shape.isCoercing = this.isCoercing;
     return shape;
   }
@@ -97,7 +97,7 @@ export class PromiseShape<out TValueShape extends AnyShape | null>
     _nonce: number
   ): Result<InferPromise<TValueShape, '$inferOutput'>> {
     if (!(input instanceof Promise) && !this.isCoercing) {
-      return [createIssue(CODE_TYPE_PROMISE, input, MESSAGE_TYPE_PROMISE, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_PROMISE, input, MESSAGE_TYPE_PROMISE, undefined, options, this._issueOptions)];
     }
 
     return this._applyOperations(input, toPromise(input), options, null) as Result;
@@ -118,19 +118,19 @@ export class PromiseShape<out TValueShape extends AnyShape | null>
 
     return output.then(value =>
       applyShape(valueShape, value, options, nonce, result => {
-        let issues = null;
-
         if (isArray(result)) {
           if (options.maxIssues !== undefined && result.length >= options.maxIssues) {
             return result;
           }
 
-          issues = result;
-        } else if (result !== null) {
+          return this._applyOperations(input, output, options, result);
+        }
+
+        if (result !== null) {
           output = Promise.resolve(result.value);
         }
 
-        return this._applyOperations(input, output, options, issues);
+        return this._applyOperations(input, output, options, null);
       })
     );
   }

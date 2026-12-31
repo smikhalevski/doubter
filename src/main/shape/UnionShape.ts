@@ -33,7 +33,7 @@ export class UnionShape<out TShapes extends readonly AnyShape[]>
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link UnionShape} instance.
@@ -47,19 +47,11 @@ export class UnionShape<out TShapes extends readonly AnyShape[]>
 
     this.shapes = shapes;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   at(key: unknown): AnyShape | null {
-    const shapes = [];
-
-    for (let i = 0; i < this.shapes.length; ++i) {
-      const valueShape = this.shapes[i].at(key);
-
-      if (valueShape !== null) {
-        shapes.push(valueShape);
-      }
-    }
+    const shapes = this.shapes.map(shape => shape.at(key)).filter(shape => shape !== null);
 
     if (shapes.length === 0) {
       return null;
@@ -71,7 +63,7 @@ export class UnionShape<out TShapes extends readonly AnyShape[]>
   }
 
   deepPartial(): DeepPartialUnionShape<TShapes> {
-    return new UnionShape<any>(this.shapes.map(toDeepPartialShape), this._options);
+    return new UnionShape<any>(this.shapes.map(toDeepPartialShape), this._issueOptions);
   }
 
   /**
@@ -158,7 +150,7 @@ export class UnionShape<out TShapes extends readonly AnyShape[]>
   private _createUnionIssue(input: unknown, issueGroups: Issue[][] | null, options: ParseOptions): Issue {
     const param = { inputs: this.inputs, issueGroups };
 
-    return createIssue(CODE_TYPE_UNION, input, MESSAGE_TYPE_UNION, param, options, this._options);
+    return createIssue(CODE_TYPE_UNION, input, MESSAGE_TYPE_UNION, param, options, this._issueOptions);
   }
 }
 
@@ -179,23 +171,23 @@ export interface Discriminator {
 }
 
 export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
-  const emptyArray: AnyShape[] = [];
+  const noShapes: AnyShape[] = [];
 
   const buckets: { [type: string]: AnyShape[] } = {
-    object: emptyArray,
-    array: emptyArray,
-    function: emptyArray,
-    string: emptyArray,
-    symbol: emptyArray,
-    number: emptyArray,
-    bigint: emptyArray,
-    boolean: emptyArray,
-    date: emptyArray,
-    promise: emptyArray,
-    set: emptyArray,
-    map: emptyArray,
-    null: emptyArray,
-    undefined: emptyArray,
+    object: noShapes,
+    array: noShapes,
+    function: noShapes,
+    string: noShapes,
+    symbol: noShapes,
+    number: noShapes,
+    bigint: noShapes,
+    boolean: noShapes,
+    date: noShapes,
+    promise: noShapes,
+    set: noShapes,
+    map: noShapes,
+    null: noShapes,
+    undefined: noShapes,
   };
 
   const bucketNames = Object.keys(buckets);
@@ -216,7 +208,7 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
 
   if (discriminator === null) {
     if (isObjectUnion) {
-      return input => (isObject(input) ? objectShapes : emptyArray);
+      return input => (isObject(input) ? objectShapes : noShapes);
     }
 
     return input => {
@@ -246,29 +238,29 @@ export function createLookup(shapes: readonly AnyShape[]): LookupCallback {
  */
 export function createDiscriminatorLookup(shapes: ObjectShapeLike[], discriminator: Discriminator): LookupCallback {
   const { key, valueGroups } = discriminator;
-  const shapesByValue = new Map<unknown, readonly AnyShape[]>();
-  const emptyArray: AnyShape[] = [];
+  const optionShapesMap = new Map<unknown, readonly AnyShape[]>();
+  const noShapes: AnyShape[] = [];
 
   for (let i = 0; i < shapes.length; ++i) {
-    const shapeGroup = [shapes[i]];
+    const optionShapes = [shapes[i]];
 
     for (let j = 0; j < valueGroups[i].length; ++j) {
-      shapesByValue.set(valueGroups[i][j], shapeGroup);
+      optionShapesMap.set(valueGroups[i][j], optionShapes);
     }
   }
 
   // NaN cannot be used with indexOf
-  if (shapesByValue.size > MAX_COMPARISON_COUNT || shapesByValue.has(NaN)) {
-    return input => (isObject(input) && shapesByValue.get(input[key])) || emptyArray;
+  if (optionShapesMap.size > MAX_COMPARISON_COUNT || optionShapesMap.has(NaN)) {
+    return input => (isObject(input) && optionShapesMap.get(input[key])) || noShapes;
   }
 
-  const values = Array.from(shapesByValue.keys());
-  const shapeGroups = Array.from(shapesByValue.values());
+  const values = Array.from(optionShapesMap.keys());
+  const shapeGroups = Array.from(optionShapesMap.values());
 
   return input => {
     const index = isObject(input) ? values.indexOf(input[key]) : -1;
 
-    return index === -1 ? emptyArray : shapeGroups[index];
+    return index === -1 ? noShapes : shapeGroups[index];
   };
 }
 
@@ -302,38 +294,36 @@ export function getDiscriminator(unionShapes: readonly AnyShape[]): Discriminato
   }
 
   const { keys } = shapes[0];
-  const seenValues = new Set();
-  const valueGroups = [];
 
-  next: for (let i = 0; i < keys.length; ++i) {
-    const key = keys[i];
+  for (let i = 0; i < keys.length; ++i) {
+    const valueGroups = getValueGroups(shapes, keys[i]);
 
-    seenValues.clear();
-
-    for (let j = 0; j < shapes.length; ++j) {
-      const valueShape = shapes[j].propShapes[key];
-
-      let inputs;
-
-      if (!(valueShape instanceof Shape) || (inputs = valueShape.inputs).length === 0 || inputs.some(isType)) {
-        // No such known key in an object, or not a literal
-        continue next;
-      }
-
-      for (let k = 0; k < inputs.length; ++k) {
-        if (seenValues.has(inputs[k])) {
-          // Non-unique value
-          continue next;
-        }
-
-        seenValues.add(inputs[k]);
-      }
-
-      valueGroups[j] = inputs;
+    if (valueGroups !== null) {
+      return { key: keys[i], valueGroups };
     }
-
-    return { key, valueGroups };
   }
 
   return null;
+}
+
+/**
+ * Returns discrete values of the key for each object shape, or `null` if they don't identify the shape.
+ */
+function getValueGroups(shapes: readonly ObjectShapeLike[], key: string): Array<ReadonlyArray<unknown>> | null {
+  const valueGroups = [];
+
+  for (let i = 0; i < shapes.length; ++i) {
+    const valueShape = shapes[i].propShapes[key];
+
+    if (!(valueShape instanceof Shape) || valueShape.inputs.length === 0 || valueShape.inputs.some(isType)) {
+      // No such known key in an object, or not a literal
+      return null;
+    }
+
+    valueGroups.push(valueShape.inputs);
+  }
+
+  const values = valueGroups.flat();
+
+  return new Set(values).size === values.length ? valueGroups : null;
 }

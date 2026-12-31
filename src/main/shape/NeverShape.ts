@@ -14,7 +14,7 @@ export class NeverShape extends Shape<never> {
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link NeverShape} instance.
@@ -24,7 +24,7 @@ export class NeverShape extends Shape<never> {
   constructor(options?: IssueOptions | Message) {
     super();
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   protected _getInputs(): readonly unknown[] {
@@ -32,6 +32,6 @@ export class NeverShape extends Shape<never> {
   }
 
   protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<never> {
-    return [createIssue(CODE_TYPE_NEVER, input, MESSAGE_TYPE_NEVER, undefined, options, this._options)];
+    return [createIssue(CODE_TYPE_NEVER, input, MESSAGE_TYPE_NEVER, undefined, options, this._issueOptions)];
   }
 }

@@ -21,7 +21,7 @@ export class DateShape extends Shape<Date> {
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link DateShape} instance.
@@ -31,7 +31,7 @@ export class DateShape extends Shape<Date> {
   constructor(options?: IssueOptions | Message) {
     super();
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   /**
@@ -53,7 +53,7 @@ export class DateShape extends Shape<Date> {
     let output = input;
 
     if (!isValidDate(input) && (!this.isCoercing || (output = coerceToDate(input)) === NEVER)) {
-      return [createIssue(CODE_TYPE_DATE, input, MESSAGE_TYPE_DATE, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_DATE, input, MESSAGE_TYPE_DATE, undefined, options, this._issueOptions)];
     }
 
     return this._applyOperations(input, output, options, null) as Result;

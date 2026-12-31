@@ -37,7 +37,7 @@ export class Type<TName extends string = string> {
    * Returns the type of the given value. If value is a type itself, it is returned as is.
    *
    * @param value The value to get type of.
-   * @return The type of the value.
+   * @returns The type of the value.
    */
   static of(value: unknown): Type {
     const type = typeof value;

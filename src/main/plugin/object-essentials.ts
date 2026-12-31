@@ -240,64 +240,64 @@ ObjectShape.prototype.nonEmpty = function (issueOptions) {
 };
 
 ObjectShape.prototype.allKeys = RecordShape.prototype.allKeys = function (keys, issueOptions): any {
-  const param = keys.slice(0);
+  const paramKeys = keys.slice(0);
 
-  return addCheckOperation(this, CODE_OBJECT_ALL_KEYS, MESSAGE_OBJECT_ALL_KEYS, param, issueOptions, value => {
-    const keyCount = getDefinedKeyCount(value, param, param.length);
+  return addCheckOperation(this, CODE_OBJECT_ALL_KEYS, MESSAGE_OBJECT_ALL_KEYS, paramKeys, issueOptions, value => {
+    const keyCount = getDefinedKeyCount(value, paramKeys, paramKeys.length);
 
-    return keyCount === 0 || keyCount === param.length;
+    return keyCount === 0 || keyCount === paramKeys.length;
   });
 };
 
 ObjectShape.prototype.notAllKeys = RecordShape.prototype.notAllKeys = function (keys, issueOptions): any {
-  const param = keys.slice(0);
+  const paramKeys = keys.slice(0);
 
   return addCheckOperation(
     this,
     CODE_OBJECT_NOT_ALL_KEYS,
     MESSAGE_OBJECT_NOT_ALL_KEYS,
-    param,
+    paramKeys,
     issueOptions,
-    value => getDefinedKeyCount(value, param, param.length) !== param.length
+    value => getDefinedKeyCount(value, paramKeys, paramKeys.length) !== paramKeys.length
   );
 };
 
 ObjectShape.prototype.orKeys = RecordShape.prototype.orKeys = function (keys, issueOptions): any {
-  const param = keys.slice(0);
+  const paramKeys = keys.slice(0);
 
   return addCheckOperation(
     this,
     CODE_OBJECT_OR_KEYS,
     MESSAGE_OBJECT_OR_KEYS,
-    param,
+    paramKeys,
     issueOptions,
-    value => getDefinedKeyCount(value, param, 1) !== 0
+    value => getDefinedKeyCount(value, paramKeys, 1) !== 0
   );
 };
 
 ObjectShape.prototype.xorKeys = RecordShape.prototype.xorKeys = function (keys, issueOptions): any {
-  const param = keys.slice(0);
+  const paramKeys = keys.slice(0);
 
   return addCheckOperation(
     this,
     CODE_OBJECT_XOR_KEYS,
     MESSAGE_OBJECT_XOR_KEYS,
-    param,
+    paramKeys,
     issueOptions,
-    value => getDefinedKeyCount(value, param, 2) === 1
+    value => getDefinedKeyCount(value, paramKeys, 2) === 1
   );
 };
 
 ObjectShape.prototype.oxorKeys = RecordShape.prototype.oxorKeys = function (keys, issueOptions): any {
-  const param = keys.slice(0);
+  const paramKeys = keys.slice(0);
 
   return addCheckOperation(
     this,
     CODE_OBJECT_OXOR_KEYS,
     MESSAGE_OBJECT_OXOR_KEYS,
-    param,
+    paramKeys,
     issueOptions,
-    value => getDefinedKeyCount(value, param, 2) <= 1
+    value => getDefinedKeyCount(value, paramKeys, 2) <= 1
   );
 };
 

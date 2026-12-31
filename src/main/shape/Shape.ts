@@ -262,7 +262,9 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    * @param input The type or value that must be checked.
    */
   accepts(input: unknown): boolean {
-    return this.inputs.includes(Type.UNKNOWN) || this.inputs.includes(input) || this.inputs.includes(Type.of(input));
+    const { inputs } = this;
+
+    return inputs.includes(Type.UNKNOWN) || inputs.includes(input) || inputs.includes(Type.of(input));
   }
 
   /**
@@ -274,7 +276,7 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    */
   annotate(annotations: Record<string, any>): this {
     const shape = this._clone();
-    shape.annotations = Object.assign({}, this.annotations, annotations);
+    shape.annotations = { ...this.annotations, ...annotations };
     return shape;
   }
 
@@ -753,13 +755,13 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    *
    * @param inputValue The input value to replace.
    * @param outputValue The output value that is returned if an `inputValue` is received.
-   * @template TInputValue The input value to replace.
-   * @template TOutputValue The output value that is used as the replacement for an input value.
+   * @template TReplacedValue The input value to replace.
+   * @template TReplacementValue The output value that is used as the replacement for an input value.
    */
-  replace<TInputValue extends Any, TOutputValue extends Any>(
-    inputValue: TInputValue,
-    outputValue: TOutputValue
-  ): ReplaceShape<this, TInputValue, TOutputValue> {
+  replace<TReplacedValue extends Any, TReplacementValue extends Any>(
+    inputValue: TReplacedValue,
+    outputValue: TReplacementValue
+  ): ReplaceShape<this, TReplacedValue, TReplacementValue> {
     return new ReplaceShape(this, inputValue, outputValue);
   }
 
@@ -1105,29 +1107,29 @@ export interface Shape<TInputValue, TOutputValue> {
  * @param resolver Returns the property value.
  */
 function createCyclicProperty<T>(key: string, initialValue: T, resolver: (shape: Shape) => T): PropertyDescriptor {
-  const values = new Map<Shape, T>();
+  const valueMap = new Map<Shape, T>();
 
   return {
     configurable: true,
 
     get(this: Shape): T {
-      if (values.has(this)) {
-        return values.get(this)!;
+      if (valueMap.has(this)) {
+        return valueMap.get(this)!;
       }
 
-      const isOutermost = values.size === 0;
+      const isOutermost = valueMap.size === 0;
 
-      values.set(this, initialValue);
+      valueMap.set(this, initialValue);
 
       try {
         const value = resolver(this);
 
-        values.set(this, value);
+        valueMap.set(this, value);
 
         return isOutermost ? defineReadonlyProperty(this, key, value) : value;
       } finally {
         if (isOutermost) {
-          values.clear();
+          valueMap.clear();
         }
       }
     },
@@ -1301,7 +1303,7 @@ export class ConvertShape<out TConvertedValue> extends Shape<any, TConvertedValu
    */
   constructor(
     converter: (value: any, options: ParseOptions) => PromiseLike<TConvertedValue> | TConvertedValue,
-    isAsync?: boolean
+    isAsync = false
   ) {
     super();
 
@@ -1598,7 +1600,7 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates the new {@link DenyShape} instance.
@@ -1615,7 +1617,7 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
     this.baseShape = baseShape;
     this.deniedValue = deniedValue;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   at(key: unknown): AnyShape | null {
@@ -1623,7 +1625,7 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
   }
 
   deepPartial(): DenyShape<DeepPartialShape<TBaseShape>, TDeniedValue> {
-    return new DenyShape(toDeepPartialShape(this.baseShape), this.deniedValue, this._options);
+    return new DenyShape(toDeepPartialShape(this.baseShape), this.deniedValue, this._issueOptions);
   }
 
   /**
@@ -1682,7 +1684,7 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
     const output = result === null ? input : result.value;
 
     if (isEqual(output, deniedValue)) {
-      return [createIssue(CODE_ANY_DENY, input, this._defaultMessage, deniedValue, options, this._options)];
+      return [createIssue(CODE_ANY_DENY, input, this._defaultMessage, deniedValue, options, this._issueOptions)];
     }
 
     return this._applyOperations(input, output, options, null);
@@ -1788,16 +1790,15 @@ export class CatchShape<out TBaseShape extends AnyShape, out TFallbackValue>
   private _applyFallback(input: unknown, result: Result, options: ParseOptions): Result | Promise<Result> {
     const { fallback } = this;
 
-    let output = input;
+    if (!isArray(result)) {
+      return this._applyOperations(input, result === null ? input : result.value, options, null);
+    }
 
-    if (isArray(result)) {
-      try {
-        output = typeof fallback === 'function' ? (fallback as Function)(input, result, options) : fallback;
-      } catch (error) {
-        return captureIssues(error);
-      }
-    } else if (result !== null) {
-      output = result.value;
+    let output;
+    try {
+      output = typeof fallback === 'function' ? (fallback as Function)(input, result, options) : fallback;
+    } catch (error) {
+      return captureIssues(error);
     }
 
     return this._applyOperations(input, output, options, null);
@@ -1828,7 +1829,7 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates the new {@link ExcludeShape} instance.
@@ -1845,7 +1846,7 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
     this.baseShape = baseShape;
     this.excludedShape = excludedShape;
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   at(key: unknown): AnyShape | null {
@@ -1853,7 +1854,7 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
   }
 
   deepPartial(): ExcludeShape<DeepPartialShape<TBaseShape>, TExcludedShape> {
-    return new ExcludeShape(toDeepPartialShape(this.baseShape), this.excludedShape, this._options);
+    return new ExcludeShape(toDeepPartialShape(this.baseShape), this.excludedShape, this._issueOptions);
   }
 
   protected _isAsync(): boolean {
@@ -1894,7 +1895,7 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
     const excludedOptions = options === defaultParseOptions ? singleIssueParseOptions : options;
 
     if (!isArray(excludedShape['_apply'](output, excludedOptions, nonce))) {
-      return [createIssue(CODE_ANY_EXCLUDE, input, MESSAGE_ANY_EXCLUDE, excludedShape, options, this._options)];
+      return [createIssue(CODE_ANY_EXCLUDE, input, MESSAGE_ANY_EXCLUDE, excludedShape, options, this._issueOptions)];
     }
 
     return this._applyOperations(input, output, options, null) as Result;
@@ -1929,7 +1930,7 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
       : excludedShape['_apply'](output, excludedOptions, nonce);
 
     if (!isArray(excludedResult)) {
-      return [createIssue(CODE_ANY_EXCLUDE, input, MESSAGE_ANY_EXCLUDE, excludedShape, options, this._options)];
+      return [createIssue(CODE_ANY_EXCLUDE, input, MESSAGE_ANY_EXCLUDE, excludedShape, options, this._issueOptions)];
     }
 
     return this._applyOperations(input, output, options, null);

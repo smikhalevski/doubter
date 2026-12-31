@@ -1,4 +1,4 @@
-import { getCanonicalValue, isArray, isValidDate } from '../internal/lang.ts';
+import { isArray, isValidDate, unwrapPrimitive } from '../internal/lang.ts';
 import { Type } from '../Type.ts';
 import { NEVER } from './never.ts';
 
@@ -32,13 +32,13 @@ export function coerceToString(input: unknown): string {
     return '';
   }
 
-  input = getCanonicalValue(input);
+  input = unwrapPrimitive(input);
 
   if (typeof input === 'string') {
     return input;
   }
 
-  if ((typeof input === 'number' && isFinite(input)) || typeof input === 'boolean' || typeof input === 'bigint') {
+  if (Number.isFinite(input) || typeof input === 'boolean' || typeof input === 'bigint') {
     return '' + input;
   }
 

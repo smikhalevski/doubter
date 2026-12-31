@@ -13,7 +13,7 @@ export function inspect(value: any, indent = 2, wrapAt = 80): string {
 
 function inspectValue(
   value: any,
-  objectPaths: Map<object, string> | null,
+  objectPathMap: Map<object, string> | null,
   parentPath: string,
   key: string | number,
   depth: number,
@@ -43,23 +43,20 @@ function inspectValue(
     if (value instanceof Date) {
       return isValidDate(value) ? value.toISOString() : String(value);
     }
-
     if (type === 'symbol' || value instanceof Symbol) {
       return value.toString();
     }
-
     if (type === 'bigint' || value instanceof BigInt) {
       return value + 'n';
     }
-
     if (type === 'function') {
       return 'ƒ ' + value.name + '()';
     }
 
     // Primitives don't need the map, so it is allocated only for objects
-    objectPaths ||= new Map();
+    objectPathMap ||= new Map();
 
-    const path = objectPaths.get(value);
+    const path = objectPathMap.get(value);
 
     if (path !== undefined) {
       return path;
@@ -67,7 +64,7 @@ function inspectValue(
 
     parentPath += key;
 
-    objectPaths.set(value, parentPath);
+    objectPathMap.set(value, parentPath);
 
     parentPath += '/';
 
@@ -98,8 +95,8 @@ function inspectValue(
     }
 
     if (isArray(value)) {
-      for (let i = 0; i < value.length; i++) {
-        const chunk = inspectValue(value[i], objectPaths, parentPath, i, depth + 1, indent, space, wrapAt);
+      for (let i = 0; i < value.length; ++i) {
+        const chunk = inspectValue(value[i], objectPathMap, parentPath, i, depth + 1, indent, space, wrapAt);
 
         chunks.push(chunk);
         length += chunk.length + 2;
@@ -110,7 +107,7 @@ function inspectValue(
         const chunk =
           keyChunk +
           ': ' +
-          inspectValue(value[key], objectPaths, parentPath, keyChunk, depth + 1, indent, space, wrapAt);
+          inspectValue(value[key], objectPathMap, parentPath, keyChunk, depth + 1, indent, space, wrapAt);
 
         chunks.push(chunk);
         length += chunk.length + 2;
@@ -151,7 +148,7 @@ export function isUnquotedKey(key: string): boolean {
   }
 
   let charCode = key.charCodeAt(0);
-  let i = 0;
+  let i = 1;
 
   if (
     charCode === 36 /*$*/ ||
@@ -160,8 +157,6 @@ export function isUnquotedKey(key: string): boolean {
     (charCode >= 97 /*a*/ && charCode <= 122) /*z*/
   ) {
     // Identifier
-    i = 1;
-
     while (
       i < keyLength &&
       ((charCode = key.charCodeAt(i)) === 36 /*$*/ ||
@@ -172,17 +167,19 @@ export function isUnquotedKey(key: string): boolean {
     ) {
       ++i;
     }
-  } else if (charCode >= 49 /*1*/ && charCode <= 57 /*9*/) {
-    // Index
-    i = 1;
 
+    return i === keyLength;
+  }
+
+  if (charCode >= 49 /*1*/ && charCode <= 57 /*9*/) {
+    // Index
     while (i < keyLength && (charCode = key.charCodeAt(i)) >= 48 /*0*/ && charCode <= 57 /*9*/) {
       ++i;
     }
-  } else if (charCode === 48 /*0*/) {
-    // Zero index has no other digits
-    i = 1;
+
+    return i === keyLength;
   }
 
-  return i === keyLength;
+  // Zero index has no other digits
+  return charCode === 48 /*0*/ && keyLength === 1;
 }

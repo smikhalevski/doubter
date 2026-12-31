@@ -20,7 +20,7 @@ export class BigIntShape extends Shape<bigint> {
   /**
    * The issue options or the issue message.
    */
-  protected _options;
+  protected _issueOptions;
 
   /**
    * Creates a new {@link BigIntShape} instance.
@@ -30,7 +30,7 @@ export class BigIntShape extends Shape<bigint> {
   constructor(options?: IssueOptions | Message) {
     super();
 
-    this._options = options;
+    this._issueOptions = options;
   }
 
   /**
@@ -52,7 +52,7 @@ export class BigIntShape extends Shape<bigint> {
     let output = input;
 
     if (typeof output !== 'bigint' && (!this.isCoercing || (output = coerceToBigInt(input)) === NEVER)) {
-      return [createIssue(CODE_TYPE_BIGINT, input, MESSAGE_TYPE_BIGINT, undefined, options, this._options)];
+      return [createIssue(CODE_TYPE_BIGINT, input, MESSAGE_TYPE_BIGINT, undefined, options, this._issueOptions)];
     }
 
     return this._applyOperations(input, output, options, null) as Result;

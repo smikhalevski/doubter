@@ -124,6 +124,7 @@ ArrayShape.prototype.includes = function (param, issueOptions) {
 
   if (param.isAsync) {
     const callback: OperationCallback<Promise<Result>, unknown[], Shape> = async (value, param, options) => {
+      // Issues of elements aren't used, so one is enough
       const paramOptions = options === defaultParseOptions ? singleIssueParseOptions : options;
 
       for (let i = 0; i < value.length; ++i) {
@@ -139,7 +140,6 @@ ArrayShape.prototype.includes = function (param, issueOptions) {
   }
 
   const callback: OperationCallback<Result, unknown[], Shape> = (value, param, options) => {
-    // Issues of elements aren't used, so one is enough
     const paramOptions = options === defaultParseOptions ? singleIssueParseOptions : options;
 
     for (let i = 0; i < value.length; ++i) {

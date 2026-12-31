@@ -53,7 +53,7 @@ interface Context {
   /**
    * Shapes of schemas by their references, or `null` if a schema is being converted.
    */
-  readonly refShapes: Map<string, AnyShape | null>;
+  readonly refShapeMap: Map<string, AnyShape | null>;
 
   /**
    * `true` if keywords next to a reference must be ignored.
@@ -122,7 +122,7 @@ export function fromJSONSchema<TInputValue = any, TOutputValue = TInputValue>(
 ): Shape<TInputValue, TOutputValue> {
   return createRefShape('#', {
     rootSchema: schema,
-    refShapes: new Map(),
+    refShapeMap: new Map(),
     // Keywords next to a reference are supported since draft 2019-09
     areRefSiblingsIgnored:
       typeof schema === 'object' && schema.$schema !== undefined && schema.$schema.includes('/draft-0'),
@@ -130,21 +130,21 @@ export function fromJSONSchema<TInputValue = any, TOutputValue = TInputValue>(
 }
 
 function createRefShape(ref: string, context: Context): AnyShape {
-  const { refShapes } = context;
+  const { refShapeMap } = context;
 
-  let shape = refShapes.get(ref);
+  let shape = refShapeMap.get(ref);
 
   if (shape === null) {
     // The schema refers to itself
-    return new LazyShape(() => refShapes.get(ref)!, identity);
+    return new LazyShape(() => refShapeMap.get(ref)!, identity);
   }
 
   if (shape === undefined) {
-    refShapes.set(ref, null);
+    refShapeMap.set(ref, null);
 
     shape = createShape(resolveRef(ref, context), context);
 
-    refShapes.set(ref, shape);
+    refShapeMap.set(ref, shape);
   }
 
   return shape;
@@ -230,31 +230,24 @@ function createShape(schema: JSONSchema | boolean, context: Context): AnyShape {
   if (values !== null) {
     shapes.push(createValuesShape(values));
   }
-
   if ($ref !== undefined) {
     shapes.push(createRefShape($ref, context));
   }
-
   if (allOf !== undefined) {
     shapes.push(...createShapes(allOf, context));
   }
-
   if (anyOf !== undefined) {
     shapes.push(uniteShapes(createShapes(anyOf, context)));
   }
-
   if (oneOf !== undefined) {
     shapes.push(...createOneOfShapes(createShapes(oneOf, context)));
   }
-
   if (not !== undefined) {
     shapes.push(new ExcludeShape(new Shape(), createShape(not, context)));
   }
-
   if (ifSchema !== undefined && hasKeyword(schema, conditionalKeywords)) {
     shapes.push(createConditionalShape(ifSchema, thenSchema, elseSchema, context));
   }
-
   if (hasKeyword(schema, dependencyKeywords)) {
     shapes.push(...createDependencyShapes(schema, context));
   }
@@ -363,11 +356,9 @@ function createValuesShape(values: readonly unknown[]): AnyShape {
   if (values.some(isObjectLike)) {
     return createDeepEqualShape(values);
   }
-
   if (values.length === 0) {
     return new NeverShape();
   }
-
   return values.length === 1 ? new ConstShape(values[0]) : new EnumShape(values);
 }
 
@@ -596,7 +587,7 @@ function createObjectShape(schema: JSONSchema, context: Context): AnyShape {
   const { properties = {}, required = [], patternProperties, propertyNames, minProperties, maxProperties } = schema;
 
   const keys = Object.keys(properties);
-  const requiredKeys = new Set(required);
+  const requiredKeySet = new Set(required);
   const propShapes: Record<string, AnyShape> = {};
 
   // Properties that match a pattern aren't additional, so they are checked along with patterns
@@ -605,7 +596,7 @@ function createObjectShape(schema: JSONSchema, context: Context): AnyShape {
   for (let i = 0; i < keys.length; ++i) {
     const key = keys[i];
 
-    setProperty(propShapes, key, createPropertyShape(properties[key], requiredKeys.has(key), context));
+    setProperty(propShapes, key, createPropertyShape(properties[key], requiredKeySet.has(key), context));
   }
 
   for (let i = 0; i < required.length; ++i) {
@@ -827,14 +818,8 @@ function createConditionalShape(
  * Adds an operation to the shape. In contrast to {@link Shape.addOperation}, issues aren't cloned, so the callback must
  * return new issues each time.
  */
-function addInternalOperation<TShape extends Shape>(shape: TShape, callback: OperationCallback<Result>): TShape {
-  return shape['_addOperation']({
-    type: callback,
-    param: undefined,
-    isAsync: false,
-    tolerance: 'auto',
-    callback,
-  });
+function addInternalOperation<TShape extends Shape>(shape: TShape, cb: OperationCallback<Result>): TShape {
+  return shape['_addOperation']({ type: cb, param: undefined, isAsync: false, tolerance: 'auto', callback: cb });
 }
 
 /**

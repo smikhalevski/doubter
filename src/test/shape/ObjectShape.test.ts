@@ -388,7 +388,7 @@ describe('ObjectShape', () => {
     });
   });
 
-  describe('_applyRestUnchecked', () => {
+  describe('_applyShapeKeys', () => {
     test('does not call accessors of the prototype when a class instance is cloned', () => {
       const setterMock = vi.fn();
 
@@ -572,7 +572,7 @@ describe('ObjectShape', () => {
     });
   });
 
-  describe('_applyRestChecked', () => {
+  describe('_applyInputKeys', () => {
     test('does not call accessors of the prototype when a class instance is cloned', () => {
       const setterMock = vi.fn();
 

@@ -1,4 +1,4 @@
-import { getCanonicalValue, isArray } from '../internal/lang.ts';
+import { isArray, unwrapPrimitive } from '../internal/lang.ts';
 import { Type } from '../Type.ts';
 import { NEVER } from './never.ts';
 
@@ -27,7 +27,7 @@ export function coerceToBoolean(input: unknown): boolean {
     return input;
   }
 
-  input = getCanonicalValue(input);
+  input = unwrapPrimitive(input);
 
   if (
     input === false ||

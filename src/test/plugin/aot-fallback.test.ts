@@ -37,6 +37,6 @@ vi.hoisted(() => {
 test('does not compile shapes if code evaluation is not supported', () => {
   const shape = d.object({ key1: d.string() });
 
-  expect(shape['_applyRestUnchecked'].name).toBe('_applyRestUnchecked');
+  expect(shape['_applyShapeKeys'].name).toBe('_applyShapeKeys');
   expect(shape.parse({ key1: 'aaa' })).toEqual({ key1: 'aaa' });
 });
