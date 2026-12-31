@@ -61,7 +61,9 @@ export class PromiseShape<out TValueShape extends AnyShape | null>
   deepPartial(): DeepPartialPromiseShape<TValueShape> {
     const valueShape = this.valueShape !== null ? toDeepPartialShape(this.valueShape).optional() : null;
 
-    return new PromiseShape<any>(valueShape, this._options);
+    const shape = new PromiseShape<any>(valueShape, this._options);
+    shape.isCoercing = this.isCoercing;
+    return shape;
   }
 
   /**

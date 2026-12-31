@@ -23,7 +23,7 @@ import { addCheckOperation } from '../internal/shapes.ts';
 import { ArrayShape } from '../shape/ArrayShape.ts';
 import type { AnyShape } from '../shape/Shape.ts';
 import { Shape } from '../shape/Shape.ts';
-import type { IssueOptions, Message } from '../types.ts';
+import type { IssueOptions, Message, OperationCallback, Result } from '../types.ts';
 import { createIssue } from '../utils.ts';
 
 declare module '../core.ts' {
@@ -122,30 +122,28 @@ ArrayShape.prototype.includes = function (param, issueOptions) {
   }
 
   if (param.isAsync) {
-    return this.addAsyncOperation(
-      async (value, param, options) => {
-        for (let i = 0; i < value.length; ++i) {
-          if ((await param.tryAsync(value[i], options)).ok) {
-            return null;
-          }
-        }
-
-        return [createIssue(CODE_ARRAY_INCLUDES, value, MESSAGE_ARRAY_INCLUDES, param, options, issueOptions)];
-      },
-      { type: CODE_ARRAY_INCLUDES, param }
-    );
-  }
-
-  return this.addOperation(
-    (value, param, options) => {
+    const callback: OperationCallback<Promise<Result>, unknown[], Shape> = async (value, param, options) => {
       for (let i = 0; i < value.length; ++i) {
-        if (param.try(value[i], options).ok) {
+        if ((await param.tryAsync(value[i], options)).ok) {
           return null;
         }
       }
 
       return [createIssue(CODE_ARRAY_INCLUDES, value, MESSAGE_ARRAY_INCLUDES, param, options, issueOptions)];
-    },
-    { type: CODE_ARRAY_INCLUDES, param }
-  );
+    };
+
+    return this['_addOperation']({ type: CODE_ARRAY_INCLUDES, param, isAsync: true, tolerance: 'auto', callback });
+  }
+
+  const callback: OperationCallback<Result, unknown[], Shape> = (value, param, options) => {
+    for (let i = 0; i < value.length; ++i) {
+      if (param.try(value[i], options).ok) {
+        return null;
+      }
+    }
+
+    return [createIssue(CODE_ARRAY_INCLUDES, value, MESSAGE_ARRAY_INCLUDES, param, options, issueOptions)];
+  };
+
+  return this['_addOperation']({ type: CODE_ARRAY_INCLUDES, param, isAsync: false, tolerance: 'auto', callback });
 };

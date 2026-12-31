@@ -4,6 +4,8 @@ import type { Issue, Message } from './types.ts';
 export const ERROR_SYNC_UNSUPPORTED = 'Shape is async, use tryAsync, parseAsync, or parseOrDefaultAsync.';
 export const ERROR_SHAPE_EXPECTED = 'Provider must return a shape. Are you accessing a lazy shape prematurely?';
 export const ERROR_ASYNC_SIGNATURE = 'The function signature is constrained by async shapes, use ensureAsync.';
+export const ERROR_NUMBER_EXPECTED = 'Numbers cannot be compared with NaN.';
+export const ERROR_DATE_EXPECTED = 'Dates cannot be compared with an invalid date.';
 
 export const CODE_ANY_DENY = 'any.deny';
 export const CODE_ANY_EXCLUDE = 'any.exclude';
@@ -126,5 +128,5 @@ export const MESSAGE_TYPE_SYMBOL: Message = 'Must be a symbol';
 export const MESSAGE_TYPE_UNION: Message = 'Must conform the union';
 
 function inspectArray(issue: Issue): string {
-  return issue.param.map(inspect).join(', ');
+  return issue.param.map((value: unknown) => inspect(value)).join(', ');
 }

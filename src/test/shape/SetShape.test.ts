@@ -209,6 +209,10 @@ describe('SetShape', () => {
       expect(shape.parse(new Set([undefined]))).toEqual(new Set([undefined]));
     });
 
+    test('preserves coercion', () => {
+      expect(new SetShape(new StringShape()).coerce().deepPartial().parse('aaa')).toEqual(new Set(['aaa']));
+    });
+
     test('makes value deep partial', () => {
       const shape = new SetShape(new ObjectShape({ key1: new StringShape() }, null)).deepPartial();
 

@@ -115,7 +115,9 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
    * @template TShape The shape of rest elements.
    */
   rest<TShape extends AnyShape | null>(restShape: TShape): ArrayShape<THeadShapes, TShape> {
-    return new ArrayShape(this.headShapes, restShape, this._options);
+    const shape = new ArrayShape(this.headShapes, restShape, this._options);
+    shape.isCoercing = this.isCoercing;
+    return shape;
   }
 
   deepPartial(): DeepPartialArrayShape<THeadShapes, TRestShape> {
@@ -123,7 +125,9 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
 
     const restShape = this.restShape !== null ? toDeepPartialShape(this.restShape).optional() : null;
 
-    return new ArrayShape<any, any>(headShapes, restShape, this._options);
+    const shape = new ArrayShape<any, any>(headShapes, restShape, this._options);
+    shape.isCoercing = this.isCoercing;
+    return shape;
   }
 
   /**

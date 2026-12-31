@@ -40,6 +40,10 @@ export class ReadonlyShape<out TBaseShape extends AnyShape>
     this.baseShape = baseShape;
   }
 
+  at(key: unknown): AnyShape | null {
+    return this.baseShape.at(key);
+  }
+
   deepPartial(): ReadonlyShape<DeepPartialShape<TBaseShape>> {
     return new ReadonlyShape(toDeepPartialShape(this.baseShape));
   }

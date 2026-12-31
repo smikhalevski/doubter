@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { CODE_DATE_MAX, CODE_DATE_MIN } from '../../main/constants.ts';
+import { CODE_DATE_MAX, CODE_DATE_MIN, ERROR_DATE_EXPECTED } from '../../main/constants.ts';
 import { DateShape } from '../../main/index.ts';
 
 const currDate = new Date(Date.UTC(2024, 8, 2, 16, 15, 53, 299));
@@ -60,4 +60,14 @@ describe('toMilliseconds', () => {
   test('converts date to milliseconds', () => {
     expect(new DateShape().toMilliseconds().parse(currDate)).toBe(currDate.getTime());
   });
+});
+
+test('throws if a date is compared with an invalid date', () => {
+  const shape = new DateShape();
+  const error = new Error(ERROR_DATE_EXPECTED);
+
+  expect(() => shape.min('aaa')).toThrow(error);
+  expect(() => shape.after(new Date(NaN))).toThrow(error);
+  expect(() => shape.max('aaa')).toThrow(error);
+  expect(() => shape.before(NaN)).toThrow(error);
 });

@@ -15,6 +15,7 @@ import {
   AlterOperation,
   captureIssues,
   composeOperations,
+  CustomOperation,
   defaultParseOptions,
   nextNonce,
   ok,
@@ -22,7 +23,7 @@ import {
   throwSyncUnsupported,
   toDeepPartialShape,
 } from '../internal/shapes.ts';
-import { isType, unionTypes } from '../internal/types.ts';
+import { unionTypes } from '../internal/types.ts';
 import { Type } from '../Type.ts';
 import type {
   Any,
@@ -279,7 +280,8 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
   /**
    * Adds a synchronous operation to the shape.
    *
-   * @param cb The callback that synchronously applies an operation to the shape output value.
+   * @param cb The callback that synchronously applies an operation to the shape output value. If a callback returns an
+   * empty array, it is considered that no issues have occurred.
    * @param options The operation options.
    * @returns The clone of the shape.
    * @template TParam The param that is passed to the operation when it is applied.
@@ -287,29 +289,31 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    */
   addOperation<TParam>(
     cb: OperationCallback<Result<TOutputValue>, TOutputValue, TParam>,
-    options?: ParameterizedOperationOptions<TParam>
+    options: ParameterizedOperationOptions<TParam>
   ): this;
 
   /**
    * Adds a synchronous operation to the shape.
    *
-   * @param cb The callback that synchronously applies an operation to the shape output value.
+   * @param cb The callback that synchronously applies an operation to the shape output value. If a callback returns an
+   * empty array, it is considered that no issues have occurred.
    * @param options The operation options.
    * @returns The clone of the shape.
    * @see [Operations](https://megastack.dev/doubter#operations)
    */
-  addOperation(cb: OperationCallback<Result<TOutputValue>, TOutputValue>, options?: OperationOptions): this;
+  addOperation(cb: OperationCallback<Result<TOutputValue>, TOutputValue, undefined>, options?: OperationOptions): this;
 
   addOperation(cb: OperationCallback, options: OperationOptions = {}): this {
     const { type = cb, param, tolerance = 'auto' } = options;
 
-    return this._addOperation({ type, param, isAsync: false, tolerance, callback: cb });
+    return this._addOperation(new CustomOperation(type, param, false, tolerance, cb));
   }
 
   /**
    * Adds an asynchronous operation to the shape.
    *
-   * @param cb The callback that asynchronously applies an operation to the shape output value.
+   * @param cb The callback that asynchronously applies an operation to the shape output value. If promise resolves with
+   * an empty array, it is considered that no issues have occurred.
    * @param options The operation options.
    * @returns The clone of the shape.
    * @template TParam The param that is passed to the operation when it is applied.
@@ -317,26 +321,27 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    */
   addAsyncOperation<TParam>(
     cb: OperationCallback<PromiseLike<Result<TOutputValue>>, TOutputValue, TParam>,
-    options?: ParameterizedOperationOptions<TParam>
+    options: ParameterizedOperationOptions<TParam>
   ): this;
 
   /**
    * Adds an asynchronous operation to the shape.
    *
-   * @param cb The callback that asynchronously applies an operation to the shape output value.
+   * @param cb The callback that asynchronously applies an operation to the shape output value. If promise resolves with
+   * an empty array, it is considered that no issues have occurred.
    * @param options The operation options.
    * @returns The clone of the shape.
    * @see [Operations](https://megastack.dev/doubter#operations)
    */
   addAsyncOperation(
-    cb: OperationCallback<PromiseLike<Result<TOutputValue>>, TOutputValue>,
+    cb: OperationCallback<PromiseLike<Result<TOutputValue>>, TOutputValue, undefined>,
     options?: OperationOptions
   ): this;
 
   addAsyncOperation(cb: OperationCallback, options: OperationOptions = {}): this {
     const { type = cb, param, tolerance = 'auto' } = options;
 
-    return this._addOperation({ type, param, isAsync: true, tolerance, callback: cb });
+    return this._addOperation(new CustomOperation(type, param, true, tolerance, cb));
   }
 
   /**
@@ -371,16 +376,14 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    * @see {@link Shape.checkAsync}
    * @see [Checks](https://megastack.dev/doubter#checks)
    */
-  check(cb: OperationCallback<CheckResult, TOutputValue>, options?: OperationOptions): this;
+  check(cb: OperationCallback<CheckResult, TOutputValue, undefined>, options?: OperationOptions): this;
 
   check(cb: OperationCallback<CheckResult>, options: OperationOptions = {}): this {
-    const { type = cb, param, tolerance } = options;
+    const { type = cb, param, tolerance = 'auto' } = options;
 
-    return this.addOperation((value, param, options) => adaptCheckResult(cb(value, param, options)), {
-      type,
-      param,
-      tolerance,
-    });
+    const callback: OperationCallback<Result> = (value, param, options) => adaptCheckResult(cb(value, param, options));
+
+    return this._addOperation({ type, param, isAsync: false, tolerance, callback });
   }
 
   /**
@@ -419,16 +422,18 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    * @see {@link Shape.refineAsync}
    * @see [Checks](https://megastack.dev/doubter#checks)
    */
-  checkAsync(cb: OperationCallback<PromiseLike<CheckResult>, TOutputValue>, options?: OperationOptions): this;
+  checkAsync(
+    cb: OperationCallback<PromiseLike<CheckResult>, TOutputValue, undefined>,
+    options?: OperationOptions
+  ): this;
 
   checkAsync(cb: OperationCallback<PromiseLike<CheckResult>>, options: OperationOptions = {}): this {
-    const { type = cb, param, tolerance } = options;
+    const { type = cb, param, tolerance = 'auto' } = options;
 
-    return this.addAsyncOperation((value, param, options) => cb(value, param, options).then(adaptCheckResult), {
-      type,
-      param,
-      tolerance,
-    });
+    const callback: OperationCallback<PromiseLike<Result>> = (value, param, options) =>
+      cb(value, param, options).then(adaptCheckResult);
+
+    return this._addOperation({ type, param, isAsync: true, tolerance, callback });
   }
 
   /**
@@ -468,7 +473,7 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    * [narrowing predicate](https://www.typescriptlang.org/docs/handbook/2/narrowing.html).
    *
    * @param cb The predicate that returns `true` if the value conforms the required type, or `false` otherwise.
-   * @param options The operation options or the issue message.
+   * @param options The operation options.
    * @returns The shape with the narrowed output.
    * @template TRefinedValue The narrowed output value.
    * @template TParam The param that is passed to the operation when it is applied.
@@ -480,7 +485,7 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
   refine<TRefinedValue extends TOutputValue, TParam, TShape extends AnyShape = this>(
     this: TShape,
     cb: RefinePredicate<TOutputValue, TRefinedValue, TParam>,
-    options: ParameterizedRefineOptions<TParam> | Message
+    options: ParameterizedRefineOptions<TParam>
   ): RefineShape<TShape, TRefinedValue>;
 
   /**
@@ -498,7 +503,7 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    */
   refine<TRefinedValue extends TOutputValue, TShape extends AnyShape = this>(
     this: TShape,
-    cb: RefinePredicate<TOutputValue, TRefinedValue>,
+    cb: RefinePredicate<TOutputValue, TRefinedValue, undefined>,
     options?: RefineOptions | Message
   ): RefineShape<TShape, TRefinedValue>;
 
@@ -506,7 +511,7 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    * Adds {@link Shape.addOperation a synchronous operation} that checks that the output value conforms the predicate.
    *
    * @param cb The predicate that returns truthy result if the value is valid, or returns falsy result otherwise.
-   * @param options The operation options or the issue message.
+   * @param options The operation options.
    * @returns The clone of the shape.
    * @template TParam The param that is passed to the operation when it is applied.
    * @see {@link Shape.check}
@@ -515,7 +520,7 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    */
   refine<TParam>(
     cb: OperationCallback<unknown, TOutputValue, TParam>,
-    options?: ParameterizedRefineOptions<TParam> | Message
+    options: ParameterizedRefineOptions<TParam>
   ): this;
 
   /**
@@ -528,21 +533,20 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    * @see {@link Shape.refineAsync}
    * @see [Refinements](https://megastack.dev/doubter#refinements)
    */
-  refine(cb: OperationCallback<unknown, TOutputValue>, options?: RefineOptions | Message): this;
+  refine(cb: OperationCallback<unknown, TOutputValue, undefined>, options?: RefineOptions | Message): this;
 
   refine(cb: OperationCallback<unknown>, issueOptions?: RefineOptions | Message): Shape {
-    const { type = cb, param, tolerance, code = CODE_ANY_REFINE } = toIssueOptions(issueOptions);
+    const { type = cb, param, tolerance = 'auto', code = CODE_ANY_REFINE } = toIssueOptions(issueOptions);
 
-    return this.addOperation(
-      (value, param, options) => {
-        if (cb(value, param, options)) {
-          return null;
-        }
+    const callback: OperationCallback<Result> = (value, param, options) => {
+      if (cb(value, param, options)) {
+        return null;
+      }
 
-        return [createIssue(code, value, MESSAGE_ANY_REFINE, cb, options, issueOptions)];
-      },
-      { type, param, tolerance }
-    );
+      return [createIssue(code, value, MESSAGE_ANY_REFINE, cb, options, issueOptions)];
+    };
+
+    return this._addOperation({ type, param, isAsync: false, tolerance, callback });
   }
 
   /**
@@ -551,7 +555,7 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    *
    * @param cb The predicate that returns a promise that resolves with a truthy result if the value is valid, or a falsy
    * result otherwise.
-   * @param options The operation options or the issue message.
+   * @param options The operation options.
    * @returns The clone of the shape.
    * @template TParam The param that is passed to the operation when it is applied.
    * @see {@link Shape.checkAsync}
@@ -560,7 +564,7 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    */
   refineAsync<TParam>(
     cb: OperationCallback<PromiseLike<unknown>, TOutputValue, TParam>,
-    options?: ParameterizedRefineOptions<TParam> | Message
+    options: ParameterizedRefineOptions<TParam>
   ): this;
 
   /**
@@ -575,22 +579,24 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    * @see {@link Shape.refine}
    * @see [Refinements](https://megastack.dev/doubter#refinements)
    */
-  refineAsync(cb: OperationCallback<PromiseLike<unknown>, TOutputValue>, options?: RefineOptions | Message): this;
+  refineAsync(
+    cb: OperationCallback<PromiseLike<unknown>, TOutputValue, undefined>,
+    options?: RefineOptions | Message
+  ): this;
 
   refineAsync(cb: OperationCallback<PromiseLike<unknown>>, issueOptions?: RefineOptions | Message): Shape {
-    const { type = cb, param, tolerance, code = CODE_ANY_REFINE } = toIssueOptions(issueOptions);
+    const { type = cb, param, tolerance = 'auto', code = CODE_ANY_REFINE } = toIssueOptions(issueOptions);
 
-    return this.addAsyncOperation(
-      (value, param, options) =>
-        cb(value, param, options).then(result => {
-          if (result) {
-            return null;
-          }
+    const callback: OperationCallback<PromiseLike<Result>> = (value, param, options) =>
+      cb(value, param, options).then(result => {
+        if (result) {
+          return null;
+        }
 
-          return [createIssue(code, value, MESSAGE_ANY_REFINE, cb, options, issueOptions)];
-        }),
-      { type, param, tolerance }
-    );
+        return [createIssue(code, value, MESSAGE_ANY_REFINE, cb, options, issueOptions)];
+      });
+
+    return this._addOperation({ type, param, isAsync: true, tolerance, callback });
   }
 
   /**
@@ -625,7 +631,7 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    * @see {@link Shape.alterAsync}
    * @see [Alterations](https://megastack.dev/doubter#alterations)
    */
-  alter(cb: OperationCallback<TOutputValue, TOutputValue>, options?: OperationOptions): this;
+  alter(cb: OperationCallback<TOutputValue, TOutputValue, undefined>, options?: OperationOptions): this;
 
   alter(cb: OperationCallback<TOutputValue>, options: OperationOptions = {}): Shape {
     const { type = cb, param, tolerance = 'auto' } = options;
@@ -673,16 +679,18 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    * @see {@link Shape.alter}
    * @see [Alterations](https://megastack.dev/doubter#alterations)
    */
-  alterAsync(cb: OperationCallback<PromiseLike<TOutputValue>, TOutputValue>, options?: OperationOptions): this;
+  alterAsync(
+    cb: OperationCallback<PromiseLike<TOutputValue>, TOutputValue, undefined>,
+    options?: OperationOptions
+  ): this;
 
   alterAsync(cb: OperationCallback<PromiseLike<TOutputValue>>, options: OperationOptions = {}): Shape {
-    const { type = cb, param, tolerance } = options;
+    const { type = cb, param, tolerance = 'auto' } = options;
 
-    return this.addAsyncOperation((value, param, options) => cb(value, param, options).then(ok), {
-      type,
-      param,
-      tolerance,
-    });
+    const callback: OperationCallback<PromiseLike<Result>> = (value, param, options) =>
+      cb(value, param, options).then(ok);
+
+    return this._addOperation({ type, param, isAsync: true, tolerance, callback });
   }
 
   /**
@@ -908,6 +916,15 @@ export class Shape<out TInputValue = any, out TOutputValue = TInputValue> {
    */
   protected _getInputs(): readonly unknown[] {
     return unknownInputs;
+  }
+
+  /**
+   * Returns `true` if {@link Shape.inputs} are literal values that are always valid, and are returned as is.
+   *
+   * @internal
+   */
+  protected _isLiteral(): boolean {
+    return false;
   }
 
   /**
@@ -1358,6 +1375,10 @@ export class PipeShape<out TInputShape extends AnyShape, out TOutputShape extend
     this.outputShape = outputShape;
   }
 
+  at(key: unknown): AnyShape | null {
+    return this.inputShape.at(key);
+  }
+
   deepPartial(): PipeShape<DeepPartialShape<TInputShape>, DeepPartialShape<TOutputShape>> {
     return new PipeShape(toDeepPartialShape(this.inputShape), toDeepPartialShape(this.outputShape));
   }
@@ -1499,6 +1520,10 @@ export class ReplaceShape<out TBaseShape extends AnyShape, out TInputValue, out 
     this._result = isEqual(inputValue, outputValue) ? null : ok(outputValue);
   }
 
+  at(key: unknown): AnyShape | null {
+    return this.baseShape.at(key);
+  }
+
   deepPartial(): ReplaceShape<DeepPartialShape<TBaseShape>, TInputValue, TOutputValue> {
     return new ReplaceShape(toDeepPartialShape(this.baseShape), this.inputValue, this.outputValue);
   }
@@ -1590,6 +1615,10 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
     this.deniedValue = deniedValue;
 
     this._options = options;
+  }
+
+  at(key: unknown): AnyShape | null {
+    return this.baseShape.at(key);
   }
 
   deepPartial(): DenyShape<DeepPartialShape<TBaseShape>, TDeniedValue> {
@@ -1687,6 +1716,10 @@ export class CatchShape<out TBaseShape extends AnyShape, out TFallbackValue>
 
     this.baseShape = baseShape;
     this.fallback = fallback;
+  }
+
+  at(key: unknown): AnyShape | null {
+    return this.baseShape.at(key);
   }
 
   deepPartial(): CatchShape<DeepPartialShape<TBaseShape>, TFallbackValue> {
@@ -1790,6 +1823,10 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
     this._options = options;
   }
 
+  at(key: unknown): AnyShape | null {
+    return this.baseShape.at(key);
+  }
+
   deepPartial(): ExcludeShape<DeepPartialShape<TBaseShape>, TExcludedShape> {
     return new ExcludeShape(toDeepPartialShape(this.baseShape), this.excludedShape, this._options);
   }
@@ -1799,7 +1836,18 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
   }
 
   protected _getInputs(): readonly unknown[] {
-    return this.baseShape.inputs.filter(input => isType(input) || !this.excludedShape.inputs.includes(input));
+    const { baseShape, excludedShape } = this;
+
+    if (!baseShape['_isLiteral']() || !excludedShape['_isLiteral']()) {
+      // The excluded shape may reject its inputs, and the output of the base shape may differ from the input
+      return baseShape.inputs;
+    }
+
+    return baseShape.inputs.filter(input => !excludedShape.inputs.includes(input));
+  }
+
+  protected _isLiteral(): boolean {
+    return this.operations.length === 0 && this.baseShape['_isLiteral']() && this.excludedShape['_isLiteral']();
   }
 
   protected _apply(

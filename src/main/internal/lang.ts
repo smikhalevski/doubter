@@ -90,7 +90,11 @@ export function getCanonicalValue(value: unknown): unknown {
       value instanceof BigInt ||
       value instanceof Symbol)
   ) {
-    return value.valueOf();
+    try {
+      return value.valueOf();
+    } catch {
+      // The value has the prototype of a wrapper object, but it isn't a wrapper object
+    }
   }
 
   return value;

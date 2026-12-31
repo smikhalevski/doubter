@@ -81,7 +81,9 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
 
     const valueShape = toDeepPartialShape(this.valueShape).optional();
 
-    return new MapShape<any, any>(keyShape, valueShape, this._options);
+    const shape = new MapShape<any, any>(keyShape, valueShape, this._options);
+    shape.isCoercing = this.isCoercing;
+    return shape;
   }
 
   /**
@@ -162,7 +164,7 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {
-          unshiftIssuesPath(valueResult, key);
+          unshiftIssuesPath(valueResult, entry[0]);
           issues = concatIssues(issues, valueResult);
 
           if (options.maxIssues !== undefined) {
@@ -214,8 +216,10 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
     let childOptions = options;
 
     for (let i = 0; i < outputEntries.length; ++i) {
-      let key = outputEntries[i][0];
-      let value = outputEntries[i][1];
+      const entry = outputEntries[i];
+
+      let key = entry[0];
+      let value = entry[1];
       let isChanged = false;
 
       const keyResult: Result = keyShape.isAsync
@@ -246,7 +250,7 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {
-          unshiftIssuesPath(valueResult, key);
+          unshiftIssuesPath(valueResult, entry[0]);
           issues = concatIssues(issues, valueResult);
 
           if (options.maxIssues !== undefined) {

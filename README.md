@@ -34,7 +34,7 @@ Runtime validation and transformation library.
 - Zero dependencies.
 - [Pluggable architecture.](#plugins)
 - Compatible with [Standard Schema](https://github.com/standard-schema/standard-schema#readme).
-- Tree-shakable. [4&#8239;—&#8239;14&#8239;kB gzipped](https://bundlephobia.com/result?p=doubter) depending on
+- Tree-shakable. [4&#8239;—&#8239;15&#8239;kB gzipped](https://bundlephobia.com/result?p=doubter) depending on
   [what features you use](#bundle-size).
 - Check out the [Cookbook](#cookbook) for real-life examples!
 
@@ -606,7 +606,7 @@ return a [`Result`](https://smikhalevski.github.io/doubter/types/core.Result.htm
 - an [`Ok`](https://smikhalevski.github.io/doubter/interfaces/core.Ok.html) object (as in example above) if the value
   was transformed;
 - an array of [`Issue`](https://smikhalevski.github.io/doubter/interfaces/core.Issue.html) objects if the operation has
-  failed.
+  failed, an empty array is the same as `null`.
 
 Operations are executed in the order they were added. The
 [`operations`](https://smikhalevski.github.io/doubter/classes/core.Shape.html#operations) property lists all operations
@@ -1686,6 +1686,16 @@ shape3.parse({ name: 47 });
 // ❌ ValidationError: kaputs at /name
 ```
 
+A fallback value doesn't change [the input types](#introspection) of the shape, so a [union](#union-or) skips the shape
+if it doesn't accept the input:
+
+```ts
+const shape4 = d.or([d.string().catch('Mars'), d.number()]);
+
+shape4.parse(42);
+// ⮕ 42
+```
+
 # Branded types
 
 In TypeScript, values are considered to be of equivalent type if they are structurally the same. For example, plain
@@ -2079,6 +2089,14 @@ shape.at('bar');
 // ⮕ null
 ```
 
+A wrapper, such as an [optional](#optional-and-non-optional) or a [readonly](#readonly-output) shape, returns a
+sub-shape of the shape it wraps, and a [pipe](#shape-piping) returns a sub-shape of its input shape:
+
+```ts
+userShape.optional().at('age');
+// ⮕ Shape<number>
+```
+
 # JSON Schema
 
 [`doubter/json-schema`](https://smikhalevski.github.io/doubter/modules/json-schema.html) converts shapes to
@@ -2272,24 +2290,24 @@ The bundle size depends on what you import. Sizes are minified and gzipped.
 // 4.2 kB
 import { string } from 'doubter/core';
 
-// 9.8 kB
+// 10.1 kB
 import { string } from 'doubter';
 
-// 7.0 kB
+// 7.1 kB
 import { object, string, number } from 'doubter/core';
 
-// 7.7 kB
+// 7.9 kB
 import { object, string, number } from 'doubter/core';
 import 'doubter/plugin/string-essentials';
 import 'doubter/plugin/number-essentials';
 
-// 13.4 kB, all exports are used
+// 13.7 kB, all exports are used
 import * as d from 'doubter/core';
 
-// 14.1 kB, all exports are used
+// 14.6 kB, all exports are used
 import * as d from 'doubter';
 
-// 19.0 kB, all exports are used
+// 19.4 kB, all exports are used
 import * as d from 'doubter';
 import 'doubter/plugin/aot';
 ```

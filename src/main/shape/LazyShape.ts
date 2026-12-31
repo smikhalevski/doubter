@@ -133,7 +133,10 @@ export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
   ): LazyShape<TProvidedShape, TPointer> {
     return copyOperations(
       this,
-      new LazyShape(this.shapeProvider, typeof pointer === 'function' ? (pointer as () => TPointer) : () => pointer)
+      new LazyShape(
+        this._cachingShapeProvider,
+        typeof pointer === 'function' ? (pointer as () => TPointer) : () => pointer
+      )
     );
   }
 

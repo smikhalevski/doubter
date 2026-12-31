@@ -116,4 +116,12 @@ describe('getCanonicalValue', () => {
 
     expect(getCanonicalValue(obj)).toBe(obj);
   });
+
+  test('preserves objects that have the prototype of a wrapper object, but are not wrapper objects', () => {
+    for (const ctor of [String, Number, Boolean, BigInt, Symbol]) {
+      const obj = Object.create(ctor.prototype);
+
+      expect(getCanonicalValue(obj)).toBe(obj);
+    }
+  });
 });

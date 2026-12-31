@@ -7,6 +7,7 @@ import {
   CODE_NUMBER_LT,
   CODE_NUMBER_LTE,
   CODE_NUMBER_MULTIPLE_OF,
+  ERROR_NUMBER_EXPECTED,
   MESSAGE_NUMBER_FINITE,
   MESSAGE_NUMBER_INT,
 } from '../../main/constants.ts';
@@ -170,4 +171,18 @@ describe('negative/nonPositive', () => {
     expect(new NumberShape().negative().try(-222).ok).toBe(true);
     expect(new NumberShape().nonPositive().try(-222).ok).toBe(true);
   });
+});
+
+test('throws if a number is compared with NaN', () => {
+  const shape = new NumberShape();
+  const error = new Error(ERROR_NUMBER_EXPECTED);
+
+  expect(() => shape.gt(NaN)).toThrow(error);
+  expect(() => shape.gte(NaN)).toThrow(error);
+  expect(() => shape.min(NaN)).toThrow(error);
+  expect(() => shape.lt(NaN)).toThrow(error);
+  expect(() => shape.lte(NaN)).toThrow(error);
+  expect(() => shape.max(NaN)).toThrow(error);
+  expect(() => shape.between(NaN, 111)).toThrow(error);
+  expect(() => shape.between(111, NaN)).toThrow(error);
 });

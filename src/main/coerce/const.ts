@@ -48,8 +48,16 @@ export function getConstCoercibleInputs(value: unknown): readonly unknown[] {
  * @returns `value` if `input` is coercible to `value` or {@link NEVER} if coercion isn't possible.
  */
 export function coerceToConst<T>(value: T, input: unknown): T {
-  if (isArray(input) && input.length === 1 && isEqual((input = input[0]), value)) {
-    return value;
+  if (isArray(input) && input.length === 1) {
+    input = input[0];
+
+    if (isEqual(input, value)) {
+      return value;
+    }
+    if (isArray(input)) {
+      // Only one level of arrays is unwrapped
+      return NEVER;
+    }
   }
 
   const canonicalValue = getCanonicalValue(value);

@@ -48,6 +48,18 @@ describe('RecordShape', () => {
     });
   });
 
+  test('raises an issue of a value at the input key', () => {
+    const shape = new RecordShape(
+      new Shape().alter(key => key + 'xxx'),
+      new Shape().check(() => [{ code: 'yyy' }])
+    );
+
+    expect(shape.try({ key1: 'aaa' })).toEqual({
+      ok: false,
+      issues: [{ code: 'yyy', path: ['key1'] }],
+    });
+  });
+
   test('raises a single issue issues when maxIssues is 1', () => {
     const keyShape = new Shape().check(() => [{ code: 'xxx' }]);
     const valueShape = new Shape().check(() => [{ code: 'yyy' }]);
@@ -265,6 +277,18 @@ describe('RecordShape', () => {
           { code: 'xxx', path: ['key2'] },
           { code: 'yyy', path: ['key2'] },
         ],
+      });
+    });
+
+    test('raises an issue of a value at the input key', async () => {
+      const shape = new RecordShape(
+        new AsyncMockShape().alter(key => key + 'xxx'),
+        new Shape().check(() => [{ code: 'yyy' }])
+      );
+
+      await expect(shape.tryAsync({ key1: 'aaa' })).resolves.toEqual({
+        ok: false,
+        issues: [{ code: 'yyy', path: ['key1'] }],
       });
     });
 

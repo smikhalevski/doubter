@@ -1,4 +1,5 @@
-import { getCanonicalValue, isArray, isIterableObject, isMapEntry, isObjectLike } from '../internal/lang.ts';
+import { getCanonicalValue, isArray, isIterableObject, isMapEntry } from '../internal/lang.ts';
+import { Type } from '../Type.ts';
 import { NEVER } from './never.ts';
 
 /**
@@ -17,8 +18,8 @@ export function coerceToMapEntries(input: unknown): [unknown, unknown][] {
   if (isIterableObject(input)) {
     return areMapEntries((input = Array.from(input))) ? input : NEVER;
   }
-  if (isObjectLike(input)) {
-    return Object.entries(input);
+  if (Type.of(input) === Type.OBJECT) {
+    return Object.entries(input as object);
   }
 
   return NEVER;

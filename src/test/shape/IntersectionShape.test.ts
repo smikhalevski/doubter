@@ -131,6 +131,24 @@ describe('IntersectionShape', () => {
     });
   });
 
+  test('preserves the prototype of a class instance that is changed by several shapes', () => {
+    class TestClass {
+      key1 = 111;
+      key2 = 222;
+      key3 = 333;
+    }
+
+    const shape = new IntersectionShape([
+      new ObjectShape({ key1: new NumberShape() }, null).strip(),
+      new ObjectShape({ key2: new NumberShape() }, null).strip(),
+    ]);
+
+    const output = shape.parse(new TestClass());
+
+    expect(output).toBeInstanceOf(TestClass);
+    expect(output).toEqual({ key1: 111, key2: 222 });
+  });
+
   test('empty intersections produce no issues', () => {
     const shape = new IntersectionShape([]);
 
@@ -338,6 +356,11 @@ describe('mergeValues', () => {
     test('returns NEVER if primitive values are not equal', () => {
       expect(mergeValues(111, 222)).toBe(NEVER);
     });
+
+    test('returns NEVER if a value is NEVER', () => {
+      expect(mergeValues(NEVER, { aaa: 111 })).toBe(NEVER);
+      expect(mergeValues({ aaa: 111 }, NEVER)).toBe(NEVER);
+    });
   });
 
   describe('Date', () => {
@@ -378,6 +401,56 @@ describe('mergeValues', () => {
     test('merges keys that are the same as names of Object.prototype members', () => {
       expect(mergeValues({ key1: 111 }, { toString: 222 })).toEqual({ key1: 111, toString: 222 });
       expect(Object.keys(mergeValues({ key1: 111 }, JSON.parse('{"__proto__":222}')))).toEqual(['key1', '__proto__']);
+    });
+
+    test('merges objects that have the constructor key', () => {
+      expect(mergeValues({ constructor: 111 }, { aaa: 222 })).toEqual({ constructor: 111, aaa: 222 });
+      expect(mergeValues({ aaa: 222 }, { constructor: 111 })).toEqual({ aaa: 222, constructor: 111 });
+    });
+
+    test('merges an object that does not have a prototype', () => {
+      const value = Object.assign(Object.create(null), { aaa: 111 });
+      const output = mergeValues(value, { bbb: 222 });
+
+      expect(output).toEqual({ aaa: 111, bbb: 222 });
+      expect(Object.getPrototypeOf(output)).toBeNull();
+      expect(mergeValues({ bbb: 222 }, value)).toEqual({ aaa: 111, bbb: 222 });
+    });
+
+    test('merges instances of the same class', () => {
+      class TestClass {}
+
+      const output = mergeValues(
+        Object.assign(new TestClass(), { aaa: 111 }),
+        Object.assign(new TestClass(), { bbb: 222 })
+      );
+
+      expect(output).toBeInstanceOf(TestClass);
+      expect(output).toEqual({ aaa: 111, bbb: 222 });
+    });
+
+    test('returns NEVER if instances of the same class cannot be merged', () => {
+      class TestClass {}
+
+      const value1 = Object.assign(new TestClass(), { aaa: 111 });
+      const value2 = Object.assign(new TestClass(), { aaa: 222 });
+
+      expect(mergeValues(value1, value2)).toBe(NEVER);
+    });
+
+    test('returns NEVER if objects are instances of different classes', () => {
+      class TestClass1 {}
+      class TestClass2 {}
+
+      expect(mergeValues(new TestClass1(), new TestClass2())).toBe(NEVER);
+      expect(mergeValues(new TestClass1(), {})).toBe(NEVER);
+      expect(mergeValues({}, new TestClass1())).toBe(NEVER);
+    });
+
+    test('returns NEVER if objects have an internal state', () => {
+      expect(mergeValues(/aaa/, /aaa/)).toBe(NEVER);
+      expect(mergeValues(new Error('aaa'), new Error('aaa'))).toBe(NEVER);
+      expect(mergeValues(new URL('https://aaa.bbb'), new URL('https://aaa.bbb'))).toBe(NEVER);
     });
   });
 

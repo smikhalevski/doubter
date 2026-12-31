@@ -92,6 +92,12 @@ describe('PromiseShape', () => {
       });
     });
 
+    test('preserves coercion', async () => {
+      const shape = new PromiseShape(new StringShape()).coerce().deepPartial();
+
+      await expect(shape.parseAsync('aaa')).resolves.toBe('aaa');
+    });
+
     test('parses deep optional object', async () => {
       const shape = new PromiseShape(new ObjectShape({ key1: new StringShape() }, null)).deepPartial();
 

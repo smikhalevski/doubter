@@ -48,6 +48,10 @@ describe('coerceToString', () => {
     expect(coerceToString(() => null)).toBe(NEVER);
   });
 
+  test('does not coerce an object that has the prototype of a String, but is not a String', () => {
+    expect(coerceToString(Object.create(String.prototype))).toBe(NEVER);
+  });
+
   test('does not coerce a symbol', () => {
     expect(coerceToString(Symbol())).toBe(NEVER);
   });

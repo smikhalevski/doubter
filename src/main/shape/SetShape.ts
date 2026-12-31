@@ -58,7 +58,9 @@ export class SetShape<out TValueShape extends AnyShape>
   }
 
   deepPartial(): SetShape<OptionalDeepPartialShape<TValueShape>> {
-    return new SetShape<any>(toDeepPartialShape(this.valueShape).optional(), this._options);
+    const shape = new SetShape<any>(toDeepPartialShape(this.valueShape).optional(), this._options);
+    shape.isCoercing = this.isCoercing;
+    return shape;
   }
 
   /**

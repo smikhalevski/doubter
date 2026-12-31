@@ -39,6 +39,13 @@ describe('ConstShape', () => {
       expect(new ConstShape(1).coerce().parse(true)).toBe(1);
     });
 
+    test('accepts a string that is coerced to a boolean', () => {
+      const shape = new ConstShape(true).coerce();
+
+      expect(shape.accepts('TRUE')).toBe(true);
+      expect(shape.parse('TRUE')).toBe(true);
+    });
+
     test('raises an issue if coercion fails', () => {
       expect(new ConstShape(111).coerce().try('aaa')).toEqual({
         ok: false,

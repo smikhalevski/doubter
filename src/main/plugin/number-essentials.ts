@@ -19,6 +19,7 @@ import {
   CODE_NUMBER_LT,
   CODE_NUMBER_LTE,
   CODE_NUMBER_MULTIPLE_OF,
+  ERROR_NUMBER_EXPECTED,
   MESSAGE_NUMBER_FINITE,
   MESSAGE_NUMBER_GT,
   MESSAGE_NUMBER_GTE,
@@ -247,18 +248,26 @@ NumberShape.prototype.between = function (minValue, maxValue, issueOptions) {
 };
 
 NumberShape.prototype.gt = function (param, issueOptions) {
+  assertNotNaN(param);
+
   return addCheckOperation(this, CODE_NUMBER_GT, MESSAGE_NUMBER_GT, param, issueOptions, value => value > param);
 };
 
 NumberShape.prototype.lt = function (param, issueOptions) {
+  assertNotNaN(param);
+
   return addCheckOperation(this, CODE_NUMBER_LT, MESSAGE_NUMBER_LT, param, issueOptions, value => value < param);
 };
 
 NumberShape.prototype.gte = NumberShape.prototype.min = function (param, issueOptions) {
+  assertNotNaN(param);
+
   return addCheckOperation(this, CODE_NUMBER_GTE, MESSAGE_NUMBER_GTE, param, issueOptions, value => value >= param);
 };
 
 NumberShape.prototype.lte = NumberShape.prototype.max = function (param, issueOptions) {
+  assertNotNaN(param);
+
   return addCheckOperation(this, CODE_NUMBER_LTE, MESSAGE_NUMBER_LTE, param, issueOptions, value => value <= param);
 };
 
@@ -275,3 +284,12 @@ NumberShape.prototype.multipleOf = function (param, issueOptions) {
 NumberShape.prototype.safe = function (issueOptions) {
   return this.min(Number.MIN_SAFE_INTEGER, issueOptions).max(Number.MAX_SAFE_INTEGER, issueOptions);
 };
+
+/**
+ * Throws if the value is `NaN`, since any comparison with it is `false`, so the shape would reject all numbers.
+ */
+function assertNotNaN(value: number): void {
+  if (value !== value) {
+    throw new Error(ERROR_NUMBER_EXPECTED);
+  }
+}

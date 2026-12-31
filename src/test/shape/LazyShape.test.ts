@@ -176,6 +176,29 @@ describe('LazyShape', () => {
     });
   });
 
+  describe('circular', () => {
+    test('calls the shape provider once', () => {
+      const shapeProviderMock = vi.fn(() => new StringShape());
+
+      const shape = new LazyShape(shapeProviderMock, identity);
+
+      expect(shape.circular('aaa').providedShape).toBe(shape.providedShape);
+      expect(shapeProviderMock).toHaveBeenCalledTimes(1);
+    });
+
+    test('detects circular references if it is called by the shape provider', () => {
+      const shape: LazyShape<any, any> = new LazyShape(
+        () => new ObjectShape({ key1: shape.circular('circular') }, null),
+        identity
+      );
+
+      const input: any = {};
+      input.key1 = input;
+
+      expect(shape.parse(input)).toEqual({ key1: { key1: 'circular' } });
+    });
+  });
+
   describe('cyclic objects', () => {
     test('raises issues', () => {
       const shape: LazyShape<any, any> = new LazyShape(
@@ -380,7 +403,7 @@ describe('LazyShape', () => {
 
     test('parallel parse calls of cyclic shapes are separated by nonce', async () => {
       const shape: LazyShape<any, any> = new LazyShape(
-        () => new ObjectShape({ key1: shape, key2: new AsyncMockShape() }, null),
+        () => new ObjectShape({ key2: new AsyncMockShape(), key1: shape }, null),
         identity
       );
 

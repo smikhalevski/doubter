@@ -245,6 +245,67 @@ test('refine in a contextually typed position', () => {
   expectTypeOf(shape).toEqualTypeOf<Shape<string, string>>();
 });
 
+test('the param of a callback is undefined if there is no param option', () => {
+  stringShape.addOperation((_value, param) => {
+    expectTypeOf(param).toEqualTypeOf<undefined>();
+
+    return null;
+  });
+
+  stringShape.check((_value, param) => {
+    expectTypeOf(param).toEqualTypeOf<undefined>();
+
+    return null;
+  });
+
+  stringShape.alter((value, param) => {
+    expectTypeOf(param).toEqualTypeOf<undefined>();
+
+    return value;
+  });
+
+  stringShape.refine((_value, param) => {
+    expectTypeOf(param).toEqualTypeOf<undefined>();
+
+    return true;
+  }, 'aaa');
+});
+
+test('a callback that has a param requires the param option', () => {
+  // @ts-expect-error
+  stringShape.addOperation((_value, _param: number) => null);
+
+  // @ts-expect-error
+  stringShape.addAsyncOperation((_value, _param: number) => Promise.resolve(null));
+
+  // @ts-expect-error
+  stringShape.check((_value, _param: number) => null);
+
+  // @ts-expect-error
+  stringShape.checkAsync((_value, _param: number) => Promise.resolve(null));
+
+  // @ts-expect-error
+  stringShape.alter((value, _param: number) => value);
+
+  // @ts-expect-error
+  stringShape.alterAsync((value, _param: number) => Promise.resolve(value));
+
+  // @ts-expect-error
+  stringShape.refine((_value, _param: number) => true);
+
+  // @ts-expect-error
+  stringShape.refine((_value, _param: number) => true, 'aaa');
+
+  // @ts-expect-error
+  stringShape.refine((value, _param: number): value is 'aaa' => value === 'aaa');
+
+  // @ts-expect-error
+  stringShape.refineAsync((_value, _param: number) => Promise.resolve(true));
+
+  // @ts-expect-error
+  stringShape.refineAsync((_value, _param: number) => Promise.resolve(true), 'aaa');
+});
+
 test('RefineShape', () => {
   const isBranded = (_value: number): _value is number & { BRAND: 'zzz' } => true;
 

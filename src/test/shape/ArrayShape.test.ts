@@ -354,6 +354,10 @@ describe('ArrayShape', () => {
     test('strips operations', () => {
       expect(new ArrayShape([], null).check(() => null).rest(new MockShape()).operations.length).toBe(0);
     });
+
+    test('preserves coercion', () => {
+      expect(new ArrayShape([], null).coerce().rest(new StringShape()).parse('aaa')).toEqual(['aaa']);
+    });
   });
 
   describe('deepPartial', () => {
@@ -401,6 +405,10 @@ describe('ArrayShape', () => {
       expect(shape.parse([{}])).toEqual([{}]);
       expect(shape.parse([{}, undefined])).toEqual([{}, undefined]);
       expect(shape.parse([undefined, { key1: undefined }])).toEqual([undefined, { key1: undefined }]);
+    });
+
+    test('preserves coercion', () => {
+      expect(new ArrayShape([], new StringShape()).coerce().deepPartial().parse('aaa')).toEqual(['aaa']);
     });
   });
 

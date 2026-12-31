@@ -72,6 +72,10 @@ export class ConstShape<out TValue> extends Shape<TValue> {
     return [value];
   }
 
+  protected _isLiteral(): boolean {
+    return !this.isCoercing && this.operations.length === 0;
+  }
+
   protected _apply(input: unknown, options: ParseOptions, _nonce: number): Result<TValue> {
     let output = input;
 

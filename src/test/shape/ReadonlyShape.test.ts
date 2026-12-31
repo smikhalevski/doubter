@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { CODE_TYPE_STRING, MESSAGE_TYPE_STRING } from '../../main/constants.ts';
-import { ReadonlyShape, Shape, StringShape } from '../../main/index.ts';
+import { ObjectShape, ReadonlyShape, Shape, StringShape } from '../../main/index.ts';
 
 describe('ReadonlyShape', () => {
   test('returns the value from the base shape if parsing succeeds', () => {
@@ -12,6 +12,15 @@ describe('ReadonlyShape', () => {
       ok: false,
       issues: [{ code: CODE_TYPE_STRING, input: 111, message: MESSAGE_TYPE_STRING }],
     });
+  });
+
+  test('returns a sub-shape of the base shape at key', () => {
+    const valueShape = new Shape();
+
+    const shape = new ReadonlyShape(new ObjectShape({ key1: valueShape }, null));
+
+    expect(shape.at('key1')).toBe(valueShape);
+    expect(shape.at('key2')).toBeNull();
   });
 
   test('returns primitives as is', () => {

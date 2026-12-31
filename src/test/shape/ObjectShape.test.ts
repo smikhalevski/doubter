@@ -164,6 +164,12 @@ describe('ObjectShape', () => {
       expect(shape2).not.toBe(shape1);
       expect(shape2.propShapes).toEqual({ key1: valueShape1 });
     });
+
+    test('picks properties with numeric keys', () => {
+      const shape = new ObjectShape({ 111: new Shape(), key1: new Shape() }, null);
+
+      expect(shape.pick([111]).keys).toEqual(['111']);
+    });
   });
 
   describe('omit', () => {
@@ -176,6 +182,12 @@ describe('ObjectShape', () => {
 
       expect(shape2).not.toBe(shape1);
       expect(shape2.propShapes).toEqual({ key2: valueShape2 });
+    });
+
+    test('omits properties with numeric keys', () => {
+      const shape = new ObjectShape({ 111: new Shape(), key1: new Shape() }, null);
+
+      expect(shape.omit([111]).keys).toEqual(['key1']);
     });
   });
 
@@ -255,6 +267,13 @@ describe('ObjectShape', () => {
         issues: [{ code: CODE_TYPE_STRING, message: MESSAGE_TYPE_STRING, path: ['key1'] }],
       });
     });
+
+    test('marks properties with numeric keys as optional', () => {
+      const shape = new ObjectShape({ 111: new StringShape(), key1: new StringShape() }, null).partial([111]);
+
+      expect(shape.at(111)!.accepts(undefined)).toBe(true);
+      expect(shape.at('key1')!.accepts(undefined)).toBe(false);
+    });
   });
 
   describe('required', () => {
@@ -285,6 +304,14 @@ describe('ObjectShape', () => {
         ok: false,
         issues: [{ code: CODE_ANY_DENY, message: 'Must not be equal to undefined', path: ['key1'] }],
       });
+    });
+
+    test('marks properties with numeric keys as required', () => {
+      const valueShape = new StringShape().optional();
+      const shape = new ObjectShape({ 111: valueShape, key1: valueShape }, null).required([111]);
+
+      expect(shape.at(111)!.accepts(undefined)).toBe(false);
+      expect(shape.at('key1')!.accepts(undefined)).toBe(true);
     });
   });
 
@@ -1041,11 +1068,33 @@ describe('ObjectShape', () => {
       expect(restShape._apply).toHaveBeenNthCalledWith(1, 'bbb', {}, 0);
     });
 
+    test('raises issues in the order of shape keys', async () => {
+      const shape = new ObjectShape(
+        { key1: new AsyncMockShape().check(() => [{ code: 'xxx' }]), key2: new Shape().check(() => [{ code: 'yyy' }]) },
+        null
+      );
+
+      const input = { key2: 111, key1: 222 };
+
+      await expect(shape.tryAsync(input)).resolves.toEqual({
+        ok: false,
+        issues: [
+          { code: 'xxx', path: ['key1'] },
+          { code: 'yyy', path: ['key2'] },
+        ],
+      });
+
+      await expect(shape.tryAsync(input, { maxIssues: 1 })).resolves.toEqual({
+        ok: false,
+        issues: [{ code: 'xxx', path: ['key1'] }],
+      });
+    });
+
     test('parses each key once if there are 32 or more keys', async () => {
       for (const keyCount of [32, 33, 40, 70]) {
         const valueShape = new AsyncMockShape();
         const keys = Array.from({ length: keyCount }, (_, index) => 'key' + index);
-        const shape = new ObjectShape(Object.fromEntries(keys.map(key => [key, valueShape])), null);
+        const shape = new ObjectShape(Object.fromEntries(keys.map(key => [key, valueShape])), null).exact();
 
         // The first and the last keys are absent
         const input = Object.fromEntries(keys.slice(1, -1).map(key => [key, key]));

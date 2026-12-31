@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { CODE_TYPE_ENUM } from '../../main/constants.ts';
+import type { Err } from '../../main/index.ts';
 import { EnumShape } from '../../main/index.ts';
 import { getEnumValues } from '../../main/shape/EnumShape.ts';
 import { Type } from '../../main/Type.ts';
@@ -118,6 +119,12 @@ describe('EnumShape', () => {
     });
   });
 
+  test('raises an issue that has the message with an array', () => {
+    const result = new EnumShape([[1]]).try('aaa') as Err;
+
+    expect(result.issues[0].message).toBe('Must be equal to one of: [1]');
+  });
+
   test('considers NaN values equal', () => {
     expect(new EnumShape([NaN]).parse(NaN)).toBe(NaN);
   });
@@ -191,6 +198,12 @@ describe('EnumShape', () => {
       const shape = new EnumShape([111, 222]).coerce();
 
       expect(shape.parse([111])).toBe(111);
+    });
+
+    test('unwraps only an outer array', () => {
+      expect(new EnumShape([111, 222]).coerce().try([[111]]).ok).toBe(false);
+      expect(new EnumShape({ AAA: 'aaa' }).coerce().try([['aaa']]).ok).toBe(false);
+      expect(new EnumShape({ AAA: 'aaa' }).coerce().try([['AAA']]).ok).toBe(false);
     });
 
     test('coerces only keys of a numeric enum', () => {

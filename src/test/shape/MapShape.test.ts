@@ -52,6 +52,18 @@ describe('MapShape', () => {
     });
   });
 
+  test('raises an issue of a value at the input key', () => {
+    const shape = new MapShape(
+      new Shape().alter(key => key + 'xxx'),
+      new Shape().check(() => [{ code: 'yyy' }])
+    );
+
+    expect(shape.try(new Map([['key1', 'aaa']]))).toEqual({
+      ok: false,
+      issues: [{ code: 'yyy', path: ['key1'] }],
+    });
+  });
+
   test('raises a single issue when maxIssues is 1', () => {
     const keyShape = new Shape().check(() => [{ code: 'xxx' }]);
     const valueShape = new Shape().check(() => [{ code: 'yyy' }]);
@@ -262,6 +274,13 @@ describe('MapShape', () => {
       });
     });
 
+    test('does not coerce objects that are not among inputs', () => {
+      const shape = new MapShape(new Shape(), new Shape()).coerce();
+
+      expect(shape.try(new Date(111)).ok).toBe(false);
+      expect(shape.try(Promise.resolve(111)).ok).toBe(false);
+    });
+
     test('does not mutate input entries', () => {
       const input = [['key1', 'aaa']];
       const shape = new MapShape(
@@ -310,6 +329,12 @@ describe('MapShape', () => {
       const shape = new MapShape(new StringShape(), new StringShape()).deepPartial();
 
       expect(shape.parse(new Map([['aaa', undefined]]))).toEqual(new Map([['aaa', undefined]]));
+    });
+
+    test('preserves coercion', () => {
+      const shape = new MapShape(new StringShape(), new StringShape()).coerce().deepPartial();
+
+      expect(shape.parse({ key1: 'aaa' })).toEqual(new Map([['key1', 'aaa']]));
     });
 
     test('makes keys deep partial', () => {
@@ -382,6 +407,18 @@ describe('MapShape', () => {
           { code: 'xxx', path: ['key2'] },
           { code: 'yyy', path: ['key2'] },
         ],
+      });
+    });
+
+    test('raises an issue of a value at the input key', async () => {
+      const shape = new MapShape(
+        new AsyncMockShape().alter(key => key + 'xxx'),
+        new Shape().check(() => [{ code: 'yyy' }])
+      );
+
+      await expect(shape.tryAsync(new Map([['key1', 'aaa']]))).resolves.toEqual({
+        ok: false,
+        issues: [{ code: 'yyy', path: ['key1'] }],
       });
     });
 

@@ -87,6 +87,10 @@ export class EnumShape<out TValue> extends Shape<TValue> {
     return unique(inputs.concat(Type.ARRAY));
   }
 
+  protected _isLiteral(): boolean {
+    return !this.isCoercing && this.operations.length === 0;
+  }
+
   protected _apply(input: any, options: ParseOptions, _nonce: number): Result<TValue> {
     let output = input;
 
@@ -131,8 +135,16 @@ function coerceToEnum<TValue>(
   valueSet: ReadonlySet<TValue>,
   input: any
 ): TValue {
-  if (isArray(input) && input.length === 1 && valueSet.has((input = input[0]))) {
-    return input;
+  if (isArray(input) && input.length === 1) {
+    input = input[0];
+
+    if (valueSet.has(input)) {
+      return input;
+    }
+    if (isArray(input)) {
+      // Only one level of arrays is unwrapped
+      return NEVER;
+    }
   }
 
   if (!isArray(source) && typeof (input = getCanonicalValue(input)) === 'string' && hasOwn(source, input)) {

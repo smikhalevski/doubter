@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { CODE_TYPE_INSTANCE_OF } from '../../main/constants.ts';
-import { InstanceShape } from '../../main/index.ts';
+import { InstanceShape, StringShape, UnionShape } from '../../main/index.ts';
 import { Type } from '../../main/Type.ts';
 
 describe('InstanceShape', () => {
@@ -37,6 +37,22 @@ describe('InstanceShape', () => {
     test('uses function input type for an Function and its subclasses', () => {
       expect(new InstanceShape(Function).inputs).toEqual([Type.FUNCTION]);
       expect(new InstanceShape(class extends Function {}).inputs).toEqual([Type.FUNCTION]);
+    });
+
+    test('uses types of all objects for an Object', () => {
+      const shape = new InstanceShape(Object);
+
+      expect(shape.inputs).toEqual([
+        Type.OBJECT,
+        Type.ARRAY,
+        Type.DATE,
+        Type.FUNCTION,
+        Type.MAP,
+        Type.PROMISE,
+        Type.SET,
+      ]);
+
+      expect(new UnionShape([shape, new StringShape()]).parse([111])).toEqual([111]);
     });
 
     test('uses Promise input type for an Function and its subclasses', () => {

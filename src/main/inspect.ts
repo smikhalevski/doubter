@@ -71,7 +71,7 @@ function inspectValue(
 
     parentPath += '/';
 
-    let length = depth * indent + 2;
+    let length = depth * indent;
     let opening = '[';
     let closing = ']';
     let padding = '';
@@ -102,7 +102,7 @@ function inspectValue(
         const chunk = inspectValue(value[i], objectPaths, parentPath, i, depth + 1, indent, space, wrapAt);
 
         chunks.push(chunk);
-        length += chunk.length;
+        length += chunk.length + 2;
       }
     } else {
       for (const key in value) {
@@ -113,7 +113,7 @@ function inspectValue(
           inspectValue(value[key], objectPaths, parentPath, keyChunk, depth + 1, indent, space, wrapAt);
 
         chunks.push(chunk);
-        length += chunk.length;
+        length += chunk.length + 2;
       }
 
       padding = chunks.length === 0 ? '' : ' ';

@@ -24,4 +24,9 @@ describe('coerceToDate', () => {
     expect(coerceToDate(null)).toBe(NEVER);
     expect(coerceToDate(undefined)).toBe(NEVER);
   });
+
+  test('does not coerce an object that has the prototype of a Date, but is not a Date', () => {
+    expect(coerceToDate(Object.create(Date.prototype))).toBe(NEVER);
+    expect(coerceToDate([Object.create(Date.prototype)])).toBe(NEVER);
+  });
 });

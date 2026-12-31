@@ -23,6 +23,7 @@ import {
   ReplaceShape,
   Shape,
   StringShape,
+  UnionShape,
   ValidationError,
 } from '../../main/index.ts';
 import { resetNonce } from '../../main/internal/shapes.ts';
@@ -126,6 +127,44 @@ describe('Shape', () => {
         issues: [{ code: 'xxx' }, { code: 'xxx' }],
         ok: false,
       });
+    });
+
+    test('issues returned from the callback are not mutated', () => {
+      const issues = [Object.freeze({ code: 'xxx' })];
+
+      const shape = new ObjectShape(
+        { key1: new Shape().addOperation(() => issues).addOperation(() => issues), key2: new Shape() },
+        null
+      );
+
+      shape.try({});
+
+      expect(shape.try({})).toEqual({
+        ok: false,
+        issues: [
+          { code: 'xxx', path: ['key1'] },
+          { code: 'xxx', path: ['key1'] },
+        ],
+      });
+
+      expect(issues).toEqual([{ code: 'xxx' }]);
+    });
+
+    test('callback can return an empty array of issues', () => {
+      const cbMock = vi.fn(() => null);
+
+      const shape = new Shape().addOperation(() => [], { tolerance: 'abort' }).addOperation(cbMock);
+
+      expect(shape.try(111)).toEqual({ ok: true, value: 111 });
+      expect(cbMock).toHaveBeenCalledTimes(1);
+    });
+
+    test('callback can throw an error with an empty array of issues', () => {
+      const shape = new Shape().addOperation(() => {
+        throw new ValidationError([]);
+      });
+
+      expect(shape.try(111)).toEqual({ ok: false, issues: [] });
     });
 
     test('if a non-tolerant operation fails then consequent operations are skipped', () => {
@@ -328,6 +367,37 @@ describe('Shape', () => {
       expect(cb1).toHaveBeenNthCalledWith(1, 'ddd', undefined, {});
       expect(cb2).toHaveBeenNthCalledWith(1, 'aaa', undefined, {});
       expect(cb3).toHaveBeenNthCalledWith(1, 'bbb', undefined, {});
+    });
+
+    test('issues returned from the callback are not mutated', async () => {
+      const issues = [Object.freeze({ code: 'xxx' })];
+
+      const shape = new ObjectShape(
+        {
+          key1: new Shape()
+            .addAsyncOperation(() => Promise.resolve(issues))
+            .addAsyncOperation(() => Promise.resolve(issues)),
+        },
+        null
+      );
+
+      await shape.tryAsync({});
+
+      await expect(shape.tryAsync({})).resolves.toEqual({
+        ok: false,
+        issues: [
+          { code: 'xxx', path: ['key1'] },
+          { code: 'xxx', path: ['key1'] },
+        ],
+      });
+
+      expect(issues).toEqual([{ code: 'xxx' }]);
+    });
+
+    test('callback can return an empty array of issues', async () => {
+      const shape = new Shape().addAsyncOperation(() => Promise.resolve([]));
+
+      await expect(shape.tryAsync(111)).resolves.toEqual({ ok: true, value: 111 });
     });
   });
 
@@ -1539,6 +1609,18 @@ describe('PipeShape', () => {
     expect(cbMock).not.toHaveBeenCalled();
   });
 
+  test('returns a sub-shape of the input shape at key', () => {
+    const valueShape = new Shape();
+
+    const shape = new PipeShape(
+      new ObjectShape({ key1: valueShape }, null),
+      new ObjectShape({ key2: new Shape() }, null)
+    );
+
+    expect(shape.at('key1')).toBe(valueShape);
+    expect(shape.at('key2')).toBeNull();
+  });
+
   test('applies operations', () => {
     const cbMock = vi.fn(() => null);
 
@@ -1649,6 +1731,15 @@ describe('ReplaceShape', () => {
     });
   });
 
+  test('returns a sub-shape of the base shape at key', () => {
+    const valueShape = new Shape();
+
+    const shape = new ReplaceShape(new ObjectShape({ key1: valueShape }, null), undefined, 'aaa');
+
+    expect(shape.at('key1')).toBe(valueShape);
+    expect(shape.at('key2')).toBeNull();
+  });
+
   test('applies operations to the replaced value', () => {
     const cbMock = vi.fn();
 
@@ -1757,6 +1848,15 @@ describe('DenyShape', () => {
     });
   });
 
+  test('returns a sub-shape of the base shape at key', () => {
+    const valueShape = new Shape();
+
+    const shape = new DenyShape(new ObjectShape({ key1: valueShape }, null), undefined);
+
+    expect(shape.at('key1')).toBe(valueShape);
+    expect(shape.at('key2')).toBeNull();
+  });
+
   test('applies operations', () => {
     const cbMock = vi.fn(() => null);
 
@@ -1842,6 +1942,15 @@ describe('CatchShape', () => {
 
   test('returns the result of a fallback callback if parsing fails', () => {
     expect(new CatchShape(new StringShape(), () => 'aaa').parse(111)).toBe('aaa');
+  });
+
+  test('returns a sub-shape of the base shape at key', () => {
+    const valueShape = new Shape();
+
+    const shape = new CatchShape(new ObjectShape({ key1: valueShape }, null), 'aaa');
+
+    expect(shape.at('key1')).toBe(valueShape);
+    expect(shape.at('key2')).toBeNull();
   });
 
   test('fallback callback receives the input value, the array of issues, and parsing options', () => {
@@ -1960,6 +2069,18 @@ describe('ExcludeShape', () => {
     });
   });
 
+  test('returns a sub-shape of the base shape at key', () => {
+    const valueShape = new Shape();
+
+    const shape = new ExcludeShape(
+      new ObjectShape({ key1: valueShape }, null),
+      new ObjectShape({ key2: new Shape() }, null)
+    );
+
+    expect(shape.at('key1')).toBe(valueShape);
+    expect(shape.at('key2')).toBeNull();
+  });
+
   test('applies operations', () => {
     const shape = new ExcludeShape(new Shape(), new StringShape()).check(() => [{ code: 'xxx' }]);
 
@@ -1986,6 +2107,35 @@ describe('ExcludeShape', () => {
 
     test('returns base shape inputs if the excluded shape does not have discrete values', () => {
       expect(new ExcludeShape(new ConstShape(111), new NumberShape()).inputs).toEqual([111]);
+    });
+
+    test('removes values excluded by the base shape', () => {
+      const shape = new ExcludeShape(
+        new ExcludeShape(new EnumShape(['aaa', 'bbb', 'ccc']), new ConstShape('aaa')),
+        new ConstShape('bbb')
+      );
+
+      expect(shape.inputs).toEqual(['ccc']);
+    });
+
+    test('does not remove values that the excluded shape can reject', () => {
+      const shape = new ExcludeShape(
+        new EnumShape(['aaa', 'bbbb']),
+        new EnumShape(['aaa', 'bbbb']).refine(value => value.length > 3)
+      );
+
+      expect(shape.inputs).toEqual(['aaa', 'bbbb']);
+      expect(new UnionShape([shape, new NumberShape()]).parse('aaa')).toBe('aaa');
+    });
+
+    test('does not remove values that the base shape can change', () => {
+      const shape = new ExcludeShape(
+        new EnumShape(['aaa', 'bbb']).alter(value => (value === 'aaa' ? 'bbb' : 'aaa')),
+        new ConstShape('aaa')
+      );
+
+      expect(shape.inputs).toEqual(['aaa', 'bbb']);
+      expect(new UnionShape([shape, new NumberShape()]).parse('aaa')).toBe('bbb');
     });
   });
 

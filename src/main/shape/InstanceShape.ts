@@ -9,9 +9,23 @@ import {
   setInputs,
 } from '../internal/inputs.ts';
 import { isEqualOrSubclass } from '../internal/lang.ts';
+import { Type } from '../Type.ts';
 import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
 import { createIssue } from '../utils.ts';
 import { Shape } from './Shape.ts';
+
+/**
+ * Types of values that are instances of {@link Object}.
+ */
+const allObjectInputs: readonly unknown[] = Object.freeze([
+  Type.OBJECT,
+  Type.ARRAY,
+  Type.DATE,
+  Type.FUNCTION,
+  Type.MAP,
+  Type.PROMISE,
+  Type.SET,
+]);
 
 /**
  * The shape of the class instance.
@@ -45,6 +59,9 @@ export class InstanceShape<out TCtor extends abstract new (...args: any) => any>
   protected _getInputs(): readonly unknown[] {
     const { ctor } = this;
 
+    if (ctor.prototype === Object.prototype) {
+      return allObjectInputs;
+    }
     if (isEqualOrSubclass(ctor, Function)) {
       return functionInputs;
     }

@@ -49,6 +49,13 @@ describe('BooleanShape', () => {
       expect(new BooleanShape().coerce().parse('false')).toBe(false);
     });
 
+    test('accepts a string that is coerced in any letter case', () => {
+      const shape = new BooleanShape().coerce();
+
+      expect(shape.accepts('TRUE')).toBe(true);
+      expect(shape.parse('TRUE')).toBe(true);
+    });
+
     test('raises an issue if coercion fails', () => {
       expect(new BooleanShape().coerce().try(222)).toEqual({
         ok: false,

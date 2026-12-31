@@ -196,6 +196,13 @@ function cloneIssue(issue: Issue): Issue {
   return isArray(issue.path) ? { ...issue, path: issue.path.slice(0) } : { ...issue };
 }
 
+/**
+ * Clones issues that were returned from a userland callback, or returns `null` if there are no issues.
+ */
+export function cloneIssues(issues: Issue[]): Issue[] | null {
+  return issues.length === 0 ? null : issues.map(cloneIssue);
+}
+
 export function captureIssues(error: unknown): Issue[] {
   if (error instanceof ValidationError) {
     return error.issues.map(cloneIssue);
@@ -210,6 +217,32 @@ export function captureIssues(error: unknown): Issue[] {
 export function copyOperations<TShape extends Shape>(baseShape: Shape, shape: TShape): TShape {
   shape.operations = baseShape.operations;
   return shape;
+}
+
+/**
+ * The operation that was added with `addOperation` or `addAsyncOperation` by a user. Its callback may return the same
+ * issues each time, so they are cloned.
+ */
+export class CustomOperation implements Operation {
+  readonly type: unknown;
+  readonly param: unknown;
+  readonly isAsync: boolean;
+  readonly tolerance: OperationTolerance;
+  readonly callback: OperationCallback;
+
+  constructor(
+    type: unknown,
+    param: unknown,
+    isAsync: boolean,
+    tolerance: OperationTolerance,
+    callback: OperationCallback
+  ) {
+    this.type = type;
+    this.param = param;
+    this.isAsync = isAsync;
+    this.tolerance = tolerance;
+    this.callback = callback;
+  }
 }
 
 /**
@@ -321,6 +354,8 @@ function completeOperations(
 function composeOperation(operation: Operation, next: ApplyOperations): ApplyOperations {
   const { callback, param, tolerance } = operation;
 
+  const isCustom = operation instanceof CustomOperation;
+
   return (input, output, options, issues) => {
     if (issues !== null) {
       if (tolerance === 'abort') {
@@ -336,6 +371,10 @@ function composeOperation(operation: Operation, next: ApplyOperations): ApplyOpe
 
     try {
       result = callback(output, param, options) as Result;
+
+      if (isCustom && result !== null && isArray(result)) {
+        result = cloneIssues(result);
+      }
     } catch (error) {
       result = captureIssues(error);
     }
@@ -359,6 +398,8 @@ function composeOperation(operation: Operation, next: ApplyOperations): ApplyOpe
 function composeAsyncOperation(operation: Operation, next: ApplyOperations): ApplyOperations {
   const { callback, param, tolerance } = operation;
 
+  const isCustom = operation instanceof CustomOperation;
+
   return async (input, output, options, issues) => {
     if (issues !== null) {
       if (tolerance === 'abort') {
@@ -374,6 +415,10 @@ function composeAsyncOperation(operation: Operation, next: ApplyOperations): App
 
     try {
       result = await callback(output, param, options);
+
+      if (isCustom && result !== null && isArray(result)) {
+        result = cloneIssues(result);
+      }
     } catch (error) {
       result = captureIssues(error);
     }
@@ -402,7 +447,7 @@ export function adaptCheckResult(result: CheckResult): Result {
     return null;
   }
   if (isArray(result)) {
-    return result.length === 0 ? null : result.map(cloneIssue);
+    return cloneIssues(result);
   }
   return [cloneIssue(result)];
 }

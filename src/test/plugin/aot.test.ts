@@ -289,6 +289,41 @@ describe('operations', () => {
     expect(getCodes(d.object({ key1: d.any().alter(cb) }).try({}))).toEqual([['aaa', ['key1', 'key2']]]);
     expect(getCodes(d.object({ key1: d.any().convert(cb) }).try({}))).toEqual([['aaa', ['key1', 'key2']]]);
   });
+
+  test('does not mutate issues returned from callbacks', () => {
+    const issues = [Object.freeze({ code: 'xxx' })];
+
+    const shape = d.object({
+      key1: d.string().addOperation(() => issues),
+      key2: d
+        .string()
+        .addOperation(() => issues)
+        .addOperation(() => issues),
+    });
+
+    shape.try({ key1: 'aaa', key2: 'bbb' });
+
+    expect(getCodes(shape.try({ key1: 'aaa', key2: 'bbb' }))).toEqual([
+      ['xxx', ['key1']],
+      ['xxx', ['key2']],
+      ['xxx', ['key2']],
+    ]);
+
+    expect(issues).toEqual([{ code: 'xxx' }]);
+  });
+
+  test('ignores an empty array of issues returned from a callback', () => {
+    const cbMock = vi.fn(() => null);
+    const shape = d.object({
+      key1: d
+        .string()
+        .addOperation(() => [])
+        .addOperation(cbMock),
+    });
+
+    expect(shape.try({ key1: 'aaa' })).toEqual({ ok: true, value: { key1: 'aaa' } });
+    expect(cbMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('wrappers', () => {
@@ -1091,7 +1126,7 @@ describe('unions', () => {
   test('applies only options that match the input type', () => {
     expect(d.or([d.object({}), d.date()]).try(new Date(NaN)).ok).toBe(false);
     expect(d.or([d.record(d.any()), d.set(d.string())]).try(new Set([111])).ok).toBe(false);
-    expect(d.or([d.instanceOf(Object), d.array(d.string())]).try([111]).ok).toBe(false);
+    expect(d.or([d.instanceOf(Object), d.array(d.string())]).try([111]).ok).toBe(true);
     expect(d.or([d.instanceOf(Object), d.string()]).parse({ key1: 111 })).toEqual({ key1: 111 });
     expect(d.or([d.string().catch('aaa'), d.number()]).parse(111)).toBe(111);
     expect(d.or([d.string().catch('aaa').optional(), d.number()]).parse(111)).toBe(111);

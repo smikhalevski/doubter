@@ -247,7 +247,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
   pick<TKeys extends ReadonlyArray<keyof TPropShapes>>(
     keys: TKeys
   ): ObjectShape<Pick<TPropShapes, TKeys[number]>, TRestShape> {
-    return this._mapProps((shape, key) => (keys.includes(key) ? shape : null));
+    return this._mapProps(keys, (shape, isListed) => (isListed ? shape : null));
   }
 
   /**
@@ -262,7 +262,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
   omit<TKeys extends ReadonlyArray<keyof TPropShapes>>(
     keys: TKeys
   ): ObjectShape<Omit<TPropShapes, TKeys[number]>, TRestShape> {
-    return this._mapProps((shape, key) => (keys.includes(key) ? null : shape));
+    return this._mapProps(keys, (shape, isListed) => (isListed ? null : shape));
   }
 
   /**
@@ -288,13 +288,13 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
   ): ObjectShape<Omit<TPropShapes, TKeys[number]> & OptionalPropShapes<Pick<TPropShapes, TKeys[number]>>, TRestShape>;
 
   partial(keys?: string[]) {
-    return this._mapProps((shape, key) => (keys === undefined || keys.includes(key) ? shape.optional() : shape));
+    return this._mapProps(keys, (shape, isListed) => (isListed ? shape.optional() : shape));
   }
 
   deepPartial(): DeepPartialObjectShape<TPropShapes, TRestShape> {
     const restShape = this.restShape !== null ? toDeepPartialShape(this.restShape).optional() : null;
 
-    return this._mapProps(shape => toDeepPartialShape(shape).optional(), restShape);
+    return this._mapProps(undefined, shape => toDeepPartialShape(shape).optional(), restShape);
   }
 
   /**
@@ -318,7 +318,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
   required(keys?: string[]) {
     return copyOperations(
       this,
-      this._mapProps((shape, key) => (keys === undefined || keys.includes(key) ? shape.nonOptional() : shape))
+      this._mapProps(keys, (shape, isListed) => (isListed ? shape.nonOptional() : shape))
     );
   }
 
@@ -417,13 +417,16 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
     // `true` if the output has only known keys, they are added in the order of shape keys
     let isStripped = isStrippable && this._hasUnknownKeys(input);
 
-    // Keys of values that must be parsed, known keys that are absent in the input come last
-    const parsedKeys = [];
-    const unknownKeys = [];
+    // Keys of values that must be parsed
+    let parsedKeys = keys;
 
-    let seenBitmask: Bitmask = 0;
+    const unknownKeys: string[] = [];
 
-    if (!isStrippable) {
+    if (keysMode === 'exact' || restShape !== null) {
+      let seenBitmask: Bitmask = 0;
+
+      const inputKeys: string[] = [];
+
       for (const key in input) {
         const index = _keyIndices.get(key);
 
@@ -432,11 +435,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
         }
 
         if (index !== undefined || restShape !== null) {
-          parsedKeys.push(key);
-          continue;
-        }
-
-        if (keysMode === 'preserved') {
+          inputKeys.push(key);
           continue;
         }
 
@@ -447,12 +446,15 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
           break;
         }
       }
-    }
 
-    for (let i = 0; i < keys.length; ++i) {
-      if (getBit(seenBitmask, i) === 0) {
-        parsedKeys.push(keys[i]);
+      // Known keys that are absent in the input come last
+      for (let i = 0; i < keys.length; ++i) {
+        if (getBit(seenBitmask, i) === 0) {
+          inputKeys.push(keys[i]);
+        }
       }
+
+      parsedKeys = inputKeys;
     }
 
     let output = isStripped ? {} : input;
@@ -475,7 +477,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
     for (let i = 0; i < parsedKeys.length; ++i) {
       const key = parsedKeys[i];
       const value = input[key];
-      const index = _keyIndices.get(key);
+      const index = parsedKeys === keys ? i : _keyIndices.get(key);
       const valueShape = index === undefined ? restShape! : valueShapes[index];
 
       if (isStripped && (value !== undefined || key in input)) {
@@ -555,13 +557,24 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
   /**
    * Derives an object shape with properties returned from the callback. If `null` is returned then the property is
    * omitted.
+   *
+   * @param listedKeys The array of keys passed by a user, or `undefined` if all keys are listed.
+   * @param cb Returns the shape of the property.
+   * @param restShape The shape of unknown properties.
    */
-  private _mapProps(cb: (shape: AnyShape, key: string) => AnyShape | null, restShape?: AnyShape | null) {
+  private _mapProps(
+    listedKeys: ReadonlyArray<PropertyKey> | undefined,
+    cb: (shape: AnyShape, isListed: boolean) => AnyShape | null,
+    restShape?: AnyShape | null
+  ) {
     const { keys, valueShapes } = this;
     const propShapes = {};
 
+    // Keys of an object literal may be numbers
+    const keySet = new Set(listedKeys !== undefined ? listedKeys.map(String) : keys);
+
     for (let i = 0; i < keys.length; ++i) {
-      const shape = cb(valueShapes[i], keys[i]);
+      const shape = cb(valueShapes[i], keySet.has(keys[i]));
 
       if (shape !== null) {
         setProperty(propShapes, keys[i], shape);

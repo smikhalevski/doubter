@@ -133,7 +133,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {
-          unshiftIssuesPath(valueResult, key);
+          unshiftIssuesPath(valueResult, inputKey);
           issues = concatIssues(issues, valueResult);
 
           if (options.maxIssues !== undefined) {
@@ -223,7 +223,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
 
       if (valueResult !== null) {
         if (isArray(valueResult)) {
-          unshiftIssuesPath(valueResult, key);
+          unshiftIssuesPath(valueResult, inputKey);
           issues = concatIssues(issues, valueResult);
 
           if (options.maxIssues !== undefined) {

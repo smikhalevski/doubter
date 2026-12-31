@@ -27,7 +27,7 @@ export function coerceToDate(input: unknown): Date {
   input = getCanonicalValue(input);
 
   if (
-    (typeof input === 'string' || typeof input === 'number' || input instanceof Date) &&
+    (typeof input === 'string' || typeof input === 'number' || isValidDate(input)) &&
     isValidDate((input = new Date(input)))
   ) {
     return input;

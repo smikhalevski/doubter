@@ -1,7 +1,7 @@
 import { NEVER } from '../coerce/never.ts';
 import { CODE_TYPE_INTERSECTION, MESSAGE_TYPE_INTERSECTION } from '../constants.ts';
-import { isArray, isEqual, isValidDate } from '../internal/lang.ts';
-import { hasOwn, setProperty } from '../internal/objects.ts';
+import { isArray, isEqual, isObjectLike, isPlainObject, isValidDate } from '../internal/lang.ts';
+import { hasOwn, restorePrototype, setProperty } from '../internal/objects.ts';
 import { areAsyncShapes, concatIssues, reduceMaxIssues, toDeepPartialShape } from '../internal/shapes.ts';
 import { distributeTypes } from '../internal/types.ts';
 import { Type } from '../Type.ts';
@@ -202,26 +202,29 @@ export function mergeValues(a: any, b: any): any {
     return a;
   }
 
+  if (a === NEVER || b === NEVER) {
+    return NEVER;
+  }
+
+  if (isObjectLiteral(a) && isObjectLiteral(b)) {
+    // Most of the values are merged here, so their types aren't checked
+    return mergeObjects(a, b);
+  }
+
   const type = Type.of(a);
 
-  if (a === NEVER || b === NEVER || type !== Type.of(b)) {
+  if (type !== Type.of(b)) {
     return NEVER;
   }
 
   if (type === Type.OBJECT) {
-    const output = { ...a };
-
-    for (const key in b) {
-      const value = hasOwn(output, key) ? mergeValues(output[key], b[key]) : b[key];
-
-      if (value === NEVER) {
-        return NEVER;
-      }
-
-      setProperty(output, key, value);
+    if (!areMergeable(a, b)) {
+      return NEVER;
     }
 
-    return output;
+    const output = mergeObjects(a, b);
+
+    return output === NEVER ? NEVER : restorePrototype(a, output);
   }
 
   if (type === Type.ARRAY) {
@@ -245,4 +248,42 @@ export function mergeValues(a: any, b: any): any {
   }
 
   return NEVER;
+}
+
+/**
+ * Returns the plain object that has properties of both objects, or {@link NEVER} if there are incompatible values.
+ */
+function mergeObjects(a: Record<string, any>, b: Record<string, any>): Record<string, any> {
+  const output = { ...a };
+
+  for (const key in b) {
+    const value = hasOwn(output, key) ? mergeValues(output[key], b[key]) : b[key];
+
+    if (value === NEVER) {
+      return NEVER;
+    }
+
+    setProperty(output, key, value);
+  }
+
+  return output;
+}
+
+/**
+ * Returns `true` if objects are instances of the same class, or if they are plain. Built-in objects, such as
+ * {@link RegExp}, have an internal state that cannot be merged.
+ */
+function areMergeable(a: object, b: object): boolean {
+  return (
+    Object.prototype.toString.call(a) === '[object Object]' &&
+    (Object.getPrototypeOf(a) === Object.getPrototypeOf(b) || (isPlainObject(a) && isPlainObject(b)))
+  );
+}
+
+/**
+ * Returns `true` if the prototype of the value is `Object.prototype`. An engine knows the prototype after a property is
+ * read, so the constructor is checked first.
+ */
+function isObjectLiteral(value: any): boolean {
+  return isObjectLike(value) && value.constructor === Object && Object.getPrototypeOf(value) === Object.prototype;
 }

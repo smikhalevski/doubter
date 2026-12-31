@@ -30,8 +30,10 @@ import {
   AlterOperation,
   captureIssues,
   CheckOperation,
+  cloneIssues,
   composeOperations,
   concatIssues,
+  CustomOperation,
   defaultParseOptions,
   nextNonce,
   reduceMaxIssues,
@@ -161,6 +163,7 @@ const restoreSource = `if (input !== output && (${notPlainObjectSource})) output
 const helpers = {
   addIssues,
   captureIssues,
+  cloneIssues,
   cloneRecord,
   INVALID,
   isArray,
@@ -541,9 +544,13 @@ function createOperationSource(operations: readonly Operation[], index: number, 
       }`;
   }
 
+  const cloneIssuesSource =
+    operation instanceof CustomOperation ? 'if (result !== null && isArray(result)) result = cloneIssues(result);' : '';
+
   return `
     try {
       result = ${toSource(operation.callback, refs)}${argsSource}
+      ${cloneIssuesSource}
     } catch (error) {
       result = captureIssues(error);
     }

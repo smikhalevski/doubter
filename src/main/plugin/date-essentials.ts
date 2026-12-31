@@ -11,7 +11,8 @@
  * @module plugin/date-essentials
  */
 
-import { CODE_DATE_MAX, CODE_DATE_MIN, MESSAGE_DATE_MAX, MESSAGE_DATE_MIN } from '../constants.ts';
+import { CODE_DATE_MAX, CODE_DATE_MIN, ERROR_DATE_EXPECTED, MESSAGE_DATE_MAX, MESSAGE_DATE_MIN } from '../constants.ts';
+import { isValidDate } from '../internal/lang.ts';
 import { addCheckOperation } from '../internal/shapes.ts';
 import { DateShape } from '../shape/DateShape.ts';
 import type { IssueOptions, Message } from '../types.ts';
@@ -83,7 +84,7 @@ declare module '../core.ts' {
 }
 
 DateShape.prototype.min = DateShape.prototype.after = function (value, issueOptions) {
-  const param = new Date(value);
+  const param = toValidDate(value);
 
   return addCheckOperation(
     this,
@@ -96,7 +97,7 @@ DateShape.prototype.min = DateShape.prototype.after = function (value, issueOpti
 };
 
 DateShape.prototype.max = DateShape.prototype.before = function (value, issueOptions) {
-  const param = new Date(value);
+  const param = toValidDate(value);
 
   return addCheckOperation(
     this,
@@ -115,6 +116,19 @@ DateShape.prototype.toISOString = function () {
 DateShape.prototype.toMilliseconds = function () {
   return this.convert(toMilliseconds);
 };
+
+/**
+ * Converts the value to a date, or throws if the date is invalid.
+ */
+function toValidDate(value: Date | number | string): Date {
+  const date = new Date(value);
+
+  if (!isValidDate(date)) {
+    throw new Error(ERROR_DATE_EXPECTED);
+  }
+
+  return date;
+}
 
 function toISOString(date: Date): string {
   return date.toISOString();

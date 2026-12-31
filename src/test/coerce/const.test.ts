@@ -50,4 +50,13 @@ describe('coerceToConst', () => {
     expect(coerceToConst(value, ['2023-10-23T11:16:05.298Z'])).toBe(value);
     expect(coerceToConst(value, new Date())).toBe(NEVER);
   });
+
+  test('unwraps only an outer array', () => {
+    const value = ['aaa'];
+
+    expect(coerceToConst(value, [value])).toBe(value);
+    expect(coerceToConst(value, [[value]])).toBe(NEVER);
+    expect(coerceToConst(111, [[111]])).toBe(NEVER);
+    expect(coerceToConst('aaa', [['aaa']])).toBe(NEVER);
+  });
 });

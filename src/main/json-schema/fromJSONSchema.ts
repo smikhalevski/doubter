@@ -43,7 +43,7 @@ import { StringShape } from '../shape/StringShape.ts';
 import type { LookupCallback } from '../shape/UnionShape.ts';
 import { createLookup, UnionShape } from '../shape/UnionShape.ts';
 import { Type } from '../Type.ts';
-import type { ParseOptions, Result } from '../types.ts';
+import type { OperationCallback, ParseOptions, Result } from '../types.ts';
 import type { JSONSchema } from './types.ts';
 import { pickAnnotations } from './utils.ts';
 
@@ -587,7 +587,7 @@ function createTupleShape(
   // An array can be shorter than the tuple, so there's a shape for each length
   const shapes = headShapes.map((_shape, index) => new ArrayShape(headShapes.slice(0, index) as [], null));
 
-  return new ArrayShape([], new Shape()).addOperation((value, _param, options) =>
+  return addOperation(new ArrayShape([], new Shape()), (value, _param, options) =>
     toResult((value.length < shapes.length ? shapes[value.length] : tupleShape).try(value, options))
   );
 }
@@ -711,7 +711,7 @@ function addPatternProperties(
     return shapes.length === 0 && !hasOwn(properties, key) ? [additionalShape] : shapes;
   };
 
-  return shape.addOperation((value, _param, options) => applyKeyShapes(value, options, getShapes));
+  return addOperation(shape, (value, _param, options) => applyKeyShapes(value, options, getShapes));
 }
 
 /**
@@ -818,9 +818,23 @@ function createConditionalShape(
   const thenShape = createShape(thenSchema, context);
   const elseShape = createShape(elseSchema, context);
 
-  return new Shape().addOperation((value, _param, options) =>
+  return addOperation(new Shape(), (value, _param, options) =>
     toResult((ifShape.try(value, singleIssueParseOptions).ok ? thenShape : elseShape).try(value, options))
   );
+}
+
+/**
+ * Adds an operation to the shape. In contrast to {@link Shape.addOperation}, issues aren't cloned, so the callback must
+ * return new issues each time.
+ */
+function addOperation<TShape extends Shape>(shape: TShape, callback: OperationCallback<Result>): TShape {
+  return shape['_addOperation']({
+    type: callback,
+    param: undefined,
+    isAsync: false,
+    tolerance: 'auto',
+    callback,
+  });
 }
 
 /**

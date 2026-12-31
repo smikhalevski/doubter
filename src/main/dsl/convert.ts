@@ -16,7 +16,7 @@ export function convert<TValue = any, TConvertedValue = TValue>(
    * @param value The input value.
    * @param options Parsing options.
    */
-  cb: (value: any, options: ParseOptions) => TConvertedValue
+  cb: (value: NoInfer<TValue>, options: ParseOptions) => TConvertedValue
 ): Shape<TValue, TConvertedValue> {
   return new ConvertShape(cb);
 }
@@ -35,7 +35,7 @@ export function convertAsync<TValue = any, TConvertedValue = TValue>(
    * @param value The input value.
    * @param options Parsing options.
    */
-  cb: (value: any, options: ParseOptions) => PromiseLike<TConvertedValue>
+  cb: (value: NoInfer<TValue>, options: ParseOptions) => PromiseLike<TConvertedValue>
 ): Shape<TValue, TConvertedValue> {
   return new ConvertShape(cb, true);
 }

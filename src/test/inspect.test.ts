@@ -136,13 +136,24 @@ describe('inspect', () => {
   });
 
   test('wraps children', () => {
-    expect(inspect(new Map().set('aaa', 111).set(222, 333), 2, 11)).toBe(`Map {
+    expect(inspect(new Map().set('aaa', 111).set(222, 333), 2, 12)).toBe(`Map {
   [
     "aaa",
     111
   ],
   [222, 333]
 }`);
+  });
+
+  test('wraps only if the line is longer than the limit', () => {
+    expect(inspect([111, 222], 2, 10)).toBe('[111, 222]');
+    expect(inspect([111, 222], 2, 9)).toBe('[\n  111,\n  222\n]');
+
+    expect(inspect({ aaa: 111, bbb: 222 }, 2, 22)).toBe('{ aaa: 111, bbb: 222 }');
+    expect(inspect({ aaa: 111, bbb: 222 }, 2, 21)).toBe('{\n  aaa: 111,\n  bbb: 222\n}');
+
+    expect(inspect(new Set([111, 222]), 2, 16)).toBe('Set { 111, 222 }');
+    expect(inspect(new Set([111, 222]), 2, 15)).toBe('Set {\n  111,\n  222\n}');
   });
 
   test('inspects an invalid date', () => {
