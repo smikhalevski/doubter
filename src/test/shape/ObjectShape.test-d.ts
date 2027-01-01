@@ -257,6 +257,8 @@ test('deepPartial', () => {
   expectTypeOf(new ObjectShape({}, objectShape).deepPartial()['$inferOutput']).toEqualTypeOf<{
     [key: string]: { aaa?: string; bbb?: number } | undefined;
   }>();
+
+  expectTypeOf<ReturnType<ObjectShape<{}, any>['deepPartial']>>().toEqualTypeOf<ObjectShape<{}, any>>();
 });
 
 test('keys mode', () => {

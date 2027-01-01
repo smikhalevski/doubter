@@ -90,6 +90,8 @@ test('deepPartial', () => {
   expectTypeOf(tupleShape.rest(new BooleanShape()).deepPartial()['$inferOutput']).toEqualTypeOf<
     [string | undefined, number | undefined, ...(boolean | undefined)[]]
   >();
+
+  expectTypeOf<ReturnType<ArrayShape<[], any>['deepPartial']>>().toEqualTypeOf<ArrayShape<[], any>>();
 });
 
 test('readonly', () => {

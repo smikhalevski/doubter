@@ -26,7 +26,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
     Record<InferInput<TKeyShape>, InferInput<TValueShape>>,
     Record<InferOutput<TKeyShape>, InferOutput<TValueShape>>
   >
-  implements DeepPartialProtocol<RecordShape<TKeyShape, OptionalDeepPartialShape<TValueShape>>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The shape of record keys.
@@ -84,11 +84,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
     return objectInputs;
   }
 
-  protected _apply(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Result<Record<InferOutput<TKeyShape>, InferOutput<TValueShape>>> {
+  protected _apply(input: any, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     if (!isObject(input)) {
       return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._issueOptions)];
     }
@@ -165,11 +161,7 @@ export class RecordShape<TKeyShape extends Shape<string, PropertyKey>, TValueSha
     return this._applyOperations(input, output, options, issues) as Result;
   }
 
-  protected async _applyAsync(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Promise<Result<Record<InferOutput<TKeyShape>, InferOutput<TValueShape>>>> {
+  protected async _applyAsync(input: any, options: ParseOptions, nonce: number): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

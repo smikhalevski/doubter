@@ -14,7 +14,7 @@ import { Type } from '../Type.ts';
 import type { Issue, IssueOptions, Message, ParseOptions, Result } from '../types.ts';
 import { createIssue } from '../utils.ts';
 import { ReadonlyShape } from './ReadonlyShape.ts';
-import type { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape } from './Shape.ts';
+import type { AnyShape, DeepPartialProtocol, InferOutput, OptionalDeepPartialShape } from './Shape.ts';
 import { Shape } from './Shape.ts';
 
 const arrayCoercibleInputs: readonly unknown[] = Object.freeze([Type.OBJECT, Type.ARRAY, Type.SET, Type.MAP]);
@@ -25,16 +25,12 @@ type InferArray<
   TInferSide extends '$inferInput' | '$inferOutput',
 > = [
   ...{ [K in keyof THeadShapes]: THeadShapes[K][TInferSide] },
-  ...(TRestShape extends null | undefined ? [] : TRestShape extends Shape ? TRestShape[TInferSide][] : []),
+  ...(TRestShape extends null | undefined ? [] : NonNullable<TRestShape>[TInferSide][]),
 ];
 
 type DeepPartialArrayShape<THeadShapes extends readonly AnyShape[], TRestShape extends AnyShape | null> = ArrayShape<
   { [K in keyof THeadShapes]: OptionalDeepPartialShape<THeadShapes[K]> },
-  TRestShape extends null | undefined
-    ? null
-    : TRestShape extends Shape
-      ? OptionalDeepPartialShape<TRestShape>
-      : TRestShape
+  TRestShape extends null | undefined ? TRestShape : OptionalDeepPartialShape<NonNullable<TRestShape>>
 >;
 
 /**
@@ -53,7 +49,7 @@ type DeepPartialArrayShape<THeadShapes extends readonly AnyShape[], TRestShape e
  */
 export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestShape extends AnyShape | null>
   extends Shape<InferArray<THeadShapes, TRestShape, '$inferInput'>, InferArray<THeadShapes, TRestShape, '$inferOutput'>>
-  implements DeepPartialProtocol<DeepPartialArrayShape<THeadShapes, TRestShape>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The array of positioned element shapes.
@@ -170,11 +166,7 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
     return unknownInputs;
   }
 
-  protected _apply(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Result<InferArray<THeadShapes, TRestShape, '$inferOutput'>> {
+  protected _apply(input: any, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     const { headShapes, restShape, operations } = this;
 
     let output = this._toArray(input);
@@ -224,11 +216,7 @@ export class ArrayShape<out THeadShapes extends readonly AnyShape[], out TRestSh
     return this._applyOperations(input, output, options, issues) as Result;
   }
 
-  protected async _applyAsync(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Promise<Result<InferArray<THeadShapes, TRestShape, '$inferOutput'>>> {
+  protected async _applyAsync(input: any, options: ParseOptions, nonce: number): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

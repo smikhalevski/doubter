@@ -1,24 +1,16 @@
 import { CODE_TYPE_PROMISE, MESSAGE_TYPE_PROMISE } from '../constants.ts';
 import { promiseInputs, unknownInputs } from '../internal/inputs.ts';
 import { isArray } from '../internal/lang.ts';
-import type { Promisify } from '../internal/shapes.ts';
+import type { InferOrDefault, Promisify } from '../internal/shapes.ts';
 import { applyShape, toDeepPartialShape } from '../internal/shapes.ts';
 import { Type } from '../Type.ts';
 import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
 import { createIssue } from '../utils.ts';
-import type { AnyShape, DeepPartialProtocol, OptionalDeepPartialShape } from './Shape.ts';
+import type { AnyShape, DeepPartialProtocol, InferOutput, OptionalDeepPartialShape } from './Shape.ts';
 import { Shape } from './Shape.ts';
 
-type InferPromise<TValueShape extends AnyShape | null, TInferSide extends '$inferInput' | '$inferOutput'> = Promisify<
-  TValueShape extends null | undefined ? any : TValueShape extends AnyShape ? TValueShape[TInferSide] : any
->;
-
 type DeepPartialPromiseShape<TValueShape extends AnyShape | null> = PromiseShape<
-  TValueShape extends null | undefined
-    ? null
-    : TValueShape extends AnyShape
-      ? OptionalDeepPartialShape<TValueShape>
-      : null
+  TValueShape extends null | undefined ? TValueShape : OptionalDeepPartialShape<NonNullable<TValueShape>>
 >;
 
 /**
@@ -28,8 +20,11 @@ type DeepPartialPromiseShape<TValueShape extends AnyShape | null> = PromiseShape
  * @group Shapes
  */
 export class PromiseShape<out TValueShape extends AnyShape | null>
-  extends Shape<InferPromise<TValueShape, '$inferInput'>, InferPromise<TValueShape, '$inferOutput'>>
-  implements DeepPartialProtocol<DeepPartialPromiseShape<TValueShape>>
+  extends Shape<
+    Promisify<InferOrDefault<TValueShape, '$inferInput'>>,
+    Promisify<InferOrDefault<TValueShape, '$inferOutput'>>
+  >
+  implements DeepPartialProtocol<AnyShape>
 {
   readonly valueShape: TValueShape;
 
@@ -91,11 +86,7 @@ export class PromiseShape<out TValueShape extends AnyShape | null>
     return this.valueShape.inputs.concat(Type.PROMISE);
   }
 
-  protected _apply(
-    input: any,
-    options: ParseOptions,
-    _nonce: number
-  ): Result<InferPromise<TValueShape, '$inferOutput'>> {
+  protected _apply(input: any, options: ParseOptions, _nonce: number): Result<InferOutput<this>> {
     if (!(input instanceof Promise) && !this.isCoercing) {
       return [createIssue(CODE_TYPE_PROMISE, input, MESSAGE_TYPE_PROMISE, undefined, options, this._issueOptions)];
     }
@@ -103,11 +94,7 @@ export class PromiseShape<out TValueShape extends AnyShape | null>
     return this._applyOperations(input, toPromise(input), options, null) as Result;
   }
 
-  protected _applyAsync(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Promise<Result<InferPromise<TValueShape, '$inferOutput'>>> {
+  protected _applyAsync(input: any, options: ParseOptions, nonce: number): Promise<Result<InferOutput<this>>> {
     const { valueShape } = this;
 
     if (valueShape === null || (!(input instanceof Promise) && !this.isCoercing)) {

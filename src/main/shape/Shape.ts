@@ -1351,7 +1351,7 @@ export class ConvertShape<out TConvertedValue> extends Shape<any, TConvertedValu
  */
 export class PipeShape<out TInputShape extends AnyShape, out TOutputShape extends AnyShape>
   extends Shape<InferInput<TInputShape>, InferOutput<TOutputShape>>
-  implements DeepPartialProtocol<PipeShape<DeepPartialShape<TInputShape>, DeepPartialShape<TOutputShape>>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The input shape.
@@ -1394,7 +1394,7 @@ export class PipeShape<out TInputShape extends AnyShape, out TOutputShape extend
     return this.inputShape.inputs;
   }
 
-  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<TOutputShape>> {
+  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     let output = input;
     let result: Result = this.inputShape['_apply'](input, options, nonce);
 
@@ -1423,7 +1423,7 @@ export class PipeShape<out TInputShape extends AnyShape, out TOutputShape extend
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<InferOutput<TOutputShape>>> {
+  ): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);
@@ -1484,7 +1484,7 @@ export class ReplaceShape<out TBaseShape extends AnyShape, out TInputValue, out 
     InferInput<TBaseShape> | TInputValue,
     ExcludeLiteral<InferOutput<TBaseShape>, TInputValue> | TOutputValue
   >
-  implements DeepPartialProtocol<ReplaceShape<DeepPartialShape<TBaseShape>, TInputValue, TOutputValue>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The shape that parses the input without the replaced value.
@@ -1539,11 +1539,7 @@ export class ReplaceShape<out TBaseShape extends AnyShape, out TInputValue, out 
     return [...this.baseShape.inputs, this.inputValue];
   }
 
-  protected _apply(
-    input: unknown,
-    options: ParseOptions,
-    nonce: number
-  ): Result<ExcludeLiteral<InferOutput<TBaseShape>, TInputValue> | TOutputValue> {
+  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     const result = isEqual(input, this.inputValue) ? this._result : this.baseShape['_apply'](input, options, nonce);
 
     if (result !== null && isArray(result)) {
@@ -1553,11 +1549,7 @@ export class ReplaceShape<out TBaseShape extends AnyShape, out TInputValue, out 
     return this._applyOperations(input, result === null ? input : result.value, options, null) as Result;
   }
 
-  protected _applyAsync(
-    input: unknown,
-    options: ParseOptions,
-    nonce: number
-  ): Promise<Result<ExcludeLiteral<InferOutput<TBaseShape>, TInputValue> | TOutputValue>> {
+  protected _applyAsync(input: unknown, options: ParseOptions, nonce: number): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync() || isEqual(input, this.inputValue)) {
       // Only operations are async, or the base shape isn't applied
       return super._applyAsync(input, options, nonce);
@@ -1585,7 +1577,7 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
     ExcludeLiteral<InferInput<TBaseShape>, TDeniedValue>,
     ExcludeLiteral<InferOutput<TBaseShape>, TDeniedValue>
   >
-  implements DeepPartialProtocol<DenyShape<DeepPartialShape<TBaseShape>, TDeniedValue>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The shape that parses the input without the denied value.
@@ -1647,11 +1639,7 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
     return this.baseShape.inputs.filter(input => !isEqual(this.deniedValue, input));
   }
 
-  protected _apply(
-    input: unknown,
-    options: ParseOptions,
-    nonce: number
-  ): Result<ExcludeLiteral<InferOutput<TBaseShape>, TDeniedValue>> {
+  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     const result = isEqual(input, this.deniedValue) ? null : this.baseShape['_apply'](input, options, nonce);
 
     return this._applyDeny(input, result, options) as Result;
@@ -1661,7 +1649,7 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<ExcludeLiteral<InferOutput<TBaseShape>, TDeniedValue>>> {
+  ): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);
@@ -1700,7 +1688,7 @@ export class DenyShape<out TBaseShape extends AnyShape, in out TDeniedValue>
  */
 export class CatchShape<out TBaseShape extends AnyShape, out TFallbackValue>
   extends Shape<InferInput<TBaseShape>, InferOutput<TBaseShape> | TFallbackValue>
-  implements DeepPartialProtocol<CatchShape<DeepPartialShape<TBaseShape>, TFallbackValue>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The shape that parses the input.
@@ -1748,11 +1736,7 @@ export class CatchShape<out TBaseShape extends AnyShape, out TFallbackValue>
     return this.baseShape.inputs;
   }
 
-  protected _apply(
-    input: unknown,
-    options: ParseOptions,
-    nonce: number
-  ): Result<InferOutput<TBaseShape> | TFallbackValue> {
+  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     let baseOptions = options;
 
     if (options === defaultParseOptions && typeof this.fallback !== 'function') {
@@ -1763,11 +1747,7 @@ export class CatchShape<out TBaseShape extends AnyShape, out TFallbackValue>
     return this._applyFallback(input, this.baseShape['_apply'](input, baseOptions, nonce), options) as Result;
   }
 
-  protected _applyAsync(
-    input: unknown,
-    options: ParseOptions,
-    nonce: number
-  ): Promise<Result<InferOutput<TBaseShape> | TFallbackValue>> {
+  protected _applyAsync(input: unknown, options: ParseOptions, nonce: number): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return super._applyAsync(input, options, nonce);
@@ -1814,7 +1794,7 @@ export class CatchShape<out TBaseShape extends AnyShape, out TFallbackValue>
  */
 export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape extends AnyShape>
   extends Shape<InferInput<TBaseShape>, Exclude<InferOutput<TBaseShape>, InferInput<TExcludedShape>>>
-  implements DeepPartialProtocol<ExcludeShape<DeepPartialShape<TBaseShape>, TExcludedShape>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The base shape.
@@ -1876,11 +1856,7 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
     return this.operations.length === 0 && this.baseShape['_isLiteral']() && this.excludedShape['_isLiteral']();
   }
 
-  protected _apply(
-    input: unknown,
-    options: ParseOptions,
-    nonce: number
-  ): Result<Exclude<InferOutput<TBaseShape>, InferInput<TExcludedShape>>> {
+  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     const { baseShape, excludedShape } = this;
 
     const result = baseShape['_apply'](input, options, nonce);
@@ -1905,7 +1881,7 @@ export class ExcludeShape<out TBaseShape extends AnyShape, in out TExcludedShape
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<Exclude<InferOutput<TBaseShape>, InferInput<TExcludedShape>>>> {
+  ): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

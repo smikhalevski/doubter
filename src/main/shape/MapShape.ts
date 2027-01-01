@@ -32,7 +32,7 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
     Map<InferInput<TKeyShape>, InferInput<TValueShape>>,
     Map<InferOutput<TKeyShape>, InferOutput<TValueShape>>
   >
-  implements DeepPartialProtocol<MapShape<DeepPartialShape<TKeyShape>, OptionalDeepPartialShape<TValueShape>>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The key shape.
@@ -113,11 +113,7 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
     return this.isCoercing ? mapCoercibleInputs : mapInputs;
   }
 
-  protected _apply(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Result<Map<InferOutput<TKeyShape>, InferOutput<TValueShape>>> {
+  protected _apply(input: any, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     const { keyShape, valueShape, operations } = this;
 
     let entries = input;
@@ -190,11 +186,7 @@ export class MapShape<out TKeyShape extends AnyShape, out TValueShape extends An
     return this._applyOperations(input, output, options, issues) as Result;
   }
 
-  protected async _applyAsync(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Promise<Result<Map<InferOutput<TKeyShape>, InferOutput<TValueShape>>>> {
+  protected async _applyAsync(input: any, options: ParseOptions, nonce: number): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

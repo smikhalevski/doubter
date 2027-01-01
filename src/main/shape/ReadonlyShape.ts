@@ -21,7 +21,7 @@ type ToReadonly<T> =
  */
 export class ReadonlyShape<out TBaseShape extends AnyShape>
   extends Shape<InferInput<TBaseShape>, ToReadonly<InferOutput<TBaseShape>>>
-  implements DeepPartialProtocol<ReadonlyShape<DeepPartialShape<TBaseShape>>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The shape that parses the input.
@@ -56,7 +56,7 @@ export class ReadonlyShape<out TBaseShape extends AnyShape>
     return this.baseShape.inputs;
   }
 
-  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<ToReadonly<InferOutput<TBaseShape>>> {
+  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     return this._applyFreeze(input, this.baseShape['_apply'](input, options, nonce), options) as Result;
   }
 
@@ -64,7 +64,7 @@ export class ReadonlyShape<out TBaseShape extends AnyShape>
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<ToReadonly<InferOutput<TBaseShape>>>> {
+  ): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

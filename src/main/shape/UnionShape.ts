@@ -11,10 +11,6 @@ import { ObjectShape } from './ObjectShape.ts';
 import type { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput } from './Shape.ts';
 import { Shape } from './Shape.ts';
 
-type DeepPartialUnionShape<TShapes extends readonly AnyShape[]> = UnionShape<{
-  [K in keyof TShapes]: DeepPartialShape<TShapes[K]>;
-}>;
-
 /**
  * The shape that requires an input to conform at least one of shapes.
  *
@@ -23,7 +19,7 @@ type DeepPartialUnionShape<TShapes extends readonly AnyShape[]> = UnionShape<{
  */
 export class UnionShape<out TShapes extends readonly AnyShape[]>
   extends Shape<InferInput<TShapes[number]>, InferOutput<TShapes[number]>>
-  implements DeepPartialProtocol<DeepPartialUnionShape<TShapes>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The array of shapes that comprise a union.
@@ -62,7 +58,7 @@ export class UnionShape<out TShapes extends readonly AnyShape[]>
     return new UnionShape(shapes);
   }
 
-  deepPartial(): DeepPartialUnionShape<TShapes> {
+  deepPartial(): UnionShape<{ [K in keyof TShapes]: DeepPartialShape<TShapes[K]> }> {
     return new UnionShape<any>(this.shapes.map(toDeepPartialShape), this._issueOptions);
   }
 
@@ -81,7 +77,7 @@ export class UnionShape<out TShapes extends readonly AnyShape[]>
     return this.shapes.flatMap(shape => shape.inputs);
   }
 
-  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<TShapes[number]>> {
+  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     const shapes = this._lookup(input);
     const shapesLength = shapes.length;
 
@@ -112,7 +108,7 @@ export class UnionShape<out TShapes extends readonly AnyShape[]>
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<InferOutput<TShapes[number]>>> {
+  ): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

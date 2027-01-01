@@ -21,7 +21,7 @@ const setCoercibleInputs: readonly unknown[] = Object.freeze([Type.SET, Type.OBJ
  */
 export class SetShape<out TValueShape extends AnyShape>
   extends Shape<Set<InferInput<TValueShape>>, Set<InferOutput<TValueShape>>>
-  implements DeepPartialProtocol<SetShape<OptionalDeepPartialShape<TValueShape>>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The value shape.
@@ -91,7 +91,7 @@ export class SetShape<out TValueShape extends AnyShape>
     return this.isCoercing ? this.valueShape.inputs.concat(setCoercibleInputs) : setInputs;
   }
 
-  protected _apply(input: any, options: ParseOptions, nonce: number): Result<Set<InferOutput<TValueShape>>> {
+  protected _apply(input: any, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     const { valueShape, operations } = this;
 
     let valueSet = input;
@@ -145,11 +145,7 @@ export class SetShape<out TValueShape extends AnyShape>
     return this._applyOperations(input, output, options, issues) as Result;
   }
 
-  protected async _applyAsync(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Promise<Result<Set<InferOutput<TValueShape>>>> {
+  protected async _applyAsync(input: any, options: ParseOptions, nonce: number): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

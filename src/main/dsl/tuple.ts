@@ -33,10 +33,10 @@ export function tuple<THeadShapes extends readonly [AnyShape, ...AnyShape[]], TR
 ): ArrayShape<THeadShapes, TRestShape>;
 
 export function tuple(
-  headShapes: [AnyShape, ...AnyShape[]],
+  headShapes: readonly AnyShape[],
   restShape?: AnyShape | IssueOptions | Message | null,
   options?: IssueOptions | Message
-): ArrayShape<[AnyShape, ...AnyShape[]], AnyShape | null> {
+) {
   if (restShape === null || restShape === undefined || restShape instanceof Shape) {
     return new ArrayShape(headShapes, restShape || null, options);
   }

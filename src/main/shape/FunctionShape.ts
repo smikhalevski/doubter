@@ -1,7 +1,7 @@
 import { CODE_TYPE_FUNCTION, ERROR_ASYNC_SIGNATURE, MESSAGE_TYPE_FUNCTION } from '../constants.ts';
 import { functionInputs } from '../internal/inputs.ts';
 import { isArray } from '../internal/lang.ts';
-import type { Awaitable, Promisify } from '../internal/shapes.ts';
+import type { Awaitable, InferOrDefault, Promisify } from '../internal/shapes.ts';
 import {
   applyShape,
   copyOperations,
@@ -22,13 +22,6 @@ const KEY_ARGS = 'arguments';
 
 export const KEY_RETURN = 'return';
 
-// prettier-ignore
-type InferOrDefault<
-  TShape extends AnyShape | null,
-  TInferSide extends '$inferInput' | '$inferOutput',
-  TDefaultValue = any,
-> = TShape extends null | undefined ? TDefaultValue : TShape extends AnyShape ? TShape[TInferSide] : TDefaultValue;
-
 /**
  * The shape of a function.
  *
@@ -38,7 +31,7 @@ type InferOrDefault<
  * @group Shapes
  */
 export class FunctionShape<
-  TArgsShape extends Shape<readonly any[], readonly any[]>,
+  TArgsShape extends Shape<readonly any[]>,
   TReturnShape extends AnyShape | null,
   TThisShape extends AnyShape | null,
 > extends Shape<
@@ -259,16 +252,7 @@ export class FunctionShape<
     return functionInputs;
   }
 
-  protected _apply(
-    input: any,
-    options: ParseOptions,
-    _nonce: number
-  ): Result<
-    (
-      this: InferOrDefault<TThisShape, '$inferInput'>,
-      ...args: InferInput<TArgsShape>
-    ) => InferOrDefault<TReturnShape, '$inferOutput'>
-  > {
+  protected _apply(input: any, options: ParseOptions, _nonce: number): Result<InferOutput<this>> {
     if (typeof input !== 'function') {
       return [createIssue(CODE_TYPE_FUNCTION, input, MESSAGE_TYPE_FUNCTION, undefined, options, this._issueOptions)];
     }
@@ -276,18 +260,7 @@ export class FunctionShape<
     return this._applyStrict(input, this._applyOperations(input, input, options, null) as Result);
   }
 
-  protected async _applyAsync(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Promise<
-    Result<
-      (
-        this: InferOrDefault<TThisShape, '$inferInput'>,
-        ...args: InferInput<TArgsShape>
-      ) => InferOrDefault<TReturnShape, '$inferOutput'>
-    >
-  > {
+  protected async _applyAsync(input: any, options: ParseOptions, nonce: number): Promise<Result<InferOutput<this>>> {
     if (typeof input !== 'function') {
       return this._apply(input, options, nonce);
     }

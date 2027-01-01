@@ -39,11 +39,7 @@ type InferObject<
   TInferSide extends '$inferInput' | '$inferOutput',
 > = Prettify<
   UndefinedToOptional<{ [K in keyof TPropShapes]: TPropShapes[K][TInferSide] }> &
-    (TRestShape extends null | undefined
-      ? {}
-      : TRestShape extends Shape
-        ? { [key: string]: TRestShape[TInferSide] }
-        : {})
+    (TRestShape extends null | undefined ? {} : { [key: string]: NonNullable<TRestShape>[TInferSide] })
 >;
 
 type UndefinedToOptional<T> = Partial<T> & {
@@ -76,11 +72,7 @@ type DeepPartialObjectShape<
   TRestShape extends AnyShape | null,
 > = ObjectShape<
   { [K in keyof TPropShapes]: OptionalDeepPartialShape<TPropShapes[K]> },
-  TRestShape extends null | undefined
-    ? null
-    : TRestShape extends Shape
-      ? OptionalDeepPartialShape<TRestShape>
-      : TRestShape
+  TRestShape extends null | undefined ? TRestShape : OptionalDeepPartialShape<NonNullable<TRestShape>>
 >;
 
 /**
@@ -114,7 +106,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
     InferObject<TPropShapes, TRestShape, '$inferInput'>,
     InferObject<TPropShapes, TRestShape, '$inferOutput'>
   >
-  implements DeepPartialProtocol<DeepPartialObjectShape<TPropShapes, TRestShape>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The mapping from an object key to a corresponding value shape.
@@ -452,11 +444,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
     return objectInputs;
   }
 
-  protected _apply(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Result<InferObject<TPropShapes, TRestShape, '$inferOutput'>> {
+  protected _apply(input: any, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     if (!isObject(input)) {
       return [createIssue(CODE_TYPE_OBJECT, input, MESSAGE_TYPE_OBJECT, undefined, options, this._issueOptions)];
     }
@@ -468,11 +456,7 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
     return this._applyShapeKeys(input, options, nonce);
   }
 
-  protected async _applyAsync(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Promise<Result<InferObject<TPropShapes, TRestShape, '$inferOutput'>>> {
+  protected async _applyAsync(input: any, options: ParseOptions, nonce: number): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync() || !isObject(input)) {
       // Only operations are async, or there's nothing to parse
       return this._apply(input, options, nonce);

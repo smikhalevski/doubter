@@ -54,6 +54,8 @@ test('deepPartial', () => {
   ).toEqualTypeOf<Promise<{ aaa?: string } | undefined>>();
 
   expectTypeOf(new PromiseShape(null).deepPartial()).toEqualTypeOf<PromiseShape<null>>();
+
+  expectTypeOf<ReturnType<PromiseShape<any>['deepPartial']>>().toEqualTypeOf<PromiseShape<any>>();
 });
 
 test('a promise shape is assignable to a promise shape of a wider shape', () => {

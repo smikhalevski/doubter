@@ -20,6 +20,12 @@ export type Promisify<T> = Promise<Awaited<T>>;
 
 export type Awaitable<T> = Awaited<T> extends T ? Promise<T> | T : T;
 
+export type InferOrDefault<
+  TShape extends AnyShape | null,
+  TInferSide extends '$inferInput' | '$inferOutput',
+  TDefaultValue = any,
+> = TShape extends null | undefined ? TDefaultValue : NonNullable<TShape>[TInferSide];
+
 /**
  * Applies operations to the output of a shape.
  *
@@ -104,9 +110,9 @@ export function applyShape<T>(
   options: ParseOptions,
   nonce: number,
   cb: (result: Result) => T
-): T | Promise<Awaited<T>> {
+): T | Promisify<T> {
   if (shape.isAsync) {
-    return shape['_applyAsync'](input, options, nonce).then(cb) as Promise<Awaited<T>>;
+    return shape['_applyAsync'](input, options, nonce).then(cb) as Promisify<T>;
   }
 
   return cb(shape['_apply'](input, options, nonce));

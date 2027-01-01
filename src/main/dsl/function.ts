@@ -34,7 +34,7 @@ export function function_<TArgShapes extends readonly [AnyShape, ...AnyShape[]] 
  * @template TArgsShape The shape of the array of arguments.
  * @group DSL
  */
-export function function_<TArgsShape extends Shape<readonly any[], readonly any[]>>(
+export function function_<TArgsShape extends Shape<readonly any[]>>(
   argsShape: TArgsShape,
   options?: IssueOptions | Message
 ): FunctionShape<TArgsShape, null, null>;

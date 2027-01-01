@@ -6,11 +6,6 @@ import type { Any, ParseOptions, Result } from '../types.ts';
 import type { AnyShape, DeepPartialProtocol, DeepPartialShape, InferInput, InferOutput } from './Shape.ts';
 import { Shape } from './Shape.ts';
 
-type DeepPartialLazyShape<TProvidedShape extends AnyShape> = LazyShape<
-  DeepPartialShape<TProvidedShape>,
-  InferInput<DeepPartialShape<TProvidedShape>>
->;
-
 /**
  * Lazily loads a shape using the provider callback.
  *
@@ -20,7 +15,7 @@ type DeepPartialLazyShape<TProvidedShape extends AnyShape> = LazyShape<
  */
 export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
   extends Shape<InferInput<TProvidedShape>, InferOutput<TProvidedShape> | TPointer>
-  implements DeepPartialProtocol<DeepPartialLazyShape<TProvidedShape>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The provider callback that returns the shape to which {@link LazyShape} delegates input handling.
@@ -113,7 +108,7 @@ export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
     return this.providedShape.at(key);
   }
 
-  deepPartial(): DeepPartialLazyShape<TProvidedShape> {
+  deepPartial(): LazyShape<DeepPartialShape<TProvidedShape>, InferInput<DeepPartialShape<TProvidedShape>>> {
     const { _cachingShapeProvider } = this;
 
     // The same shape must be returned every time, otherwise circular references cannot be detected
@@ -155,11 +150,7 @@ export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
     return shape;
   }
 
-  protected _apply(
-    input: unknown,
-    options: ParseOptions,
-    nonce: number
-  ): Result<InferOutput<TProvidedShape> | TPointer> {
+  protected _apply(input: unknown, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     const seenInputs = this._syncSeenInputs;
 
     // The stack is read from its top, so it stays consistent even if an overflow of the call stack has left an entry
@@ -192,7 +183,7 @@ export class LazyShape<out TProvidedShape extends AnyShape, out TPointer>
     input: unknown,
     options: ParseOptions,
     nonce: number
-  ): Promise<Result<InferOutput<TProvidedShape> | TPointer>> {
+  ): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);

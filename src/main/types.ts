@@ -190,7 +190,7 @@ export interface Operation {
   /**
    * The callback that applies the logic of the operation to the shape output.
    */
-  readonly callback: OperationCallback<Result> | OperationCallback<PromiseLike<Result>>;
+  readonly callback: OperationCallback<Result | PromiseLike<Result>>;
 }
 
 /**

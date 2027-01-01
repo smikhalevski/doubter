@@ -7,7 +7,7 @@ import { distributeTypes } from '../internal/types.ts';
 import { Type } from '../Type.ts';
 import type { IssueOptions, Message, ParseOptions, Result } from '../types.ts';
 import { createIssue } from '../utils.ts';
-import type { AnyShape, DeepPartialProtocol, DeepPartialShape } from './Shape.ts';
+import type { AnyShape, DeepPartialProtocol, DeepPartialShape, InferOutput } from './Shape.ts';
 import { Shape } from './Shape.ts';
 
 /**
@@ -17,10 +17,6 @@ import { Shape } from './Shape.ts';
 type InferIntersection<TShape extends AnyShape, TInferSide extends '$inferInput' | '$inferOutput'> =
   (TShape extends any ? (value: TShape[TInferSide]) => void : never) extends (value: infer T) => void ? T : never;
 
-type DeepPartialIntersectionShape<TShapes extends readonly AnyShape[]> = IntersectionShape<{
-  [K in keyof TShapes]: DeepPartialShape<TShapes[K]>;
-}>;
-
 /**
  * The shape that requires an input to conform all given shapes.
  *
@@ -29,7 +25,7 @@ type DeepPartialIntersectionShape<TShapes extends readonly AnyShape[]> = Interse
  */
 export class IntersectionShape<out TShapes extends readonly AnyShape[]>
   extends Shape<InferIntersection<TShapes[number], '$inferInput'>, InferIntersection<TShapes[number], '$inferOutput'>>
-  implements DeepPartialProtocol<DeepPartialIntersectionShape<TShapes>>
+  implements DeepPartialProtocol<AnyShape>
 {
   /**
    * The array of shapes that comprise an intersection.
@@ -68,7 +64,7 @@ export class IntersectionShape<out TShapes extends readonly AnyShape[]>
     return new IntersectionShape(shapes);
   }
 
-  deepPartial(): DeepPartialIntersectionShape<TShapes> {
+  deepPartial(): IntersectionShape<{ [K in keyof TShapes]: DeepPartialShape<TShapes[K]> }> {
     return new IntersectionShape<any>(this.shapes.map(toDeepPartialShape), this._issueOptions);
   }
 
@@ -80,11 +76,7 @@ export class IntersectionShape<out TShapes extends readonly AnyShape[]>
     return distributeTypes(this.shapes.map(shape => shape.inputs));
   }
 
-  protected _apply(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Result<InferIntersection<TShapes[number], '$inferOutput'>> {
+  protected _apply(input: any, options: ParseOptions, nonce: number): Result<InferOutput<this>> {
     const { shapes } = this;
 
     let output = input;
@@ -123,11 +115,7 @@ export class IntersectionShape<out TShapes extends readonly AnyShape[]>
     return issues === null ? (this._applyMergedOutput(input, output, options) as Result) : issues;
   }
 
-  protected async _applyAsync(
-    input: any,
-    options: ParseOptions,
-    nonce: number
-  ): Promise<Result<InferIntersection<TShapes[number], '$inferOutput'>>> {
+  protected async _applyAsync(input: any, options: ParseOptions, nonce: number): Promise<Result<InferOutput<this>>> {
     if (!this._isAsync()) {
       // Only operations are async
       return this._apply(input, options, nonce);
