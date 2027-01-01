@@ -10,7 +10,7 @@ import type { Any, IssueOptions, Message } from '../types.ts';
  * @template TValuesArray The array of allowed values.
  * @group DSL
  */
-export function enum_<TValue extends Any, TValuesArray extends readonly [TValue, ...TValue[]]>(
+export function enum_<TValue extends Any, TValuesArray extends readonly TValue[]>(
   source: TValuesArray,
   options?: IssueOptions | Message
 ): EnumShape<TValuesArray[number]>;

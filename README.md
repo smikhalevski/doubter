@@ -3187,6 +3187,17 @@ d.enum(['Mars', 'Pluto', 'Jupiter']);
 // ⮕ Shape<'Mars' | 'Pluto' | 'Jupiter'>
 ```
 
+The array of values can be computed at runtime:
+
+```ts
+const planets: string[] = getVisitedPlanets();
+
+d.enum(planets);
+// ⮕ Shape<string>
+```
+
+If an array literal is stored in a variable, add `as const` to preserve types of its values.
+
 Or use a native TypeScript enum to limit possible values:
 
 ```ts
