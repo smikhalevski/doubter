@@ -87,6 +87,7 @@ describe('ObjectShape', () => {
 
       for (const derivedShape of [
         shape.extend({ key2: new Shape() }),
+        shape.extendCompatible({ key2: new Shape() }),
         shape.pick(['key1']),
         shape.omit(['key1']),
         shape.partial(),
@@ -241,6 +242,57 @@ describe('ObjectShape', () => {
       expect(shape.extend({ key1: new Shape() }).keys).toEqual(['__proto__', 'key1']);
       expect(shape.pick(['__proto__']).keys).toEqual(['__proto__']);
       expect(shape.partial().keys).toEqual(['__proto__']);
+    });
+  });
+
+  describe('extendCompatible', () => {
+    test('extends object with properties and preserves operations', () => {
+      const valueShape1 = new Shape();
+      const valueShape2 = new Shape();
+
+      const shape1 = new ObjectShape({ key1: valueShape1 }, null).strip().check(() => [{ code: 'xxx' }]);
+      const shape2 = shape1.extendCompatible({ key2: valueShape2 });
+
+      expect(shape2).not.toBe(shape1);
+      expect(shape2.propShapes).toEqual({ key1: valueShape1, key2: valueShape2 });
+      expect(shape2.keysMode).toBe('stripped');
+      expect(shape2.operations).toBe(shape1.operations);
+      expect(shape2.try({})).toEqual({ ok: false, issues: [{ code: 'xxx' }] });
+    });
+
+    test('extends object with properties from another object and preserves operations of both shapes', () => {
+      const restShape1 = new Shape();
+      const restShape2 = new Shape();
+
+      const shape1 = new ObjectShape({ key1: new Shape() }, restShape1).check(() => [{ code: 'xxx' }]);
+      const shape2 = new ObjectShape({ key2: new Shape() }, restShape2).check(() => [{ code: 'yyy' }]);
+      const shape3 = shape1.extendCompatible(shape2);
+
+      expect(shape3.keys).toEqual(['key1', 'key2']);
+      expect(shape3.restShape).toBe(restShape1);
+      expect(shape3.try({})).toEqual({ ok: false, issues: [{ code: 'xxx' }, { code: 'yyy' }] });
+
+      expect(shape1.operations.length).toBe(1);
+      expect(shape2.operations.length).toBe(1);
+    });
+
+    test('applies operations to overwritten properties', () => {
+      const shape = new ObjectShape({ key1: new StringShape() }, null)
+        .check(value => [{ code: 'xxx', param: value.key1 }])
+        .extendCompatible({ key1: new NumberShape().convert(String) });
+
+      expect(shape.keys).toEqual(['key1']);
+      expect(shape.try({ key1: 111 })).toEqual({ ok: false, issues: [{ code: 'xxx', param: '111' }] });
+    });
+
+    test('preserves async operations', async () => {
+      const shape = new ObjectShape({ key1: new Shape() }, null)
+        .checkAsync(() => Promise.resolve([{ code: 'xxx' }]))
+        .extendCompatible({ key2: new Shape() });
+
+      expect(shape.isAsync).toBe(true);
+
+      await expect(shape.tryAsync({})).resolves.toEqual({ ok: false, issues: [{ code: 'xxx' }] });
     });
   });
 

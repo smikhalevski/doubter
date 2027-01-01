@@ -55,6 +55,7 @@
   ],
   "intentionallyNotExported": [
     "Awaitable",
+    "CompatiblePropShapes",
     "DeepPartialArrayShape",
     "DeepPartialIntersectionShape",
     "DeepPartialLazyShape",

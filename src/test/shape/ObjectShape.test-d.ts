@@ -1,6 +1,14 @@
 import { expectTypeOf, test } from 'vitest';
 import type { AllowShape, AnyShape, DenyShape, EnumShape, ReadonlyShape } from '../../main/index.ts';
-import { ArrayShape, BooleanShape, NumberShape, ObjectShape, Shape, StringShape } from '../../main/index.ts';
+import {
+  ArrayShape,
+  BooleanShape,
+  ConstShape,
+  NumberShape,
+  ObjectShape,
+  Shape,
+  StringShape,
+} from '../../main/index.ts';
 
 const objectShape = new ObjectShape({ aaa: new StringShape(), bbb: new NumberShape() }, null);
 
@@ -106,10 +114,70 @@ test('extend', () => {
 
   expectTypeOf(objectShape.extend({ bbb: new BooleanShape() }).propShapes.bbb).toEqualTypeOf<BooleanShape>();
 
+  // Properties are flattened
+  expectTypeOf(objectShape.extend({ bbb: new BooleanShape() }).extend({ ccc: new ConstShape(111) })).toEqualTypeOf<
+    ObjectShape<{ aaa: StringShape; bbb: BooleanShape; ccc: ConstShape<number> }, null>
+  >();
+
   // The rest shape of the extended shape is preserved
   expectTypeOf(
     objectShape.rest(new StringShape()).extend(new ObjectShape({ ccc: new BooleanShape() }, new NumberShape()))
       .restShape
+  ).toEqualTypeOf<StringShape>();
+});
+
+test('extendCompatible', () => {
+  expectTypeOf(objectShape.extendCompatible({ ccc: new BooleanShape() })).toEqualTypeOf(
+    objectShape.extend({ ccc: new BooleanShape() })
+  );
+
+  expectTypeOf(
+    objectShape.extendCompatible(new ObjectShape({ ccc: new BooleanShape() }, null))['$inferOutput']
+  ).toEqualTypeOf<{
+    aaa: string;
+    bbb: number;
+    ccc: boolean;
+  }>();
+
+  // A property can have the name of an object shape member
+  expectTypeOf(objectShape.extendCompatible({ propShapes: new BooleanShape() })['$inferOutput']).toEqualTypeOf<{
+    aaa: string;
+    bbb: number;
+    propShapes: boolean;
+  }>();
+
+  // A property is overwritten if the new output is narrower
+  expectTypeOf(objectShape.extendCompatible({ aaa: new ConstShape<'xxx'>('xxx') })['$inferOutput']).toEqualTypeOf<{
+    aaa: 'xxx';
+    bbb: number;
+  }>();
+
+  // The input is arbitrary
+  expectTypeOf(objectShape.extendCompatible({ aaa: new NumberShape().convert(String) })['$inferInput']).toEqualTypeOf<{
+    aaa: number;
+    bbb: number;
+  }>();
+
+  // An optional property can become required, but not the other way around
+  expectTypeOf(objectShape.partial().extendCompatible({ aaa: new StringShape() })['$inferOutput']).toEqualTypeOf<{
+    aaa: string;
+    bbb?: number;
+  }>();
+
+  // @ts-expect-error
+  objectShape.extendCompatible({ aaa: new StringShape().optional() });
+
+  // @ts-expect-error
+  objectShape.extendCompatible({ aaa: new NumberShape() });
+
+  // @ts-expect-error
+  objectShape.extendCompatible(new ObjectShape({ aaa: new NumberShape() }, null));
+
+  // The rest shape of the extended shape is preserved
+  expectTypeOf(
+    objectShape
+      .rest(new StringShape())
+      .extendCompatible(new ObjectShape({ ccc: new BooleanShape() }, new NumberShape())).restShape
   ).toEqualTypeOf<StringShape>();
 });
 

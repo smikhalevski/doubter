@@ -2290,10 +2290,10 @@ The bundle size depends on what you import. Sizes are minified and gzipped.
 // 4.3 kB
 import { string } from 'doubter/core';
 
-// 10.2 kB
+// 10.3 kB
 import { string } from 'doubter';
 
-// 7.3 kB
+// 7.4 kB
 import { object, string, number } from 'doubter/core';
 
 // 8.1 kB
@@ -4178,6 +4178,51 @@ const barShape = d.object({
 fooShape.extend(barShape);
 // ⮕ Shape<{ foo: string, bar: number, [key: string]: string | number }>
 ```
+
+Unlike `extend`,
+[`extendCompatible`](https://smikhalevski.github.io/doubter/classes/core.ObjectShape.html#extendcompatible) preserves
+[operations](#operations) of the shape:
+
+```ts
+const periodShape = d
+  .object({
+    start: d.number(),
+    end: d.number(),
+  })
+  .refine(period => period.start < period.end, 'Must end after it starts');
+
+const meetingShape = periodShape.extendCompatible({
+  title: d.string(),
+});
+// ⮕ Shape<{ start: number, end: number, title: string }>
+
+meetingShape.parse({ title: 'Standup', start: 11, end: 10 });
+// ❌ ValidationError: any.refine at /: Must end after it starts
+```
+
+If you pass another object shape, then operations of both shapes are preserved:
+
+```ts
+const topicShape = d.object({ title: d.string() }).refine(topic => topic.title !== '');
+
+periodShape.extendCompatible(topicShape);
+// ⮕ Shape<{ start: number, end: number, title: string }>
+```
+
+Operations rely on existing properties, so a property can be overwritten only if the new output is compatible with the
+old one:
+
+```ts
+periodShape.extendCompatible({ start: d.const(9) });
+// ⮕ Shape<{ start: 9, end: number }>
+
+periodShape.extendCompatible({ start: d.string() });
+// ❌ Error: Type 'string' is not assignable to type 'number'
+```
+
+> [!NOTE]\
+> [Alterations](#alterations) must preserve properties they aren't aware of, so use the spread syntax:
+> `period => ({ ...period, end: 17 })`.
 
 ## Making objects partial and required
 

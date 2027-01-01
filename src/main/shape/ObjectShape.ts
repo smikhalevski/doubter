@@ -23,7 +23,14 @@ import type { Issue, IssueOptions, Message, ParseOptions, Result } from '../type
 import { createIssue } from '../utils.ts';
 import { EnumShape } from './EnumShape.ts';
 import { ReadonlyShape } from './ReadonlyShape.ts';
-import type { AllowShape, AnyShape, DeepPartialProtocol, DenyShape, OptionalDeepPartialShape } from './Shape.ts';
+import type {
+  AllowShape,
+  AnyShape,
+  DeepPartialProtocol,
+  DenyShape,
+  InferOutput,
+  OptionalDeepPartialShape,
+} from './Shape.ts';
 import { Shape } from './Shape.ts';
 
 type InferObject<
@@ -45,6 +52,16 @@ type UndefinedToOptional<T> = Partial<T> & {
 };
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
+
+type Overwrite<T, U> = Prettify<Omit<T, keyof U> & U>;
+
+/**
+ * Properties that can be added to an object shape, so its operations still receive values they expect. Operations don't
+ * receive the input of a property, so it can be arbitrary.
+ */
+type CompatiblePropShapes<TPropShapes extends Record<string, AnyShape>> = Record<string, AnyShape> & {
+  [K in keyof TPropShapes]?: Shape<any, InferOutput<TPropShapes[K]>>;
+};
 
 type OptionalPropShapes<TPropShapes extends Record<string, AnyShape>> = {
   [K in keyof TPropShapes]: AllowShape<TPropShapes[K], undefined>;
@@ -208,10 +225,11 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
    * @param shape The object shape which properties must be added to this object shape.
    * @returns The new object shape.
    * @template TShapes Properties to add.
+   * @see {@link extendCompatible}
    */
   extend<TShapes extends Record<string, AnyShape>>(
     shape: ObjectShape<TShapes, any>
-  ): ObjectShape<Omit<TPropShapes, keyof TShapes> & TShapes, TRestShape>;
+  ): ObjectShape<Overwrite<TPropShapes, TShapes>, TRestShape>;
 
   /**
    * Add properties to an object shape.
@@ -224,15 +242,65 @@ export class ObjectShape<TPropShapes extends Record<string, AnyShape>, TRestShap
    * @param shapes The properties to add.
    * @returns The new object shape.
    * @template TShapes The shapes of properties to add.
+   * @see {@link extendCompatible}
    */
   extend<TShapes extends Record<string, AnyShape>>(
     shapes: TShapes
-  ): ObjectShape<Omit<TPropShapes, keyof TShapes> & TShapes, TRestShape>;
+  ): ObjectShape<Overwrite<TPropShapes, TShapes>, TRestShape>;
 
   extend(shape: ObjectShape<any, any> | Record<string, any>) {
     const propShapes = shape instanceof ObjectShape ? shape.propShapes : shape;
 
     return this._derive({ ...this.propShapes, ...propShapes });
+  }
+
+  /**
+   * Merge properties from the other object shape, and preserve operations of both shapes. Operations of this shape are
+   * applied first.
+   *
+   * If a property with the same key already exists on this object shape then it is overwritten. The output of the new
+   * property must be assignable to the output of the overwritten one, since operations rely on it. The index signature
+   * of this shape and its {@link keysMode} is preserved intact.
+   *
+   * **Note:** If shapes have {@link Shape.alter alterations}, they must preserve properties they aren't aware of.
+   *
+   * @param shape The object shape which properties and operations must be added to this object shape.
+   * @returns The new object shape.
+   * @template TShapes Properties to add.
+   * @see {@link extend}
+   */
+  extendCompatible<TShapes extends CompatiblePropShapes<TPropShapes>>(
+    shape: ObjectShape<TShapes, any>
+  ): ObjectShape<Overwrite<TPropShapes, TShapes>, TRestShape>;
+
+  /**
+   * Add properties to an object shape, and preserve its operations.
+   *
+   * If a property with the same key already exists on this object shape then it is overwritten. The output of the new
+   * property must be assignable to the output of the overwritten one, since operations rely on it. The index signature
+   * of this shape and its {@link keysMode} is preserved intact.
+   *
+   * **Note:** If this shape has {@link Shape.alter alterations}, they must preserve properties they aren't aware of.
+   *
+   * @param shapes The properties to add.
+   * @returns The new object shape.
+   * @template TShapes The shapes of properties to add.
+   * @see {@link extend}
+   */
+  extendCompatible<TShapes extends CompatiblePropShapes<TPropShapes>>(
+    shapes: TShapes
+  ): ObjectShape<Overwrite<TPropShapes, TShapes>, TRestShape>;
+
+  extendCompatible(shape: ObjectShape<any, any> | Record<string, any>) {
+    if (shape instanceof ObjectShape) {
+      const extendedShape = this.extend(shape);
+
+      extendedShape.operations = this.operations.concat(shape.operations);
+
+      return extendedShape;
+    }
+
+    return copyOperations(this, this.extend(shape));
   }
 
   /**
